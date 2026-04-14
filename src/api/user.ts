@@ -1,0 +1,37 @@
+import request from './request'
+
+interface ApiResponse<T> {
+  code: number
+  message: string
+  data: T
+}
+
+interface SmsResult {
+  expire: number
+}
+
+interface RegisterResult {
+  id: number
+  phone: string
+  agentId: string
+  nodeIndex: number
+}
+
+interface StatsOverview {
+  totalAgents: number
+  totalTransactions: number
+  todayNewAgents: number
+  recentJoins: { company: string; nodeIndex: number }[]
+}
+
+export const sendSmsCode = (phone: string) => {
+  return request.post<unknown, ApiResponse<SmsResult>>('/api/sms/send', { phone })
+}
+
+export const registerUser = (phone: string, code: string) => {
+  return request.post<unknown, ApiResponse<RegisterResult>>('/api/user/register', { phone, code })
+}
+
+export const getStatsOverview = () => {
+  return request.get<unknown, ApiResponse<StatsOverview>>('/api/stats/overview')
+}

@@ -1,6 +1,6 @@
 <template>
   <div class="home-page">
-    <NavHeader :sections="sections" :current-section="currentSection" />
+    <NavHeader />
     <main>
       <HeroSection />
       <CoreAbility />

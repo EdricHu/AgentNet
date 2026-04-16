@@ -2,7 +2,7 @@
   <header class="nav-header" :class="{ scrolled: isScrolled }">
     <div class="nav-container">
       <div class="logo" @click="scrollTo('hero')">
-        <img src="/images/logo.svg" alt="WANMOL" class="logo-icon" />
+        <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
         <span class="logo-text">WANMOL</span>
       </div>
       <button class="cta-btn" @click="scrollTo('cta')">
@@ -14,6 +14,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import logoSvg from '@/assets/images/logo.svg'
 
 const isScrolled = ref(false)
 

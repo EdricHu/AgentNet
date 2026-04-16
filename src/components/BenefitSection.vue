@@ -1,33 +1,30 @@
 <template>
   <section id="benefits" class="benefit-section">
     <div class="section-container">
+      <!-- 顶部标签：渐变边框 + 渐变文字 -->
       <div class="section-badge">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z"
-            stroke="currentColor"
-            stroke-width="1.5"
-            fill="none"
-          />
-        </svg>
-        <span>获得权益</span>
+        <img :src="benefitBadgeIcon" alt="" class="badge-icon" />
+        <span class="badge-text">获得权益</span>
       </div>
 
       <h2 class="section-title">接入产业智能体互联网，你将获得</h2>
 
-      <div class="benefits-grid">
-        <div
-          v-for="(item, index) in benefits"
-          :key="index"
-          class="benefit-card"
-          :class="{ 'card-purple': item.gradient === 'purple' }"
-        >
-          <div class="card-icon">
-            <img :src="item.icon" :alt="item.title" />
-          </div>
-          <div class="card-content">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.desc }}</p>
+      <!-- 三栏权益卡片：共用一个边框容器 -->
+      <div class="benefits-wrapper">
+        <!-- 紫色模糊装饰光斑 -->
+        <div class="blur-accent accent-1"></div>
+        <div class="blur-accent accent-2"></div>
+        <div class="blur-accent accent-3"></div>
+
+        <div class="benefits-row">
+          <div v-for="(item, index) in benefits" :key="index" class="benefit-card">
+            <div class="card-icon">
+              <img :src="item.icon" :alt="item.title" />
+            </div>
+            <div class="card-text">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.desc }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -36,24 +33,26 @@
 </template>
 
 <script setup lang="ts">
+import benefitBadgeIcon from '@/assets/images/benefit-badge-icon.svg'
+import benefitIcon1 from '@/assets/images/benefit-icon-1.svg'
+import benefitIcon2 from '@/assets/images/benefit-icon-2.svg'
+import benefitIcon3 from '@/assets/images/benefit-icon-3.svg'
+
 const benefits = [
   {
-    icon: '/images/icon-efficiency.svg',
+    icon: benefitIcon1,
     title: '效率提升',
     desc: '以前靠人工，一名采购员一天最多触达 10 家供应商；现在依托 AI 采销经纪人，单日自主触达 100+ 供应商，自动多轮询价、比价、促单。',
-    gradient: 'default',
   },
   {
-    icon: '/images/icon-breakthrough.svg',
+    icon: benefitIcon2,
     title: '瓶颈突破',
     desc: '传统采销依赖人工反复询价、比价和跟进，效率低；现在，多智能体协同自动完成触达、询价、比对与决策支持，突破关键瓶颈。',
-    gradient: 'default',
   },
   {
-    icon: '/images/icon-trust.svg',
+    icon: benefitIcon3,
     title: '交易可信',
     desc: '以前人工沟通撮合，容易出现吃回扣、暗箱操作；现在智能体按预设策略开展结构化对话、全程留痕、数据可追溯。',
-    gradient: 'purple',
   },
 ]
 </script>
@@ -73,19 +72,47 @@ const benefits = [
 .section-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
+  gap: 10px;
+  height: 40px;
+  padding: 8px 24px;
   border-radius: 70px;
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
+  background: rgba(205, 150, 217, 0.09);
+  position: relative;
   margin-bottom: 32px;
 
-  svg {
-    color: #a855f7;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 70px;
+    padding: 0.5px;
+    background: linear-gradient(90deg, #6e52ff 0%, #e169ff 49%, #fe5874 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
   }
+}
+
+.badge-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.badge-text {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.57;
+  background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .section-title {
@@ -99,59 +126,124 @@ const benefits = [
   background-clip: text;
 }
 
-.benefits-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+.benefits-wrapper {
+  position: relative;
+  border-radius: 24px;
+  border: 1px solid #373448;
+  overflow: hidden;
+}
+
+// 紫色模糊光斑装饰
+.blur-accent {
+  position: absolute;
+  width: 80px;
+  height: 90px;
+  background: rgba(148, 142, 255, 0.5);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+
+  &.accent-1 {
+    left: 160px;
+    top: 121px;
+  }
+
+  &.accent-2 {
+    left: 560px;
+    top: 121px;
+  }
+
+  &.accent-3 {
+    left: 960px;
+    top: 121px;
+  }
+}
+
+.benefits-row {
+  display: flex;
+  position: relative;
+  z-index: 1;
 }
 
 .benefit-card {
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.02);
-  overflow: hidden;
-  transition: all 0.3s;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 48px;
+  padding: 97px 36px;
+  background: rgba(3, 0, 20, 0.5);
+  backdrop-filter: blur(32px);
+  transition: all 0.4s ease;
 
-  &:hover {
-    border-color: rgba(255, 255, 255, 0.12);
-    transform: translateY(-4px);
+  // 卡片间竖线分隔
+  &:not(:last-child) {
+    border-right: 1px solid #373448;
   }
 
-  &.card-purple {
-    background: linear-gradient(135deg, rgba(96, 48, 255, 0.08), rgba(168, 85, 247, 0.08));
-    border-color: rgba(168, 85, 247, 0.15);
+  &:hover {
+    background: linear-gradient(180deg, rgba(3, 0, 20, 1) 50%, rgba(52, 33, 90, 1) 100%);
   }
 }
 
 .card-icon {
-  padding: 32px 32px 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: #2b283b;
   display: flex;
+  align-items: center;
   justify-content: center;
+  overflow: hidden;
+  position: relative;
+
+  // 渐变边框
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    padding: 1px;
+    background: linear-gradient(180deg, #000 0%, #948eff 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
 
   img {
-    width: 64px;
-    height: 64px;
-    border-radius: 24px;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 }
 
-.card-content {
-  padding: 24px 32px 40px;
-  text-align: center;
+.card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 302px;
 
   h3 {
+    font-family: 'PingFang SC', sans-serif;
     font-size: 28px;
     font-weight: 600;
     color: #fff;
-    margin-bottom: 12px;
     line-height: 1.5;
+    text-align: center;
   }
 
   p {
+    font-family: 'PingFang SC', sans-serif;
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.5);
+    font-weight: 400;
+    color: #a7a6aa;
     line-height: 2.29;
     text-align: center;
   }

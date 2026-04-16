@@ -3,7 +3,7 @@
     <div class="section-container">
       <!-- 顶部标签：渐变边框 + 渐变文字 -->
       <div class="section-badge">
-        <img src="/images/scene-badge-icon.svg" alt="" class="badge-icon" />
+        <img :src="sceneBadgeIcon" alt="" class="badge-icon" />
         <span class="badge-text">落地场景</span>
       </div>
 
@@ -28,22 +28,22 @@
               <!-- 意图列 -->
               <div class="flow-col flow-left">
                 <div class="flow-header">
-                  <img src="/images/icon-task.svg" alt="" class="flow-badge-icon" />
+                  <img :src="iconTask" alt="" class="flow-badge-icon" />
                   <span class="flow-label">意图</span>
                 </div>
                 <p class="flow-text intent">{{ scene.intent }}</p>
               </div>
 
-              <!-- 中间虚线分隔 -->
+              <!-- 中间虚线分隔：SVG 叠加 -->
               <div class="flow-divider">
-                <div class="divider-line"></div>
-                <div class="divider-glow"></div>
+                <img :src="cairdLine" alt="" class="divider-line" />
+                <img :src="flowingGlow" alt="" class="divider-glow" />
               </div>
 
               <!-- 响应列 -->
               <div class="flow-col flow-right">
                 <div class="flow-header">
-                  <img src="/images/icon-publish.svg" alt="" class="flow-badge-icon" />
+                  <img :src="iconPublish" alt="" class="flow-badge-icon" />
                   <span class="flow-label">响应</span>
                 </div>
                 <p class="flow-text response">{{ scene.response }}</p>
@@ -57,17 +57,27 @@
 </template>
 
 <script setup lang="ts">
+import sceneBadgeIcon from '@/assets/images/scene-badge-icon.svg'
+import iconTask from '@/assets/images/icon-task.svg'
+import iconPublish from '@/assets/images/icon-publish.svg'
+import sceneIcon1 from '@/assets/images/scene-icon-1.svg'
+import sceneIcon2 from '@/assets/images/scene-icon-2.svg'
+import sceneIcon3 from '@/assets/images/scene-icon-3.svg'
+import sceneIcon4 from '@/assets/images/scene-icon-4.svg'
+import cairdLine from '@/assets/images/caird-line.svg'
+import flowingGlow from '@/assets/images/flowing.svg'
+
 const scenes = [
   {
     title: '商贸经纪人',
-    icon: '/images/scene-icon-1.svg',
+    icon: sceneIcon1,
     intent: '想买 1000 套液压传感器，要求国标 A 级，单价 80 元以内',
     response:
       '全网 50 多家供应商的 "销售 Agent" 实时收到广播。你的 "采购 Agent" 自动剔除了不符合标准和交期的回复，锁定了 3 家有现货且信誉极佳的供应商，并生成了详细的意向单。你只需手机点一下，采购流程瞬间闭环。',
   },
   {
     title: '企服平台',
-    icon: '/images/scene-icon-2.svg',
+    icon: sceneIcon2,
     intent:
       '新开了一家工业品网店，急需全套视觉设计（Logo、详情页、海报），预算 3000 元，要求 3 天出初稿。',
     response:
@@ -75,7 +85,7 @@ const scenes = [
   },
   {
     title: '物流平台',
-    icon: '/images/scene-icon-3.svg',
+    icon: sceneIcon3,
     intent:
       '明天下午有 15 吨五金件从温州发往宁波北仑港，要 9.6 米高栏车，要回程车价，运费 2800 封顶。',
     response:
@@ -83,7 +93,7 @@ const scenes = [
   },
   {
     title: '金融平台',
-    icon: '/images/scene-icon-4.svg',
+    icon: sceneIcon4,
     intent:
       '最近订单量暴增，原材料采购有 200 万的资金缺口，用现在的未结订单做抵押，看哪家银行利息最低。',
     response:
@@ -225,8 +235,8 @@ const scenes = [
 // 左上角场景图标
 .scene-icon-wrapper {
   position: absolute;
-  left: 0;
-  top: 0;
+  left: 30px;
+  top: 48px;
   width: 72px;
   height: 72px;
   z-index: 2;
@@ -253,7 +263,7 @@ const scenes = [
   font-weight: 600;
   color: #fff;
   line-height: 1.5;
-  margin-left: 34px;
+  margin-left: 66px;
   margin-bottom: 31px;
 }
 
@@ -272,7 +282,7 @@ const scenes = [
 }
 
 .flow-left {
-  width: 340px;
+  width: 380px;
   flex-shrink: 0;
 }
 
@@ -308,6 +318,7 @@ const scenes = [
   &.intent {
     font-weight: 500;
     color: #fff;
+    width: 340px;
   }
 
   &.response {
@@ -316,37 +327,29 @@ const scenes = [
   }
 }
 
-// 中间虚线分隔
+// 中间虚线分隔：caird-line.svg + flowing.svg 叠加
 .flow-divider {
-  position: relative;
-  width: 0;
-  align-self: stretch;
-  margin: 0 16px;
-  display: flex;
-  align-items: center;
+  position: absolute;
+  left: 120px;
+  width: 312px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 12px;
 
   .divider-line {
-    position: absolute;
-    top: 12px;
-    left: 0;
-    width: 0;
-    height: calc(100% - 12px);
-    border-left: 0.5px dashed #a7a6aa;
+    display: block;
+    width: 100%;
+    height: 3px;
   }
 
   .divider-glow {
     position: absolute;
-    top: 8px;
-    left: -26px;
-    width: 53px;
-    height: 6px;
-    border-radius: 3px;
-    background: radial-gradient(
-      circle at 20% 49%,
-      rgba(255, 255, 255, 1) 0%,
-      rgba(205, 207, 255, 0) 100%
-    );
-    filter: blur(1px);
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 56px;
+    height: 7px;
+    pointer-events: none;
   }
 }
 </style>

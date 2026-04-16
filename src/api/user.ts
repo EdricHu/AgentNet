@@ -35,3 +35,14 @@ export const registerUser = (phone: string, code: string) => {
 export const getStatsOverview = () => {
   return request.get<unknown, ApiResponse<StatsOverview>>('/api/stats/overview')
 }
+
+export interface AgentItem {
+  id: string
+  name: string
+  iconType: string
+  size: number
+}
+
+export const getAgentsList = () => {
+  return request.get<unknown, ApiResponse<AgentItem[]>>('/api/agents/list')
+}

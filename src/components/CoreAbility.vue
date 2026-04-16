@@ -3,7 +3,7 @@
     <div class="section-container">
       <!-- 顶部标签：渐变边框 + 渐变文字 -->
       <div class="section-badge">
-        <img src="/images/core-ability-icon.svg" alt="" class="badge-icon" />
+        <img :src="coreAbilityIcon" alt="" class="badge-icon" />
         <span class="badge-text">核心能力</span>
       </div>
 
@@ -29,6 +29,8 @@
 </template>
 
 <script setup lang="ts">
+import coreAbilityIcon from '@/assets/images/core-ability-icon.svg'
+
 const abilities = [
   {
     num: '1',

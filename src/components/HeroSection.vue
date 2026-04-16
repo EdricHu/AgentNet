@@ -37,7 +37,7 @@ this.player1.setVelocityX(0);
             <div class="cta-purple-glow"></div>
             <button class="hero-cta-btn" @click="scrollToCta">
               <span class="cta-text">立即加入</span>
-              <img src="/images/cta-arrow.svg" alt="" class="cta-arrow" />
+              <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
           </div>
         </div>
@@ -51,6 +51,7 @@ this.player1.setVelocityX(0);
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getStatsOverview } from '../api/user'
+import ctaArrow from '@/assets/images/cta-arrow.svg'
 
 const totalAgents = ref(4657)
 
@@ -75,6 +76,7 @@ onMounted(async () => {
   height: 100vh;
   min-height: 800px;
   max-height: 960px;
+  user-select: none;
   overflow: hidden;
   background: transparent;
   display: flex;
@@ -211,6 +213,7 @@ onMounted(async () => {
 .hero-cta-btn {
   position: relative;
   display: flex;
+  width: 188px;
   align-items: center;
   justify-content: center;
   gap: 10px;

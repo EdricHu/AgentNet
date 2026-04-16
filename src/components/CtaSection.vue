@@ -2,17 +2,26 @@
   <section id="cta" class="cta-section">
     <div class="cta-glow"></div>
     <div class="section-container">
+      <!-- 顶部"免费试用"标签 -->
+      <div class="section-badge">
+        <img :src="ctaBadgeIcon" alt="" class="badge-icon" />
+        <span class="badge-text">免费试用</span>
+      </div>
+
       <h2 class="cta-title">
         无需复杂配置，快速接入首个<br />
         商贸经纪人智能体互联网
       </h2>
 
       <div class="cta-form">
+        <!-- 手机号输入 -->
         <div class="form-row">
           <div class="input-wrap">
             <input v-model="phone" type="tel" placeholder="请输入手机号" maxlength="11" />
           </div>
         </div>
+
+        <!-- 验证码输入 + 获取按钮 -->
         <div class="form-row code-row">
           <div class="input-wrap code-input">
             <input v-model="verifyCode" type="text" placeholder="请输入验证码" maxlength="6" />
@@ -22,32 +31,14 @@
           </button>
         </div>
 
-        <button class="submit-btn" @click="handleSubmit">
-          <span class="btn-glow"></span>
-          <div class="btn-inner">
+        <!-- 提交按钮 -->
+        <div class="cta-wrapper">
+          <div class="cta-blur-glow"></div>
+          <div class="cta-purple-glow"></div>
+          <button class="submit-btn" @click="handleSubmit">
             <span>立即加入</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M6 4L10 8L6 12"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-        </button>
-
-        <div class="section-badge">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z"
-              stroke="currentColor"
-              stroke-width="1.5"
-              fill="none"
-            />
-          </svg>
-          <span>免费试用</span>
+            <img :src="ctaArrow" alt="" class="cta-arrow" />
+          </button>
         </div>
       </div>
     </div>
@@ -58,6 +49,8 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { sendSmsCode, registerUser } from '../api/user'
+import ctaBadgeIcon from '@/assets/images/cta-badge-icon.svg'
+import ctaArrow from '@/assets/images/cta-arrow.svg'
 
 const phone = ref('')
 const verifyCode = ref('')
@@ -135,19 +128,69 @@ const handleSubmit = async () => {
 }
 
 .section-container {
-  max-width: 560px;
   margin: 0 auto;
   text-align: center;
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+// 标签：渐变边框 + 渐变文字
+.section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 8px 24px;
+  border-radius: 70px;
+  background: rgba(205, 150, 217, 0.09);
+  position: relative;
+  margin-bottom: 18px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 70px;
+    padding: 0.5px;
+    background: linear-gradient(90deg, #6e52ff 0%, #e169ff 49%, #fe5874 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
+}
+
+.badge-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.badge-text {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.57;
+  background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .cta-title {
+  font-family: 'PingFang SC', sans-serif;
   font-size: 48px;
   font-weight: 600;
   line-height: 1.25;
   margin-bottom: 48px;
-  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
+  background: linear-gradient(90deg, #ead9fe 0%, #fff 53%, #cce8ff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -156,8 +199,9 @@ const handleSubmit = async () => {
 .cta-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
+  width: 294px;
 }
 
 .form-row {
@@ -165,7 +209,7 @@ const handleSubmit = async () => {
 
   &.code-row {
     display: flex;
-    gap: 12px;
+    gap: 8px;
   }
 }
 
@@ -174,13 +218,16 @@ const handleSubmit = async () => {
 
   input {
     width: 100%;
-    padding: 14px 20px;
+    height: 48px;
+    padding: 0 16px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid #8f8ea0;
     background: #030014;
     color: #fff;
+    font-family: 'PingFang SC', sans-serif;
     font-size: 14px;
     outline: none;
+    box-sizing: border-box;
     transition: border-color 0.3s;
 
     &::placeholder {
@@ -194,11 +241,14 @@ const handleSubmit = async () => {
 }
 
 .code-btn {
-  padding: 14px 20px;
+  height: 48px;
+  min-width: 102px;
+  padding: 0 16px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #8f8ea0;
   background: #030014;
   color: rgba(255, 255, 255, 0.4);
+  font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
@@ -215,57 +265,74 @@ const handleSubmit = async () => {
   }
 }
 
+// CTA 按钮容器
+.cta-wrapper {
+  position: relative;
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.cta-blur-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 32px;
+  background: linear-gradient(
+    232deg,
+    rgba(21, 255, 169, 1) 0%,
+    rgba(76, 246, 255, 1) 14%,
+    rgba(131, 234, 255, 1) 45%,
+    rgba(195, 90, 255, 1) 78%,
+    rgba(198, 43, 255, 1) 100%
+  );
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+.cta-purple-glow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 226px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9886ff;
+  filter: blur(32px);
+  pointer-events: none;
+}
+
 .submit-btn {
   position: relative;
-  margin-top: 8px;
-  padding: 16px 48px;
-  border-radius: 32px;
-  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 294px;
+  height: 48px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 1px solid #fff;
+  background: linear-gradient(90deg, #c7bfff 0%, #fadfff 57%, #ffabf1 100%);
+  box-shadow: inset 0 -8px 8px 0 rgba(255, 255, 255, 0.6);
+  color: #171519;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
   cursor: pointer;
-  background: linear-gradient(135deg, #6030ff, #a855f7);
-  overflow: hidden;
-
-  .btn-glow {
-    position: absolute;
-    inset: 0;
-    border-radius: 32px;
-    filter: blur(20px);
-    background: linear-gradient(135deg, #6030ff, #a855f7);
-    opacity: 0.5;
-  }
-
-  .btn-inner {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #fff;
-    font-size: 16px;
-    font-weight: 500;
-  }
+  transition: all 0.3s;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 40px rgba(96, 48, 255, 0.4);
+    box-shadow:
+      inset 0 -8px 8px 0 rgba(255, 255, 255, 0.6),
+      0 8px 40px rgba(96, 48, 255, 0.3);
   }
 }
 
-.section-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 20px;
-  border-radius: 70px;
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  margin-top: 24px;
-
-  svg {
-    color: #a855f7;
-  }
+.cta-arrow {
+  width: 20px;
+  height: 10px;
 }
 </style>

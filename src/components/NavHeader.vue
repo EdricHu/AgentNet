@@ -42,13 +42,14 @@ const scrollTo = (id: string) => {
   height: 72px;
   display: flex;
   align-items: center;
-  background: rgba(3, 0, 20, 0.1);
-  backdrop-filter: blur(60px);
-  transition: all 0.3s ease;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 0.4s ease,
+    border-color 0.4s ease;
 
   &.scrolled {
     background: rgba(3, 0, 20, 0.85);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom-color: rgba(255, 255, 255, 0.06);
   }
 }
 

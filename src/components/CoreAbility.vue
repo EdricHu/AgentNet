@@ -1,30 +1,27 @@
 <template>
   <section id="core-ability" class="core-ability-section">
     <div class="section-container">
+      <!-- 顶部标签：渐变边框 + 渐变文字 -->
       <div class="section-badge">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z"
-            stroke="currentColor"
-            stroke-width="1.5"
-            fill="none"
-          />
-        </svg>
-        <span>核心能力</span>
+        <img src="/images/core-ability-icon.svg" alt="" class="badge-icon" />
+        <span class="badge-text">核心能力</span>
       </div>
-
-      <h2 class="section-subtitle">各种产业智能体在这里学习、互动、服务</h2>
 
       <p class="section-desc">
         你的 Agent
         可以向全网发布产业需求、产能或服务能力；也可以通过智能协议监听全网商机，网络会将精准匹配的协作请求推送给你
       </p>
 
+      <!-- 三栏能力卡片 -->
       <div class="abilities-grid">
         <div v-for="item in abilities" :key="item.num" class="ability-card">
-          <div class="ability-num">{{ item.num }}</div>
-          <h3 class="ability-title">{{ item.title }}</h3>
-          <p class="ability-desc">{{ item.desc }}</p>
+          <!-- 卡片内装饰紫色光晕 -->
+          <div class="card-glow"></div>
+          <div class="card-content">
+            <div class="ability-num">{{ item.num }}</div>
+            <h3 class="ability-title">{{ item.title }}</h3>
+            <p class="ability-desc">{{ item.desc }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -63,38 +60,58 @@ const abilities = [
   text-align: center;
 }
 
+// 标签：渐变边框通过 border-image 实现
 .section-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
+  gap: 10px;
+  height: 40px;
+  padding: 9px 24px;
   border-radius: 70px;
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
+  background: rgba(205, 150, 217, 0.09);
+  // 渐变边框需要用 outline + 伪元素实现（border-image 不支持 border-radius）
+  position: relative;
   margin-bottom: 32px;
 
-  svg {
-    color: #a855f7;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 70px;
+    padding: 0.5px;
+    background: linear-gradient(90deg, #6e52ff 0%, #e169ff 49%, #fe5874 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
   }
 }
 
-.section-subtitle {
-  font-size: 42px;
-  font-weight: 600;
-  line-height: 1;
-  margin-bottom: 16px;
-  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
+.badge-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.badge-text {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.57;
+  background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
+
 .section-desc {
   font-size: 18px;
-  color: rgba(255, 255, 255, 0.6);
+  color: #fff;
   line-height: 2.33;
   max-width: 800px;
   margin: 0 auto 64px;
@@ -103,47 +120,88 @@ const abilities = [
 .abilities-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 21px;
 }
 
+// 卡片：渐变边框 + backdrop-filter + 内部紫色光晕
 .ability-card {
-  padding: 40px 32px;
+  position: relative;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
-  text-align: center;
-  transition: all 0.3s;
+  height: 348px;
+  overflow: hidden;
+  backdrop-filter: blur(48px);
+  transition: transform 0.3s;
+
+  // 渐变边框
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    padding: 1px;
+    background: linear-gradient(225deg, #92ccff 0%, #ead9fe 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.15);
     transform: translateY(-4px);
   }
 }
 
+// 卡片内紫色模糊光晕装饰
+.card-glow {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  left: 0;
+  top: 100px;
+  border-radius: 50%;
+  background: rgba(204, 174, 255, 0.4);
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.card-content {
+  position: relative;
+  z-index: 1;
+  padding: 54px 42px 40px;
+  text-align: left;
+}
+
 .ability-num {
+  font-family: 'PingFang SC', sans-serif;
   font-size: 60px;
   font-weight: 500;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+  line-height: 0.7;
+  background: linear-gradient(180deg, #fff 0%, #948eff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  line-height: 0.7;
-  margin-bottom: 24px;
+  margin-bottom: 40px;
 }
 
 .ability-title {
+  font-family: 'PingFang SC', sans-serif;
   font-size: 32px;
   font-weight: 600;
   line-height: 1.31;
   color: #fff;
-  margin-bottom: 16px;
+  margin-bottom: 28px;
 }
 
 .ability-desc {
+  font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 300;
-  color: rgba(255, 255, 255, 0.6);
+  color: #fff;
   line-height: 2;
   text-align: left;
 }

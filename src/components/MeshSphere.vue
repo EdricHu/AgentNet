@@ -19,6 +19,10 @@ const props = defineProps({
   agents: { type: Array as PropType<AgentData[]>, default: () => [] },
 })
 
+const emit = defineEmits<{
+  (e: 'agent-click', agentId: string): void
+}>()
+
 const containerRef = ref<HTMLDivElement>()
 
 let scene: THREE.Scene
@@ -239,6 +243,7 @@ function createAgentDom(agent: AgentData): HTMLDivElement {
   wrapper.addEventListener('mouseleave', () => wrapper.classList.remove('expanded'))
   wrapper.addEventListener('click', () => {
     console.log(`[AgentClick] id=${agent.id}, name=${agent.name}, iconType=${agent.iconType}`)
+    emit('agent-click', agent.id)
   })
 
   return wrapper

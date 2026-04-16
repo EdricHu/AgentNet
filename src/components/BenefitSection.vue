@@ -17,15 +17,23 @@
         <div class="blur-accent accent-3"></div>
 
         <div class="benefits-row">
-          <div v-for="(item, index) in benefits" :key="index" class="benefit-card">
-            <div class="card-icon">
-              <img :src="item.icon" :alt="item.title" />
+          <template v-for="(item, index) in benefits" :key="index">
+            <div class="benefit-card">
+              <div class="card-icon">
+                <img :src="item.icon" :alt="item.title" />
+              </div>
+              <div class="card-text">
+                <h3>{{ item.title }}</h3>
+                <p>{{ item.desc }}</p>
+              </div>
             </div>
-            <div class="card-text">
-              <h3>{{ item.title }}</h3>
-              <p>{{ item.desc }}</p>
-            </div>
-          </div>
+            <img
+              v-if="index < benefits.length - 1"
+              :src="benefitCardLine"
+              class="card-divider"
+              alt=""
+            />
+          </template>
         </div>
       </div>
     </div>
@@ -34,6 +42,7 @@
 
 <script setup lang="ts">
 import benefitBadgeIcon from '@/assets/images/benefit-badge-icon.svg'
+import benefitCardLine from '@/assets/images/benefit-card-line.svg'
 import benefitIcon1 from '@/assets/images/benefit-icon-1.svg'
 import benefitIcon2 from '@/assets/images/benefit-icon-2.svg'
 import benefitIcon3 from '@/assets/images/benefit-icon-3.svg'
@@ -131,6 +140,8 @@ const benefits = [
   border-radius: 24px;
   border: 1px solid #373448;
   overflow: hidden;
+  background: rgba(3, 0, 20, 0.5);
+  backdrop-filter: blur(32px);
 }
 
 // 紫色模糊光斑装饰
@@ -172,14 +183,7 @@ const benefits = [
   align-items: center;
   gap: 48px;
   padding: 97px 36px;
-  background: rgba(3, 0, 20, 0.5);
-  backdrop-filter: blur(32px);
   transition: all 0.4s ease;
-
-  // 卡片间竖线分隔
-  &:not(:last-child) {
-    border-right: 1px solid #373448;
-  }
 
   &:hover {
     background: linear-gradient(180deg, rgba(3, 0, 20, 1) 50%, rgba(52, 33, 90, 1) 100%);
@@ -221,6 +225,12 @@ const benefits = [
     height: 100%;
     object-fit: contain;
   }
+}
+
+.card-divider {
+  flex-shrink: 0;
+  height: 204px;
+  align-self: center;
 }
 
 .card-text {

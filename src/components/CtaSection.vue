@@ -2,45 +2,85 @@
   <section id="cta" class="cta-section">
     <div class="cta-glow"></div>
     <div class="section-container">
-      <!-- 顶部"免费试用"标签 -->
-      <div class="section-badge">
-        <img :src="ctaBadgeIcon" alt="" class="badge-icon" />
-        <span class="badge-text">免费试用</span>
-      </div>
+      <template v-if="!isLoggedIn">
+        <!-- 未登录：表单 -->
+        <div class="section-badge">
+          <img :src="ctaBadgeIcon" alt="" class="badge-icon" />
+          <span class="badge-text">免费试用</span>
+        </div>
 
-      <h2 class="cta-title">
-        无需复杂配置，快速接入首个<br />
-        商贸经纪人智能体互联网
-      </h2>
+        <h2 class="cta-title">
+          无需复杂配置，快速接入首个<br />
+          商贸经纪人智能体互联网
+        </h2>
 
-      <div class="cta-form">
-        <!-- 手机号输入 -->
-        <div class="form-row">
-          <div class="input-wrap">
-            <input v-model="phone" type="tel" placeholder="请输入手机号" maxlength="11" />
+        <div class="cta-form">
+          <div class="form-row">
+            <div class="input-wrap">
+              <input v-model="phone" type="tel" placeholder="请输入手机号" maxlength="11" />
+            </div>
+          </div>
+
+          <div class="form-row code-row">
+            <div class="input-wrap code-input">
+              <input v-model="verifyCode" type="text" placeholder="请输入验证码" maxlength="6" />
+            </div>
+            <button class="code-btn" :disabled="isSending" @click="sendCode">
+              {{ isSending ? `${countdown}s 后重发` : '获取验证码' }}
+            </button>
+          </div>
+
+          <div class="cta-wrapper">
+            <div class="cta-blur-glow"></div>
+            <div class="cta-purple-glow"></div>
+            <button class="submit-btn" @click="handleSubmit">
+              <span>立即加入</span>
+              <img :src="ctaArrow" alt="" class="cta-arrow" />
+            </button>
           </div>
         </div>
+      </template>
 
-        <!-- 验证码输入 + 获取按钮 -->
-        <div class="form-row code-row">
-          <div class="input-wrap code-input">
-            <input v-model="verifyCode" type="text" placeholder="请输入验证码" maxlength="6" />
+      <template v-else>
+        <!-- 已登录：成功卡片 -->
+        <div class="logged-card">
+          <div class="logged-card-border"></div>
+          <div class="logged-card-inner">
+            <div class="logged-check-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 13L9 17L19 7"
+                  stroke="white"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <h2 class="logged-title">你的产业节点已创建</h2>
+
+            <p class="logged-desc">
+              已成功接入商贸经纪人智能体互联网（万贸达实例 ID
+              {{ registeredInfo.nodeIndex }}），您的Agent在这里<br />
+              可以自主询盘砍价、学习议价策略、整合采购方案
+            </p>
+
+            <button class="logged-btn" @click="handleExperience">
+              <span>立即体验</span>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path
+                  d="M4 10H16M16 10L11 5M16 10L11 15"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
           </div>
-          <button class="code-btn" :disabled="isSending" @click="sendCode">
-            {{ isSending ? `${countdown}s 后重发` : '获取验证码' }}
-          </button>
         </div>
-
-        <!-- 提交按钮 -->
-        <div class="cta-wrapper">
-          <div class="cta-blur-glow"></div>
-          <div class="cta-purple-glow"></div>
-          <button class="submit-btn" @click="handleSubmit">
-            <span>立即加入</span>
-            <img :src="ctaArrow" alt="" class="cta-arrow" />
-          </button>
-        </div>
-      </div>
+      </template>
     </div>
   </section>
 </template>
@@ -57,6 +97,8 @@ const verifyCode = ref('')
 const isSending = ref(false)
 const isSubmitting = ref(false)
 const countdown = ref(0)
+const isLoggedIn = ref(false)
+const registeredInfo = ref({ nodeIndex: 0, agentId: '' })
 
 let timer: ReturnType<typeof setInterval> | null = null
 
@@ -97,7 +139,8 @@ const handleSubmit = async () => {
   isSubmitting.value = true
   try {
     const res = await registerUser(phone.value, verifyCode.value)
-    ElMessage.success(`注册成功！您是产业智能体互联网第 ${res.data.nodeIndex} 个节点`)
+    registeredInfo.value = { nodeIndex: res.data.nodeIndex, agentId: res.data.agentId }
+    isLoggedIn.value = true
     phone.value = ''
     verifyCode.value = ''
   } catch {
@@ -105,6 +148,10 @@ const handleSubmit = async () => {
   } finally {
     isSubmitting.value = false
   }
+}
+
+const handleExperience = () => {
+  console.log('[CTA] 立即体验', registeredInfo.value)
 }
 </script>
 
@@ -334,5 +381,98 @@ const handleSubmit = async () => {
 .cta-arrow {
   width: 20px;
   height: 10px;
+}
+
+/* ===== 已登录卡片 ===== */
+.logged-card {
+  position: relative;
+  width: 672px;
+  border-radius: 24px;
+}
+
+.logged-card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  padding: 1.5px;
+  background: linear-gradient(
+    45deg,
+    rgba(49, 137, 255, 1) 0%,
+    rgba(121, 255, 217, 1) 47%,
+    rgba(179, 86, 243, 1) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.logged-card-inner {
+  width: 100%;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(3, 0, 20, 1) 0%, rgba(20, 15, 50, 1) 100%);
+  padding: 60px 40px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logged-check-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c55aff 0%, #ff6b8a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32px;
+  box-shadow: 0 8px 32px rgba(197, 90, 255, 0.4);
+}
+
+.logged-title {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: linear-gradient(90deg, #ead9fe 0%, #fff 53%, #cce8ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 20px;
+}
+
+.logged-desc {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #a7a6aa;
+  text-align: center;
+  margin: 0 0 40px;
+}
+
+.logged-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 294px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(121, 255, 217, 0.4);
+  background: transparent;
+  color: #79ffd9;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+
+  &:hover {
+    border-color: rgba(121, 255, 217, 0.7);
+    background: rgba(121, 255, 217, 0.06);
+    transform: translateY(-2px);
+  }
 }
 </style>

@@ -49,7 +49,7 @@ const scrollTo = (id: string) => {
     border-color 0.4s ease;
 
   &.scrolled {
-    background: rgba(3, 0, 20, 0.85);
+    background: rgba(3, 0, 20, 0.45);
     border-bottom-color: rgba(255, 255, 255, 0.06);
   }
 }

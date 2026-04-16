@@ -1,25 +1,5 @@
 <template>
   <section id="hero" class="hero-section">
-    <!-- 右上角紫色光晕装饰 -->
-    <div class="glow-orb"></div>
-    <!-- 左下角辅助光晕 -->
-    <div class="glow-orb-secondary"></div>
-
-    <!-- 背景装饰代码文字 -->
-    <div class="code-decoration">
-      <pre>
-update() {
-// Player 1 controls
-if (this.cursors.left.isDown) {
-this.player1.setVelocityX(-200;
-} else if (this.cursors.right.isDown) {
-this.player1.setVelocityx(200);
-}else{
-this.player1.setVelocityX(0);
-}</pre
-      >
-    </div>
-
     <!-- 首屏文案区域 -->
     <div class="hero-content">
       <div class="content-inner">
@@ -77,50 +57,12 @@ onMounted(async () => {
   min-height: 800px;
   max-height: 960px;
   user-select: none;
+  pointer-events: none;
   overflow: hidden;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.glow-orb {
-  position: absolute;
-  right: -200px;
-  top: -655px;
-  width: 1097px;
-  height: 1097px;
-  border-radius: 50%;
-  background: rgba(96, 48, 255, 0.4);
-  filter: blur(300px);
-  pointer-events: none;
-}
-
-.glow-orb-secondary {
-  position: absolute;
-  left: -544px;
-  top: 586px;
-  width: 845px;
-  height: 634px;
-  border-radius: 50%;
-  background: rgba(198, 43, 255, 0.2);
-  filter: blur(400px);
-  pointer-events: none;
-}
-
-.code-decoration {
-  position: absolute;
-  right: 40px;
-  top: 128px;
-  font-family: 'Pixelify Sans', 'Courier New', monospace;
-  font-size: 7px;
-  line-height: 2.28;
-  letter-spacing: 0.29em;
-  color: rgba(96, 96, 96, 0.45);
-  white-space: pre;
-  pointer-events: none;
-  z-index: 1;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
 }
 
 .hero-content {
@@ -216,6 +158,7 @@ onMounted(async () => {
   width: 188px;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;
   gap: 10px;
   height: 48px;
   padding: 12px 24px;

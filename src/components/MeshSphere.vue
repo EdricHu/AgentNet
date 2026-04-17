@@ -229,7 +229,11 @@ function createAgentDom(agent: AgentData): HTMLDivElement {
   `
 
   wrapper.addEventListener('mouseenter', () => wrapper.classList.add('expanded'))
-  wrapper.addEventListener('mouseleave', () => wrapper.classList.remove('expanded'))
+  wrapper.addEventListener('mouseleave', () => {
+    if (!wrapper.classList.contains('auto-expanded')) {
+      wrapper.classList.remove('expanded')
+    }
+  })
   wrapper.addEventListener('click', () => {
     console.log(`[AgentClick] id=${agent.id}, name=${agent.name}, iconType=${agent.iconType}`)
     emit('agent-click', agent.id)
@@ -294,9 +298,9 @@ function createEarthSphere(): THREE.Group {
   group.add(new THREE.Mesh(earthGeo, earthMat))
 
   // ===== 2. 稀疏白色网线（根据深度调透明度） =====
-  const nodeCount = 45
+  const nodeCount = 30
   const nodes = fibonacciSphere(nodeCount, networkRadius)
-  const connectionThreshold = 3.6
+  const connectionThreshold = 3.2
   const linePositions: number[] = []
 
   for (let i = 0; i < nodes.length; i++) {
@@ -327,8 +331,8 @@ function createEarthSphere(): THREE.Group {
       varying float vDepth;
       void main() {
         // vDepth 越大表示离相机越远 → 越透明
-        // 前面线条保持高透明度 0.8，后面逐渐降至 0.03
-        float alpha = smoothstep(14.0, 6.0, vDepth) * 0.8;
+        // 前面线条保持透明度 0.4，后面逐渐降至 0.03
+        float alpha = smoothstep(14.0, 6.0, vDepth) * 0.4;
         alpha = max(alpha, 0.03);
         gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
       }
@@ -448,11 +452,17 @@ function createEarthSphere(): THREE.Group {
   return group
 }
 
+// 自动展开的 agent 索引（均匀分布，让球体上总有几个展开的标签）
+const AUTO_EXPAND_INDICES = new Set([0, 4, 9, 15, 22])
+
 function attachAgentLabels(agents: AgentData[], networkRadius: number) {
   const agentNodes = fibonacciSphere(agents.length, networkRadius)
   agentLabels = []
   agents.forEach((agent, i) => {
     const dom = createAgentDom(agent)
+    if (AUTO_EXPAND_INDICES.has(i)) {
+      dom.classList.add('expanded', 'auto-expanded')
+    }
     const label = new CSS2DObject(dom)
     label.position.copy(agentNodes[i])
     mainGroup.add(label)

@@ -59,6 +59,21 @@ let mainGroup: THREE.Group
 let currentProgress = 0
 let agentLabels: CSS2DObject[] = []
 
+// 数据飞线
+const FLY_COUNT = 8
+const FLY_TRAIL = 20
+interface FlyLine {
+  arcPts: THREE.Vector3[]
+  t: number
+  speed: number
+}
+let flyLines: FlyLine[] = []
+let flyGeometry: THREE.BufferGeometry
+
+// 星尘粒子
+let dustGeometry: THREE.BufferGeometry
+const DUST_COUNT = 200
+
 // 流光粒子相关（每个流光由多个拖尾点组成）
 const FLOW_COUNT = 120
 const TRAIL_LEN = 8
@@ -382,6 +397,29 @@ function createEarthSphere(): THREE.Group {
   })
   group.add(new THREE.LineSegments(gridGeo, gridMat))
 
+  // ===== 3. 星尘粒子（球体周围漂浮） =====
+  const dustPositions = new Float32Array(DUST_COUNT * 3)
+  for (let i = 0; i < DUST_COUNT; i++) {
+    const r = CORE_RADIUS + 1.5 + Math.random() * 4
+    const theta = Math.random() * Math.PI * 2
+    const phi = Math.random() * Math.PI
+    dustPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+    dustPositions[i * 3 + 1] = r * Math.cos(phi)
+    dustPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta)
+  }
+  dustGeometry = new THREE.BufferGeometry()
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3))
+  const dustMat = new THREE.PointsMaterial({
+    color: 0x6699ff,
+    size: 0.04,
+    transparent: true,
+    opacity: 0.5,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+  group.add(new THREE.Points(dustGeometry, dustMat))
+
   return group
 }
 
@@ -497,6 +535,60 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
   })
   mainGroup.add(new THREE.Points(flowGeometry, flowMat))
 
+  // 数据飞线（跨区域高抛物线）
+  flyLines = []
+  const flyPositions = new Float32Array(FLY_COUNT * FLY_TRAIL * 3)
+  const flyAlphas = new Float32Array(FLY_COUNT * FLY_TRAIL)
+
+  for (let i = 0; i < FLY_COUNT; i++) {
+    // 随机选两个距离较远的节点
+    const fromIdx = Math.floor(Math.random() * agentPositions.length)
+    let toIdx = Math.floor(Math.random() * agentPositions.length)
+    while (toIdx === fromIdx) toIdx = Math.floor(Math.random() * agentPositions.length)
+
+    const flyArcPts = sampleArc(agentPositions[fromIdx], agentPositions[toIdx], ARC_SEGMENTS, 2.5)
+    flyLines.push({ arcPts: flyArcPts, t: Math.random(), speed: 0.003 + Math.random() * 0.004 })
+
+    for (let j = 0; j < FLY_TRAIL; j++) {
+      const idx = i * FLY_TRAIL + j
+      flyPositions[idx * 3] = flyArcPts[0].x
+      flyPositions[idx * 3 + 1] = flyArcPts[0].y
+      flyPositions[idx * 3 + 2] = flyArcPts[0].z
+      flyAlphas[idx] = 0
+    }
+  }
+
+  flyGeometry = new THREE.BufferGeometry()
+  flyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(flyPositions, 3))
+  flyGeometry.setAttribute('alpha', new THREE.Float32BufferAttribute(flyAlphas, 1))
+
+  const flyMat = new THREE.ShaderMaterial({
+    uniforms: {},
+    vertexShader: `
+      attribute float alpha;
+      varying float vAlpha;
+      void main() {
+        vAlpha = alpha;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = mix(1.0, 5.0, alpha);
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float glow = smoothstep(0.5, 0.0, d);
+        gl_FragColor = vec4(0.4, 0.8, 1.0, vAlpha * glow * 0.8);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+  mainGroup.add(new THREE.Points(flyGeometry, flyMat))
+
   // 节点发光点（每个 Agent 位置一个亮点）
   const nodePosArr = new Float32Array(agentPositions.length * 3)
   for (let i = 0; i < agentPositions.length; i++) {
@@ -582,6 +674,36 @@ function animate() {
 
   // 自动匀速旋转
   mainGroup.rotation.y += 0.0003
+
+  // 星尘微漂浮
+  if (dustGeometry) {
+    const dPos = dustGeometry.attributes.position as THREE.BufferAttribute
+    const time = Date.now() * 0.001
+    for (let i = 0; i < DUST_COUNT; i++) {
+      dPos.setY(i, dPos.getY(i) + Math.sin(time + i) * 0.0005)
+    }
+    dPos.needsUpdate = true
+  }
+
+  // 更新数据飞线
+  if (flyGeometry && flyLines.length > 0) {
+    const fPos = flyGeometry.attributes.position as THREE.BufferAttribute
+    const fAlpha = flyGeometry.attributes.alpha as THREE.BufferAttribute
+    for (let i = 0; i < flyLines.length; i++) {
+      const fl = flyLines[i]
+      fl.t += fl.speed
+      if (fl.t >= 1) fl.t = 0
+      for (let j = 0; j < FLY_TRAIL; j++) {
+        const trailT = Math.max(0, Math.min(1, fl.t - j * 0.015))
+        const pos = getArcPosition(fl.arcPts, trailT)
+        const idx = i * FLY_TRAIL + j
+        fPos.setXYZ(idx, pos.x, pos.y, pos.z)
+        fAlpha.setX(idx, (1.0 - j / FLY_TRAIL) * (trailT > 0 ? 1 : 0))
+      }
+    }
+    fPos.needsUpdate = true
+    fAlpha.needsUpdate = true
+  }
 
   const p = currentProgress
 

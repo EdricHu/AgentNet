@@ -1,19 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { viteMockServe } from 'vite-plugin-mock'
-import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
   plugins: [
     vue(),
-    AutoImport({
-      resolvers: [ElementPlusResolver()],
-    }),
-    Components({
-      resolvers: [ElementPlusResolver()],
-    }),
     viteMockServe({
       mockPath: 'mock',
       enable: true,
@@ -25,6 +16,7 @@ export default defineConfig({
     },
   },
   build: {
+    cssMinify: 'esbuild',
     rolldownOptions: {
       output: {
         manualChunks(id: string) {

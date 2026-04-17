@@ -5,6 +5,17 @@
         <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
         <span class="logo-text">WANMOL</span>
       </div>
+      <!-- <nav class="nav-links">
+        <a
+          v-for="item in navItems"
+          :key="item.id"
+          class="nav-link"
+          :class="{ active: activeSection === item.id }"
+          @click="scrollTo(item.id)"
+        >
+          {{ item.label }}
+        </a>
+      </nav> -->
       <button class="cta-btn" @click="scrollTo('cta')">
         <span>立即体验</span>
       </button>
@@ -16,13 +27,37 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import logoSvg from '@/assets/images/logo.svg'
 
+const navItems = [
+  { id: 'hero', label: '首页' },
+  { id: 'core-ability', label: '核心能力' },
+  { id: 'scenes', label: '应用场景' },
+  { id: 'benefits', label: '平台优势' },
+  { id: 'cta', label: '立即体验' },
+]
+
 const isScrolled = ref(false)
+const activeSection = ref('hero')
+
+const sectionIds = navItems.map((item) => item.id)
+
+const updateActiveSection = () => {
+  const offset = 150
+  for (let i = sectionIds.length - 1; i >= 0; i--) {
+    const el = document.getElementById(sectionIds[i])
+    if (el && el.getBoundingClientRect().top <= offset) {
+      activeSection.value = sectionIds[i]
+      return
+    }
+  }
+  activeSection.value = 'hero'
+}
 
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 50
+  updateActiveSection()
 }
 
-onMounted(() => window.addEventListener('scroll', handleScroll))
+onMounted(() => window.addEventListener('scroll', handleScroll, { passive: true }))
 onUnmounted(() => window.removeEventListener('scroll', handleScroll))
 
 const scrollTo = (id: string) => {
@@ -49,8 +84,9 @@ const scrollTo = (id: string) => {
     border-color 0.4s ease;
 
   &.scrolled {
-    background: rgba(3, 0, 20, 0.45);
-    border-bottom-color: rgba(255, 255, 255, 0.06);
+    background: rgba(3, 0, 20, 0.1);
+    backdrop-filter: blur(60px);
+    -webkit-backdrop-filter: blur(60px);
   }
 }
 
@@ -82,6 +118,32 @@ const scrollTo = (id: string) => {
     font-weight: 400;
     line-height: 0.917em;
     color: #fff;
+  }
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.nav-link {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: color 0.3s;
+  white-space: nowrap;
+  user-select: none;
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &.active {
+    color: #fff;
+    font-weight: 500;
   }
 }
 

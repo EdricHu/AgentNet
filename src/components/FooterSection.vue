@@ -13,7 +13,17 @@
           />
         </svg>
       </div>
-      <p class="copyright">Copyright © 2026 万联易达科技有限公司 ICP备16045432号-4</p>
+      <p class="copyright">
+        Copyright © 2026 万联易达科技有限公司
+        <a
+          href="https://beian.miit.gov.cn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="icp-link"
+        >
+          京ICP备2025126647号-8
+        </a>
+      </p>
     </div>
   </footer>
 </template>
@@ -22,6 +32,8 @@
 
 <style scoped lang="scss">
 .footer-section {
+  position: relative;
+  z-index: 2;
   padding: 40px 40px 32px;
 }
 
@@ -37,7 +49,13 @@
 
 .copyright {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 1);
   line-height: 1.83;
+}
+
+.icp-link {
+  color: rgba(255, 255, 255, 1);
+  text-decoration: none;
+  transition: color 0.3s;
 }
 </style>

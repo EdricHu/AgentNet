@@ -22,18 +22,37 @@
           </div>
         </div>
 
-        <p class="hero-stats">WANMOL 全球已激活节点 {{ totalAgents.toLocaleString() }}</p>
+        <p class="hero-stats">WANMOL 全球已激活节点 {{ displayCount.toLocaleString() }}</p>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { getStatsOverview } from '../api/user'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
 const totalAgents = ref(4657)
+const displayCount = ref(0)
+let countTimer: ReturnType<typeof requestAnimationFrame> | null = null
+
+function animateCount(target: number, duration = 2000) {
+  const start = performance.now()
+  const from = 0
+
+  function tick(now: number) {
+    const elapsed = now - start
+    const progress = Math.min(elapsed / duration, 1)
+    // easeOutExpo 缓动：快速上升后减速
+    const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
+    displayCount.value = Math.round(from + (target - from) * eased)
+    if (progress < 1) {
+      countTimer = requestAnimationFrame(tick)
+    }
+  }
+  countTimer = requestAnimationFrame(tick)
+}
 
 const scrollToCta = () => {
   document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
@@ -46,6 +65,11 @@ onMounted(async () => {
   } catch {
     // API 失败时使用默认值
   }
+  animateCount(totalAgents.value)
+})
+
+onUnmounted(() => {
+  if (countTimer) cancelAnimationFrame(countTimer)
 })
 </script>
 

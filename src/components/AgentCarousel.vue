@@ -157,24 +157,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { getAgentCards, type AgentCard } from '../api/user'
+import { ref, computed } from 'vue'
+import { getCarouselCards, type AgentCard } from '../config/agents'
 
-const cards = ref<AgentCard[]>([])
+const cards = ref<AgentCard[]>(getCarouselCards())
 const activeIndex = ref(0)
-
-const fetchCards = async () => {
-  try {
-    const res = await getAgentCards()
-    if (res.code === 200) {
-      cards.value = res.data
-    }
-  } catch {
-    /* handled by interceptor */
-  }
-}
-
-onMounted(fetchCards)
 
 const currentCard = computed(() => cards.value[activeIndex.value] || null)
 
@@ -202,7 +189,7 @@ function scrollToAgent(agentId: string) {
 .agent-carousel-section {
   position: relative;
   z-index: 2;
-  padding: 20px 0 40px;
+  padding: 80px 0;
 }
 
 .carousel-layout {

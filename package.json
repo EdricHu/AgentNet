@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vue-tsc -b && vite build",
+    "build:dev": "vue-tsc -b && vite build --mode development",
+    "build:test": "vue-tsc -b && vite build --mode test",
+    "build:uat": "vue-tsc -b && vite build --mode uat",
+    "build:prod": "vue-tsc -b && vite build --mode production",
     "preview": "vite preview",
     "lint": "eslint . --fix",
     "format": "prettier --write src/"

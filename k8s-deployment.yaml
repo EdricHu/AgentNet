@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-cioh-web
+  labels:
+    app: ai-cioh-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-cioh-web
+  template:
+    metadata:
+      labels:
+        app: ai-cioh-web
+    spec:
+      containers:
+        - name: ai-cioh-web
+          image: ${image}
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: '256Mi'
+              cpu: '250m'
+            limits:
+              memory: '512Mi'
+              cpu: '500m'
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      imagePullSecrets:
+        - name: aiplatform-docker-repository-acr
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-cioh-web-service
+spec:
+  selector:
+    app: ai-cioh-web
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP
+# --- 以下为 Ingress 资源，暂时注释 ---
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: ai-cioh-web-ingress-new
+#   annotations:
+#     nginx.ingress.kubernetes.io/rewrite-target: /
+#     cert-manager.io/cluster-issuer: letsencrypt-prod
+# spec:
+#   ingressClassName: nginx
+#   tls:
+#   - hosts:
+#     - uat-cioh.wanlianyida.com
+#     secretName: ai-cioh-web-tls
+#   rules:
+#   - host: uat-cioh.wanlianyida.com
+#     http:
+#       paths:
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: ai-cioh-web-service
+#             port:
+#               number: 80

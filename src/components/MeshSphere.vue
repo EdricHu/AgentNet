@@ -60,8 +60,9 @@ let currentProgress = 0
 let agentLabels: CSS2DObject[] = []
 
 // 流光粒子相关（每个流光由多个拖尾点组成）
-const FLOW_COUNT = 10
+const FLOW_COUNT = 120
 const TRAIL_LEN = 8
+const ARC_SEGMENTS = 32
 
 interface FlowParticle {
   edgeIdx: number
@@ -70,7 +71,8 @@ interface FlowParticle {
 }
 let flowParticles: FlowParticle[] = []
 let flowGeometry: THREE.BufferGeometry
-let flowEdges: { from: THREE.Vector3; to: THREE.Vector3 }[] = []
+let flowEdges: THREE.Vector3[][] = []
+let arcTubeMeshes: THREE.Mesh[] = []
 
 /**
  * 生成地球纹理（Canvas → THREE.CanvasTexture）
@@ -243,16 +245,55 @@ function createAgentDom(agent: AgentData): HTMLDivElement {
 }
 
 /**
- * 创建地球球体（面纹理 + 边缘光晕 + 稀疏白色网线）
+ * 生成两点之间向外凸起的弧线采样点（二次贝塞尔抛物线）
+ */
+function sampleArc(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  segments: number,
+  bulge: number,
+): THREE.Vector3[] {
+  const pts: THREE.Vector3[] = []
+  const midRaw = from.clone().add(to).multiplyScalar(0.5)
+  const midDir = midRaw.clone().normalize()
+  const baseR = from.length()
+  const ctrl = midDir.clone().multiplyScalar(baseR + bulge)
+
+  for (let s = 0; s <= segments; s++) {
+    const t = s / segments
+    const omt = 1 - t
+    pts.push(
+      new THREE.Vector3(
+        omt * omt * from.x + 2 * omt * t * ctrl.x + t * t * to.x,
+        omt * omt * from.y + 2 * omt * t * ctrl.y + t * t * to.y,
+        omt * omt * from.z + 2 * omt * t * ctrl.z + t * t * to.z,
+      ),
+    )
+  }
+  return pts
+}
+
+function getArcPosition(arcPts: THREE.Vector3[], t: number): THREE.Vector3 {
+  const clamped = Math.max(0, Math.min(1, t))
+  const idx = clamped * (arcPts.length - 1)
+  const i0 = Math.floor(idx)
+  const i1 = Math.min(i0 + 1, arcPts.length - 1)
+  const frac = idx - i0
+  return arcPts[i0].clone().lerp(arcPts[i1], frac)
+}
+
+const CORE_RADIUS = 3.2
+const AGENT_RADIUS = 3.2
+
+/**
+ * 创建地球球体（仅球体本身 + 装饰亮点）
  */
 function createEarthSphere(): THREE.Group {
   const group = new THREE.Group()
-  const coreRadius = 2.5
-  const networkRadius = 3.8
 
   // ===== 1. 地球球体：面纹理 + Fresnel 边缘光 =====
   const earthTex = createEarthTexture()
-  const earthGeo = new THREE.SphereGeometry(coreRadius, 64, 64)
+  const earthGeo = new THREE.SphereGeometry(CORE_RADIUS, 64, 64)
   const earthMat = new THREE.ShaderMaterial({
     uniforms: {
       earthMap: { value: earthTex },
@@ -285,74 +326,80 @@ function createEarthSphere(): THREE.Group {
         float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
         rim = pow(rim, rimPower) * rimIntensity;
         vec3 finalColor = texColor.rgb + rimColor * rim;
-        // 球体整体半透明，确保外层框线可见
-        float baseAlpha = 0.85;
-        float alpha = baseAlpha + rim * 0.15;
-        gl_FragColor = vec4(finalColor, min(alpha, 1.0));
+        gl_FragColor = vec4(finalColor, 1.0);
       }
     `,
-    transparent: true,
-    depthWrite: false,
+    transparent: false,
+    depthWrite: true,
     side: THREE.FrontSide,
   })
   group.add(new THREE.Mesh(earthGeo, earthMat))
 
-  // ===== 2. 稀疏白色网线（根据深度调透明度） =====
-  const nodeCount = 30
-  const nodes = fibonacciSphere(nodeCount, networkRadius)
-  const connectionThreshold = 3.2
-  const linePositions: number[] = []
+  return group
+}
 
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      if (nodes[i].distanceTo(nodes[j]) < connectionThreshold) {
-        linePositions.push(nodes[i].x, nodes[i].y, nodes[i].z)
-        linePositions.push(nodes[j].x, nodes[j].y, nodes[j].z)
-      }
-    }
-  }
+/**
+ * 网络拓扑：每个节点连接 3~10 个最近邻居，统一白色弧线
+ */
+function buildArcNetwork(agentPositions: THREE.Vector3[]) {
+  const arcBulge = 0.3
+  const MIN_CONNECTIONS = 3
+  const MAX_CONNECTIONS = 10
 
-  const lineGeo = new THREE.BufferGeometry()
-  lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3))
-
-  // 自定义 ShaderMaterial：白色线条，背面自动变透明
-  const lineMat = new THREE.ShaderMaterial({
-    uniforms: {},
-    vertexShader: `
-      varying float vDepth;
-      void main() {
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        // 归一化 Z 深度：面向相机的为正值（更不透明），背向的为负值（更透明）
-        vDepth = -mvPos.z;
-        gl_Position = projectionMatrix * mvPos;
-      }
-    `,
-    fragmentShader: `
-      varying float vDepth;
-      void main() {
-        // vDepth 越大表示离相机越远 → 越透明
-        // 前面线条保持透明度 0.4，后面逐渐降至 0.03
-        float alpha = smoothstep(14.0, 6.0, vDepth) * 0.4;
-        alpha = max(alpha, 0.03);
-        gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  group.add(new THREE.LineSegments(lineGeo, lineMat))
-
-  // ===== 2.5 流光线段（沿网线随机流动，带拖尾效果） =====
   flowEdges = []
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      if (nodes[i].distanceTo(nodes[j]) < connectionThreshold) {
-        flowEdges.push({ from: nodes[i].clone(), to: nodes[j].clone() })
+  arcTubeMeshes = []
+
+  // 为每个节点找到所有邻居并按距离排序
+  const connectionCount = new Array(agentPositions.length).fill(0)
+  const edgeSet = new Set<string>()
+  const edgeKey = (i: number, j: number) => `${Math.min(i, j)}-${Math.max(i, j)}`
+
+  // 先保证每个节点至少有 MIN_CONNECTIONS 条
+  for (let i = 0; i < agentPositions.length; i++) {
+    const neighbors: { j: number; dist: number }[] = []
+    for (let j = 0; j < agentPositions.length; j++) {
+      if (i === j) continue
+      neighbors.push({ j, dist: agentPositions[i].distanceTo(agentPositions[j]) })
+    }
+    neighbors.sort((a, b) => a.dist - b.dist)
+
+    const targetCount =
+      MIN_CONNECTIONS + Math.floor(Math.random() * (MAX_CONNECTIONS - MIN_CONNECTIONS + 1))
+    let added = 0
+    for (const n of neighbors) {
+      if (added >= targetCount) break
+      if (connectionCount[n.j] >= MAX_CONNECTIONS) continue
+      const key = edgeKey(i, n.j)
+      if (edgeSet.has(key)) {
+        added++
+        continue
       }
+      edgeSet.add(key)
+      const arcPts = sampleArc(agentPositions[i], agentPositions[n.j], ARC_SEGMENTS, arcBulge)
+      flowEdges.push(arcPts)
+      connectionCount[i]++
+      connectionCount[n.j]++
+      added++
     }
   }
 
+  // 统一白色线条
+  const lineMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.25,
+    depthWrite: false,
+  })
+
+  for (const arcPts of flowEdges) {
+    const curve = new THREE.CatmullRomCurve3(arcPts)
+    const tubeGeo = new THREE.TubeGeometry(curve, ARC_SEGMENTS, 0.015, 5, false)
+    const mesh = new THREE.Mesh(tubeGeo, lineMat)
+    mainGroup.add(mesh)
+    arcTubeMeshes.push(mesh)
+  }
+
+  // 流光
   const totalFlowPts = FLOW_COUNT * TRAIL_LEN
   flowParticles = []
   const flowPositions = new Float32Array(totalFlowPts * 3)
@@ -361,16 +408,16 @@ function createEarthSphere(): THREE.Group {
   for (let i = 0; i < FLOW_COUNT; i++) {
     const edgeIdx = Math.floor(Math.random() * flowEdges.length)
     const t = Math.random()
-    const speed = 0.004 + Math.random() * 0.005
+    const speed = 0.008 + Math.random() * 0.012
     flowParticles.push({ edgeIdx, t, speed })
-    const edge = flowEdges[edgeIdx]
+    const arcPts = flowEdges[edgeIdx]
     for (let j = 0; j < TRAIL_LEN; j++) {
       const trailT = Math.max(0, t - j * 0.03)
+      const pos = getArcPosition(arcPts, trailT)
       const idx = i * TRAIL_LEN + j
-      flowPositions[idx * 3] = edge.from.x + (edge.to.x - edge.from.x) * trailT
-      flowPositions[idx * 3 + 1] = edge.from.y + (edge.to.y - edge.from.y) * trailT
-      flowPositions[idx * 3 + 2] = edge.from.z + (edge.to.z - edge.from.z) * trailT
-      // 拖尾点透明度递减
+      flowPositions[idx * 3] = pos.x
+      flowPositions[idx * 3 + 1] = pos.y
+      flowPositions[idx * 3 + 2] = pos.z
       flowAlphas[idx] = 1.0 - j / TRAIL_LEN
     }
   }
@@ -388,7 +435,7 @@ function createEarthSphere(): THREE.Group {
         vAlpha = alpha;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = mix(2.0, 5.0, alpha);
+        gl_PointSize = mix(3.0, 8.0, alpha);
       }
     `,
     fragmentShader: `
@@ -397,66 +444,21 @@ function createEarthSphere(): THREE.Group {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
         float glow = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(0.53, 0.8, 1.0, vAlpha * glow * 0.9);
+        gl_FragColor = vec4(0.6, 0.85, 1.0, vAlpha * glow);
       }
     `,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
-  group.add(new THREE.Points(flowGeometry, flowMat))
-
-  // ===== 3. 网状节点小圆点（同样深度调透明度） =====
-  const dotPositions = new Float32Array(nodes.length * 3)
-  for (let i = 0; i < nodes.length; i++) {
-    dotPositions[i * 3] = nodes[i].x
-    dotPositions[i * 3 + 1] = nodes[i].y
-    dotPositions[i * 3 + 2] = nodes[i].z
-  }
-  const dotGeo = new THREE.BufferGeometry()
-  dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3))
-  const dotMat = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.06,
-    transparent: true,
-    opacity: 0.6,
-    sizeAttenuation: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  })
-  group.add(new THREE.Points(dotGeo, dotMat))
-
-  // ===== 4. 装饰亮点 =====
-  const brightCount = 15
-  const brightPos = new Float32Array(brightCount * 3)
-  for (let i = 0; i < brightCount; i++) {
-    const r = networkRadius * (0.9 + Math.random() * 0.2)
-    const th = Math.random() * Math.PI * 2
-    const ph = Math.random() * Math.PI
-    brightPos[i * 3] = r * Math.sin(ph) * Math.cos(th)
-    brightPos[i * 3 + 1] = r * Math.cos(ph)
-    brightPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th)
-  }
-  const brightGeo = new THREE.BufferGeometry()
-  brightGeo.setAttribute('position', new THREE.BufferAttribute(brightPos, 3))
-  const brightMat = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.1,
-    transparent: true,
-    opacity: 0.8,
-    sizeAttenuation: true,
-    blending: THREE.AdditiveBlending,
-  })
-  group.add(new THREE.Points(brightGeo, brightMat))
-
-  return group
+  mainGroup.add(new THREE.Points(flowGeometry, flowMat))
 }
 
 // 自动展开的 agent 索引（均匀分布，让球体上总有几个展开的标签）
 const AUTO_EXPAND_INDICES = new Set([0, 4, 9, 15, 22])
 
-function attachAgentLabels(agents: AgentData[], networkRadius: number) {
-  const agentNodes = fibonacciSphere(agents.length, networkRadius)
+function attachAgentLabels(agents: AgentData[]): THREE.Vector3[] {
+  const agentNodes = fibonacciSphere(agents.length, AGENT_RADIUS)
   agentLabels = []
   agents.forEach((agent, i) => {
     const dom = createAgentDom(agent)
@@ -468,6 +470,7 @@ function attachAgentLabels(agents: AgentData[], networkRadius: number) {
     mainGroup.add(label)
     agentLabels.push(label)
   })
+  return agentNodes
 }
 
 function init() {
@@ -502,7 +505,8 @@ function init() {
   scene.add(mainGroup)
 
   if (props.agents.length > 0) {
-    attachAgentLabels(props.agents, 3.8)
+    const positions = attachAgentLabels(props.agents)
+    buildArcNetwork(positions)
   }
 
   animate()
@@ -530,7 +534,7 @@ function animate() {
     }
   }
 
-  // 更新流光线段位置（头部 + 拖尾）
+  // 更新流光位置（沿弧线路径移动 + 拖尾）
   if (flowGeometry && flowParticles.length > 0) {
     const posArr = flowGeometry.attributes.position as THREE.BufferAttribute
     for (let i = 0; i < flowParticles.length; i++) {
@@ -540,16 +544,12 @@ function animate() {
         fp.t = 0
         fp.edgeIdx = Math.floor(Math.random() * flowEdges.length)
       }
-      const edge = flowEdges[fp.edgeIdx]
+      const arcPts = flowEdges[fp.edgeIdx]
       for (let j = 0; j < TRAIL_LEN; j++) {
         const trailT = Math.max(0, Math.min(1, fp.t - j * 0.03))
+        const pos = getArcPosition(arcPts, trailT)
         const idx = i * TRAIL_LEN + j
-        posArr.setXYZ(
-          idx,
-          edge.from.x + (edge.to.x - edge.from.x) * trailT,
-          edge.from.y + (edge.to.y - edge.from.y) * trailT,
-          edge.from.z + (edge.to.z - edge.from.z) * trailT,
-        )
+        posArr.setXYZ(idx, pos.x, pos.y, pos.z)
       }
     }
     posArr.needsUpdate = true
@@ -602,7 +602,8 @@ watch(
     agentLabels.forEach((label) => mainGroup.remove(label))
     agentLabels = []
     if (newAgents.length > 0) {
-      attachAgentLabels(newAgents, 3.8)
+      const positions = attachAgentLabels(newAgents)
+      buildArcNetwork(positions)
     }
   },
 )

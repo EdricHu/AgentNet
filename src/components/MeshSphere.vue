@@ -86,8 +86,8 @@ function createEarthTexture(): THREE.CanvasTexture {
   canvas.height = h
   const ctx = canvas.getContext('2d')!
 
-  // 海洋底色：暗灰色
-  ctx.fillStyle = '#0e0e12'
+  // 海洋底色：深蓝黑
+  ctx.fillStyle = '#060a18'
   ctx.fillRect(0, 0, w, h)
 
   // 经纬度 → 画布坐标
@@ -117,15 +117,15 @@ function createEarthTexture(): THREE.CanvasTexture {
     ctx.closePath()
   }
 
-  // 陆地填充：略亮的灰色 + 平滑曲线
-  ctx.fillStyle = 'rgba(160, 160, 175, 0.30)'
+  // 陆地填充：蓝灰色
+  ctx.fillStyle = 'rgba(80, 130, 200, 0.25)'
   for (const path of CONTINENT_PATHS) {
     drawSmoothPath(path)
     ctx.fill()
   }
 
   // 陆地边缘描边
-  ctx.strokeStyle = 'rgba(180, 180, 200, 0.35)'
+  ctx.strokeStyle = 'rgba(100, 160, 240, 0.35)'
   ctx.lineWidth = 1.5
   for (const path of CONTINENT_PATHS) {
     drawSmoothPath(path)
@@ -146,11 +146,11 @@ function createEarthTexture(): THREE.CanvasTexture {
     const r = imgData.data[idx]
     const g = imgData.data[idx + 1]
     const b = imgData.data[idx + 2]
-    // 海洋底色 #0e0e12 → R:14, G:14, B:18，陆地区域会更亮
-    if (r > 20 || g > 20 || b > 25) {
+    // 海洋底色 #060a18，陆地区域会更亮
+    if (r > 15 || g > 15 || b > 30) {
       const dotSize = seededRandom(i * 11 + 5) * 1.5 + 0.3
       const alpha = seededRandom(i * 17 + 7) * 0.4 + 0.15
-      ctx.fillStyle = `rgba(200, 200, 220, ${alpha})`
+      ctx.fillStyle = `rgba(120, 180, 255, ${alpha})`
       ctx.beginPath()
       ctx.arc(px, py, dotSize, 0, Math.PI * 2)
       ctx.fill()
@@ -283,7 +283,7 @@ function getArcPosition(arcPts: THREE.Vector3[], t: number): THREE.Vector3 {
 }
 
 const CORE_RADIUS = 3.2
-const AGENT_RADIUS = 3.2
+const AGENT_RADIUS = 3.4
 
 /**
  * 创建地球球体（仅球体本身 + 装饰亮点）
@@ -297,9 +297,9 @@ function createEarthSphere(): THREE.Group {
   const earthMat = new THREE.ShaderMaterial({
     uniforms: {
       earthMap: { value: earthTex },
-      rimColor: { value: new THREE.Color(0x8888aa) },
-      rimPower: { value: 2.5 },
-      rimIntensity: { value: 0.6 },
+      rimColor: { value: new THREE.Color(0x4488ff) },
+      rimPower: { value: 2.2 },
+      rimIntensity: { value: 0.8 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -335,26 +335,71 @@ function createEarthSphere(): THREE.Group {
   })
   group.add(new THREE.Mesh(earthGeo, earthMat))
 
+  // ===== 2. 科技感经纬网格线 =====
+  const gridR = CORE_RADIUS + 0.02
+  const gridPositions: number[] = []
+
+  // 纬线（每30度一条）
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const phi = ((90 - lat) / 180) * Math.PI
+    const r = gridR * Math.sin(phi)
+    const y = gridR * Math.cos(phi)
+    const segs = 64
+    for (let s = 0; s < segs; s++) {
+      const a1 = (s / segs) * Math.PI * 2
+      const a2 = ((s + 1) / segs) * Math.PI * 2
+      gridPositions.push(r * Math.cos(a1), y, r * Math.sin(a1))
+      gridPositions.push(r * Math.cos(a2), y, r * Math.sin(a2))
+    }
+  }
+  // 经线（每45度一条）
+  for (let lon = 0; lon < 360; lon += 45) {
+    const theta = (lon / 180) * Math.PI
+    const segs = 64
+    for (let s = 0; s < segs; s++) {
+      const p1 = (s / segs) * Math.PI
+      const p2 = ((s + 1) / segs) * Math.PI
+      gridPositions.push(
+        gridR * Math.sin(p1) * Math.cos(theta),
+        gridR * Math.cos(p1),
+        gridR * Math.sin(p1) * Math.sin(theta),
+      )
+      gridPositions.push(
+        gridR * Math.sin(p2) * Math.cos(theta),
+        gridR * Math.cos(p2),
+        gridR * Math.sin(p2) * Math.sin(theta),
+      )
+    }
+  }
+
+  const gridGeo = new THREE.BufferGeometry()
+  gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPositions, 3))
+  const gridMat = new THREE.LineBasicMaterial({
+    color: 0x2255aa,
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+  })
+  group.add(new THREE.LineSegments(gridGeo, gridMat))
+
   return group
 }
 
 /**
- * 网络拓扑：每个节点连接 3~10 个最近邻居，统一白色弧线
+ * 网络拓扑：每个节点连接 3~10 个最近邻居，白色弧线
  */
 function buildArcNetwork(agentPositions: THREE.Vector3[]) {
-  const arcBulge = 0.3
+  const arcBulge = 0.05
   const MIN_CONNECTIONS = 3
   const MAX_CONNECTIONS = 10
 
   flowEdges = []
   arcTubeMeshes = []
 
-  // 为每个节点找到所有邻居并按距离排序
   const connectionCount = new Array(agentPositions.length).fill(0)
   const edgeSet = new Set<string>()
   const edgeKey = (i: number, j: number) => `${Math.min(i, j)}-${Math.max(i, j)}`
 
-  // 先保证每个节点至少有 MIN_CONNECTIONS 条
   for (let i = 0; i < agentPositions.length; i++) {
     const neighbors: { j: number; dist: number }[] = []
     for (let j = 0; j < agentPositions.length; j++) {
@@ -383,7 +428,6 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
     }
   }
 
-  // 统一白色线条
   const lineMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
@@ -452,6 +496,26 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
     blending: THREE.AdditiveBlending,
   })
   mainGroup.add(new THREE.Points(flowGeometry, flowMat))
+
+  // 节点发光点（每个 Agent 位置一个亮点）
+  const nodePosArr = new Float32Array(agentPositions.length * 3)
+  for (let i = 0; i < agentPositions.length; i++) {
+    nodePosArr[i * 3] = agentPositions[i].x
+    nodePosArr[i * 3 + 1] = agentPositions[i].y
+    nodePosArr[i * 3 + 2] = agentPositions[i].z
+  }
+  const nodeGeo = new THREE.BufferGeometry()
+  nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePosArr, 3))
+  const nodeMat = new THREE.PointsMaterial({
+    color: 0x66bbff,
+    size: 0.12,
+    transparent: true,
+    opacity: 0.8,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+  mainGroup.add(new THREE.Points(nodeGeo, nodeMat))
 }
 
 // 自动展开的 agent 索引（均匀分布，让球体上总有几个展开的标签）
@@ -697,11 +761,10 @@ onUnmounted(() => {
   border-radius: 50%;
   background: linear-gradient(
     232deg,
-    rgba(21, 255, 169, 1) 0%,
-    rgba(76, 246, 255, 1) 14%,
-    rgba(131, 234, 255, 1) 45%,
-    rgba(195, 90, 255, 1) 78%,
-    rgba(198, 43, 255, 1) 100%
+    rgba(20, 120, 255, 1) 0%,
+    rgba(60, 180, 255, 1) 30%,
+    rgba(100, 200, 255, 1) 60%,
+    rgba(60, 140, 255, 1) 100%
   );
   filter: blur(28px);
   opacity: 0.5;
@@ -715,8 +778,8 @@ onUnmounted(() => {
 .css2d-agent-body {
   position: relative;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(24, 15, 78, 1) 1%, rgba(33, 15, 96, 1) 100%);
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.8);
+  background: linear-gradient(135deg, rgba(10, 25, 60, 1) 1%, rgba(15, 40, 90, 1) 100%);
+  box-shadow: inset 0 0 18px rgba(80, 160, 255, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -729,7 +792,7 @@ onUnmounted(() => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: #ead9fe;
+  color: #c0e0ff;
   white-space: nowrap;
   text-shadow: 0 6px 38px rgba(0, 0, 0, 1);
   max-width: 0;

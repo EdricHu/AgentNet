@@ -179,7 +179,7 @@ const handleExperience = async () => {
     const res = await generateTicket(0)
     const ticket = res.model.ticket
     const tradeDomain = window.getConfig().TRADE_DOMAIN
-    window.open(`${tradeDomain}?ticket=${encodeURIComponent(ticket)}&sys_type=0`, '_blank')
+    window.open(`${tradeDomain}?externalTicket=${encodeURIComponent(ticket)}&sys_type=0`, '_blank')
   } catch {
     ElMessage.error('获取跳转凭证失败，请重试')
   }

@@ -429,9 +429,9 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
   }
 
   const lineMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    color: 0x4499ff,
     transparent: true,
-    opacity: 0.25,
+    opacity: 0.35,
     depthWrite: false,
   })
 

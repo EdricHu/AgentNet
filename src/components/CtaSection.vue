@@ -61,8 +61,9 @@
             <h2 class="logged-title">你的产业节点已创建</h2>
 
             <p class="logged-desc">
-              已成功接入商贸经纪人智能体互联网（万贸达实例 ID
-              {{ registeredInfo.nodeIndex }}），您的Agent在这里<br />
+              {{
+                userStore.userInfo?.moerUserName || userStore.userInfo?.userName || '用户'
+              }}，已成功接入商贸经纪人智能体互联网，您的Agent在这里<br />
               可以自主询盘砍价、学习议价策略、整合采购方案
             </p>
 
@@ -86,21 +87,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { sendSmsCode, registerUser } from '../api/user'
+import { sendSmsCode, generateTicket } from '../api/user'
+import { useUserStore } from '../store/user'
 import ctaBadgeIcon from '@/assets/images/cta-badge-icon.svg'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
+
+const userStore = useUserStore()
 
 const phone = ref('')
 const verifyCode = ref('')
 const isSending = ref(false)
 const isSubmitting = ref(false)
 const countdown = ref(0)
-const isLoggedIn = ref(false)
-const registeredInfo = ref({ nodeIndex: 0, agentId: '' })
 
 let timer: ReturnType<typeof setInterval> | null = null
+
+const isLoggedIn = ref(userStore.isLoggedIn)
+
+const syncLoggedIn = () => {
+  isLoggedIn.value = userStore.isLoggedIn
+}
+
+onMounted(() => {
+  window.addEventListener('auth:logout', syncLoggedIn)
+})
+onUnmounted(() => {
+  window.removeEventListener('auth:logout', syncLoggedIn)
+  if (timer) clearInterval(timer)
+})
 
 const sendCode = async () => {
   if (!phone.value) {
@@ -131,15 +147,23 @@ const sendCode = async () => {
 }
 
 const handleSubmit = async () => {
-  if (!phone.value || !verifyCode.value) {
-    ElMessage.warning('请填写完整信息')
+  if (!phone.value) {
+    ElMessage.warning('请输入手机号')
+    return
+  }
+  if (!/^1[3-9]\d{9}$/.test(phone.value)) {
+    ElMessage.warning('请输入正确的手机号')
+    return
+  }
+  if (!verifyCode.value) {
+    ElMessage.warning('请输入验证码')
     return
   }
 
   isSubmitting.value = true
   try {
-    const res = await registerUser(phone.value, verifyCode.value)
-    registeredInfo.value = { nodeIndex: res.data.nodeIndex, agentId: res.data.agentId }
+    await userStore.login(phone.value, verifyCode.value)
+    ElMessage.success('登录成功')
     isLoggedIn.value = true
     phone.value = ''
     verifyCode.value = ''
@@ -150,8 +174,15 @@ const handleSubmit = async () => {
   }
 }
 
-const handleExperience = () => {
-  console.log('[CTA] 立即体验', registeredInfo.value)
+const handleExperience = async () => {
+  try {
+    const res = await generateTicket(0)
+    const ticket = res.model.ticket
+    const tradeDomain = window.getConfig().TRADE_DOMAIN
+    window.open(`${tradeDomain}?ticket=${encodeURIComponent(ticket)}&sys_type=0`, '_blank')
+  } catch {
+    ElMessage.error('获取跳转凭证失败，请重试')
+  }
 }
 </script>
 
@@ -462,7 +493,7 @@ const handleExperience = () => {
   border-radius: 12px;
   border: 1px solid rgba(121, 255, 217, 0.4);
   background: transparent;
-  color: #79ffd9;
+  color: #fff;
   font-family: 'PingFang SC', sans-serif;
   font-size: 16px;
   font-weight: 500;

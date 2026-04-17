@@ -1,46 +1,89 @@
 import request from './request'
 
-interface ApiResponse<T> {
-  code: number
+const GATEWAY_PREFIX = '/gateway/aim-platform/v1/wlydMid/gtsp-orch-platform'
+
+export interface BaseResponse<T = unknown> {
+  succeed: boolean
+  code: string
   message: string
-  data: T
+  model: T
+  total?: number
+  errCode?: string
+  errMsg?: string
 }
 
-interface SmsResult {
-  expire: number
+export interface UserProfile {
+  userId: string
+  userName: string
+  moerUserName: string
+  loginName: string
+  phoneNumber: string
+  companyId: number
+  expireTime: string
+  attributes: {
+    betaFlag: number
+    internalFlag: number
+  }
+  systemContext: string
 }
 
-interface RegisterResult {
-  id: number
-  phone: string
-  agentId: string
-  nodeIndex: number
+export interface LoginResult {
+  token: string
 }
 
-interface StatsOverview {
-  totalAgents: number
-  totalTransactions: number
-  todayNewAgents: number
-  recentJoins: { company: string; nodeIndex: number }[]
-}
-
+/** 发送短信验证码 */
 export const sendSmsCode = (phone: string) => {
-  return request.post<unknown, ApiResponse<SmsResult>>('/api/sms/send', { phone })
+  return request.post<unknown, BaseResponse<null>>(
+    `${GATEWAY_PREFIX}/user/c/sms/verify-code/send`,
+    {
+      telephone: phone,
+      codeType: 'LOGIN',
+      sysType: '0',
+      createSource: '1',
+      rememberMe: true,
+    },
+  )
 }
 
-export const registerUser = (phone: string, code: string) => {
-  return request.post<unknown, ApiResponse<RegisterResult>>('/api/user/register', { phone, code })
+/** 手机号验证码登录 */
+export const loginByPhone = (phone: string, code: string) => {
+  return request.post<unknown, BaseResponse<LoginResult>>(
+    `${GATEWAY_PREFIX}/user/c/login/by-telephone`,
+    {
+      telephone: phone,
+      smsVerificationCode: code,
+      createSource: '1',
+      sysType: '0',
+      rememberMe: true,
+    },
+  )
 }
 
-export const getStatsOverview = () => {
-  return request.get<unknown, ApiResponse<StatsOverview>>('/api/stats/overview')
+/** 获取用户信息 */
+export const getUserProfile = () => {
+  return request.get<unknown, BaseResponse<UserProfile>>('/gateway/aim-platform/v1/user/profile')
 }
 
-export interface ScrollNotice {
-  company: string
-  nodeIndex: number
+/** 用户登出 */
+export const logout = () => {
+  return request.post<unknown, BaseResponse<null>>(`${GATEWAY_PREFIX}/user/c/login-out`, {
+    sysType: '0',
+    createSource: '1',
+  })
 }
 
-export const getScrollNotices = () => {
-  return request.get<unknown, ApiResponse<ScrollNotice[]>>('/api/notices/scroll')
+export interface TicketResult {
+  ticket: string
+}
+
+/** 获取跳转 ticket */
+export const generateTicket = (sysType: number = 0) => {
+  const token = localStorage.getItem('WANLAN-TOKEN') || ''
+  return request.post<unknown, BaseResponse<TicketResult>>(
+    `${GATEWAY_PREFIX}/token/generate/ticket`,
+    {
+      token,
+      sysType,
+    },
+  )
 }

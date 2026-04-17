@@ -1,36 +1,49 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { viteMockServe } from 'vite-plugin-mock'
 
-export default defineConfig({
-  plugins: [
-    vue(),
-    viteMockServe({
-      mockPath: 'mock',
-      enable: true,
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': '/src',
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd())
+
+  return {
+    plugins: [vue()],
+    resolve: {
+      alias: {
+        '@': '/src',
+      },
     },
-  },
-  build: {
-    cssMinify: 'esbuild',
-    rolldownOptions: {
-      output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/three/')) return 'three'
-          if (id.includes('node_modules/element-plus/')) return 'element-plus'
-          if (
-            id.includes('node_modules/vue/') ||
-            id.includes('node_modules/vue-router/') ||
-            id.includes('node_modules/pinia/') ||
-            id.includes('node_modules/@vue/')
-          )
-            return 'vue-vendor'
+    server: {
+      port: 5173,
+      cors: true,
+      proxy: {
+        '^/gateway': {
+          target: env.VITE_BASE_URL,
+          changeOrigin: true,
+          secure: false,
+        },
+        '^/gtsp-orch-platform': {
+          target: env.VITE_LOGIN_URL,
+          changeOrigin: true,
+          secure: false,
         },
       },
     },
-  },
+    build: {
+      cssMinify: 'esbuild',
+      rolldownOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/three/')) return 'three'
+            if (id.includes('node_modules/element-plus/')) return 'element-plus'
+            if (
+              id.includes('node_modules/vue/') ||
+              id.includes('node_modules/vue-router/') ||
+              id.includes('node_modules/pinia/') ||
+              id.includes('node_modules/@vue/')
+            )
+              return 'vue-vendor'
+          },
+        },
+      },
+    },
+  }
 })

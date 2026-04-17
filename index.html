@@ -2,6 +2,39 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      window.getEnv = () => {
+        const hostname = window.location.hostname
+        if (hostname === 'localhost' || hostname.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/)) {
+          return 'test'
+        }
+        return (
+          {
+            'www.iagentnet.cn': 'prod',
+            'test-cioh.iagentnet.cn': 'test',
+            'uat-cioh.iagentnet.cn': 'uat',
+            'dev-cioh.iagentnet.cn': 'dev',
+          }[hostname] || 'dev'
+        )
+      }
+      window.getConfig = () => {
+        const env = window.getEnv()
+        return {
+          prod: {
+            TRADE_DOMAIN: 'https://ctp.10000mao.com',
+          },
+          uat: {
+            TRADE_DOMAIN: 'https://ctp-uat.10000mao.com',
+          },
+          test: {
+            TRADE_DOMAIN: 'https://ctp-dev.10000mao.com',
+          },
+          dev: {
+            TRADE_DOMAIN: 'https://ctp-dev.10000mao.com',
+          },
+        }[env]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WANMOL - 产业智能体互联网</title>

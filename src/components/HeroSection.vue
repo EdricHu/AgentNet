@@ -30,10 +30,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { getStatsOverview } from '../api/user'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
-const totalAgents = ref(4657)
+const totalAgents = 4657
 const displayCount = ref(0)
 let countTimer: ReturnType<typeof requestAnimationFrame> | null = null
 
@@ -44,7 +43,6 @@ function animateCount(target: number, duration = 2000) {
   function tick(now: number) {
     const elapsed = now - start
     const progress = Math.min(elapsed / duration, 1)
-    // easeOutExpo 缓动：快速上升后减速
     const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
     displayCount.value = Math.round(from + (target - from) * eased)
     if (progress < 1) {
@@ -58,14 +56,8 @@ const scrollToCta = () => {
   document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
 }
 
-onMounted(async () => {
-  try {
-    const res = await getStatsOverview()
-    totalAgents.value = res.data.totalAgents
-  } catch {
-    // API 失败时使用默认值
-  }
-  animateCount(totalAgents.value)
+onMounted(() => {
+  animateCount(totalAgents)
 })
 
 onUnmounted(() => {

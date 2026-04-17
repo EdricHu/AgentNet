@@ -19,26 +19,28 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { getScrollNotices, type ScrollNotice } from '../api/user'
 
-const notices = ref<ScrollNotice[]>([])
+interface ScrollNotice {
+  company: string
+  nodeIndex: number
+}
+
+const notices = ref<ScrollNotice[]>([
+  { company: '华东***粮油贸易有限公司', nodeIndex: 4634 },
+  { company: '兴达***金属材料有限公司', nodeIndex: 4635 },
+  { company: '浙江***机械科技有限公司', nodeIndex: 4636 },
+  { company: '广州***化工贸易有限公司', nodeIndex: 4637 },
+  { company: '上海***数字营销有限公司', nodeIndex: 4638 },
+  { company: '深圳***电子科技有限公司', nodeIndex: 4639 },
+  { company: '北京***人工智能有限公司', nodeIndex: 4640 },
+  { company: '杭州***供应链管理有限公司', nodeIndex: 4641 },
+])
 const offset = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
 let isTransitioning = false
 
 const VISIBLE_COUNT = 2
 const ITEM_HEIGHT = 60
-
-const fetchNotices = async () => {
-  try {
-    const res = await getScrollNotices()
-    if (res.code === 200) {
-      notices.value = res.data
-    }
-  } catch {
-    /* handled by interceptor */
-  }
-}
 
 const displayItems = computed(() => {
   if (notices.value.length === 0) return []
@@ -66,8 +68,7 @@ function scrollUp() {
   }, 600)
 }
 
-onMounted(async () => {
-  await fetchNotices()
+onMounted(() => {
   timer = setInterval(scrollUp, 3000)
 })
 

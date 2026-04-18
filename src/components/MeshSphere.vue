@@ -239,9 +239,9 @@ function buildCountryBorders(group: THREE.Group) {
       const coastGeo = new THREE.BufferGeometry()
       coastGeo.setAttribute('position', new THREE.Float32BufferAttribute(coastPositions, 3))
       const coastMat = new THREE.LineBasicMaterial({
-        color: 0x3a7ec8,
+        color: 0x6c69b6,
         transparent: true,
-        opacity: 0.4,
+        opacity: 0.45,
         depthWrite: false,
       })
       group.add(new THREE.LineSegments(coastGeo, coastMat))
@@ -289,8 +289,8 @@ function createEarthTexture(): THREE.CanvasTexture {
   canvas.height = h
   const ctx = canvas.getContext('2d')!
 
-  // 海洋底色：深蓝黑
-  ctx.fillStyle = '#060a18'
+  // 海洋底色：深紫蓝
+  ctx.fillStyle = '#0a0a1a'
   ctx.fillRect(0, 0, w, h)
 
   // 经纬度 → 画布坐标
@@ -319,15 +319,15 @@ function createEarthTexture(): THREE.CanvasTexture {
     ctx.closePath()
   }
 
-  // 陆地填充：蓝灰色
-  ctx.fillStyle = 'rgba(80, 130, 200, 0.25)'
+  // 陆地填充
+  ctx.fillStyle = 'rgba(108, 105, 182, 0.25)'
   for (const path of CONTINENT_PATHS) {
     drawSmoothPath(path)
     ctx.fill()
   }
 
   // 陆地边缘描边
-  ctx.strokeStyle = 'rgba(100, 160, 240, 0.35)'
+  ctx.strokeStyle = 'rgba(120, 115, 200, 0.35)'
   ctx.lineWidth = 1.5
   for (const path of CONTINENT_PATHS) {
     drawSmoothPath(path)
@@ -350,7 +350,7 @@ function createEarthTexture(): THREE.CanvasTexture {
     if (r > 15 || g > 15 || b > 30) {
       const dotSize = seededRandom(i * 11 + 5) * 1.5 + 0.3
       const alpha = seededRandom(i * 17 + 7) * 0.4 + 0.15
-      ctx.fillStyle = `rgba(120, 180, 255, ${alpha})`
+      ctx.fillStyle = `rgba(130, 125, 210, ${alpha})`
       ctx.beginPath()
       ctx.arc(px, py, dotSize, 0, Math.PI * 2)
       ctx.fill()
@@ -504,9 +504,9 @@ function createEarthSphere(): THREE.Group {
   const earthMat = new THREE.ShaderMaterial({
     uniforms: {
       earthMap: { value: earthTex },
-      rimColor: { value: new THREE.Color(0x4488ff) },
-      rimPower: { value: 2.2 },
-      rimIntensity: { value: 0.8 },
+      rimColor: { value: new THREE.Color(0x6c69b6) },
+      rimPower: { value: 1.6 },
+      rimIntensity: { value: 1.5 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -541,6 +541,39 @@ function createEarthSphere(): THREE.Group {
     side: THREE.FrontSide,
   })
   group.add(new THREE.Mesh(earthGeo, earthMat))
+
+  // ===== 1.5 外发光（BackSide 渲染，紧贴轮廓向外模糊扩散） =====
+  const glowGeo = new THREE.SphereGeometry(CORE_RADIUS * 1.12, 64, 64)
+  const glowMat = new THREE.ShaderMaterial({
+    uniforms: {
+      glowColor: { value: new THREE.Color(0x6c69b6) },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 glowColor;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float rim = 1.0 - abs(dot(vNormal, vViewDir));
+        float alpha = pow(rim, 2.0);
+        gl_FragColor = vec4(glowColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.NormalBlending,
+  })
+  group.add(new THREE.Mesh(glowGeo, glowMat))
 
   // ===== 2. 科技感经纬网格线 =====
   const gridR = CORE_RADIUS + 0.02
@@ -582,7 +615,7 @@ function createEarthSphere(): THREE.Group {
   const gridGeo = new THREE.BufferGeometry()
   gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPositions, 3))
   const gridMat = new THREE.LineBasicMaterial({
-    color: 0x2255aa,
+    color: 0x4a4580,
     transparent: true,
     opacity: 0.12,
     depthWrite: false,
@@ -602,7 +635,7 @@ function createEarthSphere(): THREE.Group {
   dustGeometry = new THREE.BufferGeometry()
   dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3))
   const dustMat = new THREE.PointsMaterial({
-    color: 0x6699ff,
+    color: 0x8880cc,
     size: 0.04,
     transparent: true,
     opacity: 0.5,

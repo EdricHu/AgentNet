@@ -1,8 +1,8 @@
 <template>
   <div ref="containerRef" class="mesh-sphere-container">
     <!-- 背景装饰：与球体同层级，不影响上层内容 -->
-    <div class="bg-glow-tr"></div>
-    <div class="bg-glow-bl"></div>
+    <div class="bg-glow-tr" :style="{ zIndex: glowZIndex }"></div>
+    <div class="bg-glow-bl" :style="{ zIndex: glowZIndex }"></div>
     <div class="bg-code-decoration">
       <pre>
 update() {
@@ -50,6 +50,10 @@ const overlayOpacity = computed(() => {
   return Math.min(1, (p - 0.3) / 0.4)
 })
 
+const glowZIndex = computed(() => {
+  return props.scrollProgress > 0.3 ? 5 : -2
+})
+
 let scene: THREE.Scene
 let camera: THREE.PerspectiveCamera
 let renderer: THREE.WebGLRenderer
@@ -61,7 +65,7 @@ let agentLabels: CSS2DObject[] = []
 
 // 数据飞线
 const FLY_COUNT = 8
-const FLY_TRAIL = 20
+const FLY_TRAIL = 30
 interface FlyLine {
   arcPts: THREE.Vector3[]
   t: number
@@ -69,14 +73,15 @@ interface FlyLine {
 }
 let flyLines: FlyLine[] = []
 let flyGeometry: THREE.BufferGeometry
+let flyHeadGeometry: THREE.BufferGeometry
 
 // 星尘粒子
 let dustGeometry: THREE.BufferGeometry
 const DUST_COUNT = 200
 
 // 流光粒子相关（每个流光由多个拖尾点组成）
-const FLOW_COUNT = 120
-const TRAIL_LEN = 8
+const FLOW_COUNT = 40
+const TRAIL_LEN = 30
 const ARC_SEGMENTS = 32
 
 interface FlowParticle {
@@ -86,8 +91,191 @@ interface FlowParticle {
 }
 let flowParticles: FlowParticle[] = []
 let flowGeometry: THREE.BufferGeometry
+let flowHeadGeometry: THREE.BufferGeometry
+let flowMaterial: THREE.ShaderMaterial
+let flowHeadMaterial: THREE.ShaderMaterial
 let flowEdges: THREE.Vector3[][] = []
 let arcTubeMeshes: THREE.Mesh[] = []
+
+const GEOJSON_PATH = '/data/ne_110m_admin_0_countries.geojson'
+
+interface GeoJSONFeature {
+  type: string
+  properties: Record<string, unknown>
+  geometry: {
+    type: string
+    coordinates: number[][][] | number[][][][]
+  }
+}
+
+interface GeoJSONData {
+  type: string
+  features: GeoJSONFeature[]
+}
+
+function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
+  const phi = ((90 - lat) * Math.PI) / 180
+  const theta = ((lon + 180) * Math.PI) / 180
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta),
+  )
+}
+
+function buildScatterPoints(group: THREE.Group, data: GeoJSONData) {
+  const dotR = CORE_RADIUS + 0.02
+  const allDotPositions: number[] = []
+  const allDotSeeds: number[] = []
+
+  for (const feature of data.features) {
+    const iso = feature.properties.ISO_A3 as string
+    const isChina = iso === 'CHN'
+    const { type, coordinates } = feature.geometry
+    const polygons: number[][][][] =
+      type === 'MultiPolygon' ? (coordinates as number[][][][]) : [coordinates as number[][][]]
+
+    for (const polygon of polygons) {
+      const ring = polygon[0]
+      if (!ring || ring.length < 3) continue
+
+      let minLon = Infinity,
+        maxLon = -Infinity,
+        minLat = Infinity,
+        maxLat = -Infinity
+      for (const coord of ring) {
+        if (coord[0] < minLon) minLon = coord[0]
+        if (coord[0] > maxLon) maxLon = coord[0]
+        if (coord[1] < minLat) minLat = coord[1]
+        if (coord[1] > maxLat) maxLat = coord[1]
+      }
+
+      const area = (maxLon - minLon) * (maxLat - minLat)
+      const densityMultiplier = isChina ? 6 : 1
+      const count = Math.max(1, Math.min(25, Math.floor((area / 60) * densityMultiplier)))
+
+      for (let i = 0; i < count; i++) {
+        const lon = minLon + Math.random() * (maxLon - minLon)
+        const lat = minLat + Math.random() * (maxLat - minLat)
+        const pt = latLonToVec3(lat, lon, dotR)
+        allDotPositions.push(pt.x, pt.y, pt.z)
+        allDotSeeds.push(Math.random())
+      }
+    }
+  }
+
+  const dotGeo = new THREE.BufferGeometry()
+  dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(allDotPositions, 3))
+  dotGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(allDotSeeds, 1))
+
+  const dotMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      attribute float aSeed;
+      varying float vSeed;
+      void main() {
+        vSeed = aSeed;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = 8.0;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying float vSeed;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float phase = vSeed * 6.283 + uTime * (1.5 + vSeed * 2.0);
+        float pulse = 0.7 + 0.3 * sin(phase);
+        float core = exp(-d * d * 300.0);
+        float glow = exp(-d * d * 40.0) * 0.4;
+        float alpha = (core + glow) * pulse;
+        vec3 col = mix(vec3(0.35, 0.65, 1.0), vec3(0.9, 0.98, 1.0), core);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+
+  const dotPoints = new THREE.Points(dotGeo, dotMat)
+  dotPoints.userData.isScatter = true
+  group.add(dotPoints)
+}
+
+function extractCoastlinePositions(feature: GeoJSONFeature, radius: number): number[] {
+  const positions: number[] = []
+  const { type, coordinates } = feature.geometry
+  const polygons: number[][][][] =
+    type === 'MultiPolygon' ? (coordinates as number[][][][]) : [coordinates as number[][][]]
+
+  for (const polygon of polygons) {
+    // 只取第一个 ring（外环 = 海岸线/陆地边界）
+    const ring = polygon[0]
+    if (!ring) continue
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = latLonToVec3(ring[i][1], ring[i][0], radius)
+      const b = latLonToVec3(ring[i + 1][1], ring[i + 1][0], radius)
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+  }
+  return positions
+}
+
+function buildCountryBorders(group: THREE.Group) {
+  fetch(GEOJSON_PATH)
+    .then((res) => res.json())
+    .then((data: GeoJSONData) => {
+      const coastR = CORE_RADIUS + 0.016
+      const chinaR = CORE_RADIUS + 0.022
+
+      // === 1. 海岸线（所有国家外环 = 陆地与海洋交界） ===
+      const coastPositions: number[] = []
+      for (const feature of data.features) {
+        coastPositions.push(...extractCoastlinePositions(feature, coastR))
+      }
+      const coastGeo = new THREE.BufferGeometry()
+      coastGeo.setAttribute('position', new THREE.Float32BufferAttribute(coastPositions, 3))
+      const coastMat = new THREE.LineBasicMaterial({
+        color: 0x3a7ec8,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+      })
+      group.add(new THREE.LineSegments(coastGeo, coastMat))
+
+      // === 2. 中国区域填充（纹理层） + 边界加粗高亮（3D层） ===
+      const chinaFeature = data.features.find((f) => f.properties.ISO_A3 === 'CHN')
+      if (chinaFeature) {
+        // 中国边界加粗线（3D TubeGeometry）
+        const { type: geoType, coordinates: geoCoords } = chinaFeature.geometry
+        const chinaPolygons: number[][][][] =
+          geoType === 'MultiPolygon' ? (geoCoords as number[][][][]) : [geoCoords as number[][][]]
+
+        const tubeMat = new THREE.MeshBasicMaterial({
+          color: 0x2f70e1,
+          transparent: false,
+          depthWrite: true,
+        })
+        for (const polygon of chinaPolygons) {
+          const ring = polygon[0]
+          if (!ring || ring.length < 3) continue
+          const pts3d = ring.map((c) => latLonToVec3(c[1], c[0], chinaR))
+          const curve = new THREE.CatmullRomCurve3(pts3d, true)
+          const tubeGeo = new THREE.TubeGeometry(curve, ring.length * 2, 0.015, 4, true)
+          group.add(new THREE.Mesh(tubeGeo, tubeMat))
+        }
+      }
+
+      // === 3. 散点光效 ===
+      buildScatterPoints(group, data)
+    })
+    .catch((err) => {
+      console.warn('[MeshSphere] Failed to load country borders:', err)
+    })
+}
 
 /**
  * 生成地球纹理（Canvas → THREE.CanvasTexture）
@@ -122,7 +310,6 @@ function createEarthTexture(): THREE.CanvasTexture {
       const p1 = pts[i]
       const p2 = pts[(i + 1) % pts.length]
       const p3 = pts[(i + 2) % pts.length]
-      // 用下一段的起点和控制点绘制二次贝塞尔
       const cpX = p1[0] + (p2[0] - p0[0]) / 6
       const cpY = p1[1] + (p2[1] - p0[1]) / 6
       const cp2X = p2[0] - (p3[0] - p1[0]) / 6
@@ -153,15 +340,13 @@ function createEarthTexture(): THREE.CanvasTexture {
     const x = Math.sin(seed) * 10000
     return x - Math.floor(x)
   }
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < 8000; i++) {
     const px = Math.floor(seededRandom(i * 7 + 1) * w)
     const py = Math.floor(seededRandom(i * 13 + 3) * h)
     const idx = (py * w + px) * 4
-    // 判断是否在陆地上：陆地像素的 RGB 值与海洋不同
     const r = imgData.data[idx]
     const g = imgData.data[idx + 1]
     const b = imgData.data[idx + 2]
-    // 海洋底色 #060a18，陆地区域会更亮
     if (r > 15 || g > 15 || b > 30) {
       const dotSize = seededRandom(i * 11 + 5) * 1.5 + 0.3
       const alpha = seededRandom(i * 17 + 7) * 0.4 + 0.15
@@ -260,7 +445,7 @@ function createAgentDom(agent: AgentData): HTMLDivElement {
 }
 
 /**
- * 生成两点之间向外凸起的弧线采样点（二次贝塞尔抛物线）
+ * 生成两点之间的采样点（直线插值或弧线）
  */
 function sampleArc(
   from: THREE.Vector3,
@@ -269,6 +454,13 @@ function sampleArc(
   bulge: number,
 ): THREE.Vector3[] {
   const pts: THREE.Vector3[] = []
+  if (bulge === 0) {
+    for (let s = 0; s <= segments; s++) {
+      const t = s / segments
+      pts.push(from.clone().lerp(to.clone(), t))
+    }
+    return pts
+  }
   const midRaw = from.clone().add(to).multiplyScalar(0.5)
   const midDir = midRaw.clone().normalize()
   const baseR = from.length()
@@ -297,8 +489,8 @@ function getArcPosition(arcPts: THREE.Vector3[], t: number): THREE.Vector3 {
   return arcPts[i0].clone().lerp(arcPts[i1], frac)
 }
 
-const CORE_RADIUS = 3.2
-const AGENT_RADIUS = 3.4
+const CORE_RADIUS = 3.0
+const AGENT_RADIUS = 4.0
 
 /**
  * 创建地球球体（仅球体本身 + 装饰亮点）
@@ -420,6 +612,9 @@ function createEarthSphere(): THREE.Group {
   })
   group.add(new THREE.Points(dustGeometry, dustMat))
 
+  // ===== 4. 国家边界线（从 GeoJSON 加载） =====
+  buildCountryBorders(group)
+
   return group
 }
 
@@ -427,9 +622,9 @@ function createEarthSphere(): THREE.Group {
  * 网络拓扑：每个节点连接 3~10 个最近邻居，白色弧线
  */
 function buildArcNetwork(agentPositions: THREE.Vector3[]) {
-  const arcBulge = 0.05
+  const arcBulge = 0
   const MIN_CONNECTIONS = 3
-  const MAX_CONNECTIONS = 10
+  const MAX_CONNECTIONS = 9
 
   flowEdges = []
   arcTubeMeshes = []
@@ -475,32 +670,53 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
 
   for (const arcPts of flowEdges) {
     const curve = new THREE.CatmullRomCurve3(arcPts)
-    const tubeGeo = new THREE.TubeGeometry(curve, ARC_SEGMENTS, 0.015, 5, false)
+    const tubeGeo = new THREE.TubeGeometry(curve, ARC_SEGMENTS, 0.006, 4, false)
     const mesh = new THREE.Mesh(tubeGeo, lineMat)
     mainGroup.add(mesh)
     arcTubeMeshes.push(mesh)
   }
 
-  // 流光
-  const totalFlowPts = FLOW_COUNT * TRAIL_LEN
-  flowParticles = []
-  const flowPositions = new Float32Array(totalFlowPts * 3)
-  const flowAlphas = new Float32Array(totalFlowPts)
+  // 流光（拖尾线段 + 头部亮点）— 每条边最多1个
+  const actualFlowCount = Math.min(FLOW_COUNT, flowEdges.length)
+  const edgeIndices = Array.from({ length: flowEdges.length }, (_, i) => i)
+  for (let i = edgeIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[edgeIndices[i], edgeIndices[j]] = [edgeIndices[j], edgeIndices[i]]
+  }
+  const selectedEdges = edgeIndices.slice(0, actualFlowCount)
 
-  for (let i = 0; i < FLOW_COUNT; i++) {
-    const edgeIdx = Math.floor(Math.random() * flowEdges.length)
+  const totalSegPts = actualFlowCount * (TRAIL_LEN - 1) * 2
+  flowParticles = []
+  const flowPositions = new Float32Array(totalSegPts * 3)
+  const flowAlphas = new Float32Array(totalSegPts)
+  const headPositions = new Float32Array(actualFlowCount * 3)
+
+  for (let i = 0; i < actualFlowCount; i++) {
+    const edgeIdx = selectedEdges[i]
     const t = Math.random()
-    const speed = 0.008 + Math.random() * 0.012
+    const speed = 0.006 + Math.random() * 0.008
     flowParticles.push({ edgeIdx, t, speed })
     const arcPts = flowEdges[edgeIdx]
-    for (let j = 0; j < TRAIL_LEN; j++) {
-      const trailT = Math.max(0, t - j * 0.03)
-      const pos = getArcPosition(arcPts, trailT)
-      const idx = i * TRAIL_LEN + j
-      flowPositions[idx * 3] = pos.x
-      flowPositions[idx * 3 + 1] = pos.y
-      flowPositions[idx * 3 + 2] = pos.z
-      flowAlphas[idx] = 1.0 - j / TRAIL_LEN
+
+    const headPos = getArcPosition(arcPts, t)
+    headPositions[i * 3] = headPos.x
+    headPositions[i * 3 + 1] = headPos.y
+    headPositions[i * 3 + 2] = headPos.z
+
+    for (let j = 0; j < TRAIL_LEN - 1; j++) {
+      const t0 = Math.max(0, t - j * 0.018)
+      const t1 = Math.max(0, t - (j + 1) * 0.028)
+      const p0 = getArcPosition(arcPts, t0)
+      const p1 = getArcPosition(arcPts, t1)
+      const segIdx = (i * (TRAIL_LEN - 1) + j) * 2
+      flowPositions[segIdx * 3] = p0.x
+      flowPositions[segIdx * 3 + 1] = p0.y
+      flowPositions[segIdx * 3 + 2] = p0.z
+      flowPositions[(segIdx + 1) * 3] = p1.x
+      flowPositions[(segIdx + 1) * 3 + 1] = p1.y
+      flowPositions[(segIdx + 1) * 3 + 2] = p1.z
+      flowAlphas[segIdx] = 1.0 - j / (TRAIL_LEN - 1)
+      flowAlphas[segIdx + 1] = 1.0 - (j + 1) / (TRAIL_LEN - 1)
     }
   }
 
@@ -508,53 +724,98 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
   flowGeometry.setAttribute('position', new THREE.Float32BufferAttribute(flowPositions, 3))
   flowGeometry.setAttribute('alpha', new THREE.Float32BufferAttribute(flowAlphas, 1))
 
-  const flowMat = new THREE.ShaderMaterial({
-    uniforms: {},
+  const flowLineMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0.0 },
+    },
     vertexShader: `
       attribute float alpha;
       varying float vAlpha;
       void main() {
         vAlpha = alpha;
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = mix(3.0, 8.0, alpha);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
+      uniform float uTime;
       varying float vAlpha;
       void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
-        if (d > 0.5) discard;
-        float glow = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(0.6, 0.85, 1.0, vAlpha * glow);
+        float pulse = 0.9 + 0.1 * sin(uTime * 4.0 + vAlpha * 6.0);
+        vec3 baseColor = vec3(0.298, 0.965, 1.0);
+        vec3 col = baseColor * (0.5 + 0.5 * vAlpha);
+        gl_FragColor = vec4(col, vAlpha * 0.8 * pulse);
       }
     `,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
-  mainGroup.add(new THREE.Points(flowGeometry, flowMat))
+  flowMaterial = flowLineMat
+  mainGroup.add(new THREE.LineSegments(flowGeometry, flowLineMat))
 
-  // 数据飞线（跨区域高抛物线）
+  // 头部亮点
+  flowHeadGeometry = new THREE.BufferGeometry()
+  flowHeadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(headPositions, 3))
+  const headMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0.0 },
+    },
+    vertexShader: `
+      varying float vDist;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vDist = -mvPos.z;
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = 40.0;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float glow = smoothstep(0.5, 0.0, d);
+        float core = smoothstep(0.15, 0.0, d);
+        float pulse = 0.85 + 0.15 * sin(uTime * 5.0);
+        gl_FragColor = vec4(0.298, 0.965, 1.0, (glow * 0.5 + core * 1.0) * pulse);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+  flowHeadMaterial = headMat
+  mainGroup.add(new THREE.Points(flowHeadGeometry, headMat))
+
+  // 数据飞线（跨区域直线，LineSegments 拖尾 + 头部亮点）
   flyLines = []
-  const flyPositions = new Float32Array(FLY_COUNT * FLY_TRAIL * 3)
-  const flyAlphas = new Float32Array(FLY_COUNT * FLY_TRAIL)
+  const flySegCount = FLY_COUNT * (FLY_TRAIL - 1) * 2
+  const flyPositions = new Float32Array(flySegCount * 3)
+  const flyAlphas = new Float32Array(flySegCount)
+  const flyHeadPositions = new Float32Array(FLY_COUNT * 3)
 
   for (let i = 0; i < FLY_COUNT; i++) {
-    // 随机选两个距离较远的节点
     const fromIdx = Math.floor(Math.random() * agentPositions.length)
     let toIdx = Math.floor(Math.random() * agentPositions.length)
     while (toIdx === fromIdx) toIdx = Math.floor(Math.random() * agentPositions.length)
 
-    const flyArcPts = sampleArc(agentPositions[fromIdx], agentPositions[toIdx], ARC_SEGMENTS, 2.5)
-    flyLines.push({ arcPts: flyArcPts, t: Math.random(), speed: 0.003 + Math.random() * 0.004 })
+    const flyArcPts = sampleArc(agentPositions[fromIdx], agentPositions[toIdx], ARC_SEGMENTS, 0)
+    flyLines.push({ arcPts: flyArcPts, t: Math.random(), speed: 0.006 + Math.random() * 0.008 })
 
-    for (let j = 0; j < FLY_TRAIL; j++) {
-      const idx = i * FLY_TRAIL + j
-      flyPositions[idx * 3] = flyArcPts[0].x
-      flyPositions[idx * 3 + 1] = flyArcPts[0].y
-      flyPositions[idx * 3 + 2] = flyArcPts[0].z
-      flyAlphas[idx] = 0
+    const initPos = flyArcPts[0]
+    flyHeadPositions[i * 3] = initPos.x
+    flyHeadPositions[i * 3 + 1] = initPos.y
+    flyHeadPositions[i * 3 + 2] = initPos.z
+    for (let j = 0; j < FLY_TRAIL - 1; j++) {
+      const segIdx = (i * (FLY_TRAIL - 1) + j) * 2
+      flyPositions[segIdx * 3] = initPos.x
+      flyPositions[segIdx * 3 + 1] = initPos.y
+      flyPositions[segIdx * 3 + 2] = initPos.z
+      flyPositions[(segIdx + 1) * 3] = initPos.x
+      flyPositions[(segIdx + 1) * 3 + 1] = initPos.y
+      flyPositions[(segIdx + 1) * 3 + 2] = initPos.z
+      flyAlphas[segIdx] = 0
+      flyAlphas[segIdx + 1] = 0
     }
   }
 
@@ -562,32 +823,55 @@ function buildArcNetwork(agentPositions: THREE.Vector3[]) {
   flyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(flyPositions, 3))
   flyGeometry.setAttribute('alpha', new THREE.Float32BufferAttribute(flyAlphas, 1))
 
-  const flyMat = new THREE.ShaderMaterial({
+  const flyLineMat = new THREE.ShaderMaterial({
     uniforms: {},
     vertexShader: `
       attribute float alpha;
       varying float vAlpha;
       void main() {
         vAlpha = alpha;
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = mix(1.0, 5.0, alpha);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       varying float vAlpha;
       void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
-        if (d > 0.5) discard;
-        float glow = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(0.4, 0.8, 1.0, vAlpha * glow * 0.8);
+        vec3 baseColor = vec3(0.298, 0.965, 1.0);
+        vec3 col = baseColor * (0.5 + 0.5 * vAlpha);
+        gl_FragColor = vec4(col, vAlpha * 0.7);
       }
     `,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
-  mainGroup.add(new THREE.Points(flyGeometry, flyMat))
+  mainGroup.add(new THREE.LineSegments(flyGeometry, flyLineMat))
+
+  flyHeadGeometry = new THREE.BufferGeometry()
+  flyHeadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(flyHeadPositions, 3))
+  const flyHeadMat = new THREE.ShaderMaterial({
+    uniforms: {},
+    vertexShader: `
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = 68.0;
+      }
+    `,
+    fragmentShader: `
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float glow = smoothstep(0.5, 0.0, d);
+        float core = smoothstep(0.15, 0.0, d);
+        gl_FragColor = vec4(0.298, 0.965, 1.0, glow * 0.5 + core * 0.9);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+  mainGroup.add(new THREE.Points(flyHeadGeometry, flyHeadMat))
 
   // 节点发光点（每个 Agent 位置一个亮点）
   const nodePosArr = new Float32Array(agentPositions.length * 3)
@@ -673,7 +957,7 @@ function animate() {
   animationId = requestAnimationFrame(animate)
 
   // 自动匀速旋转
-  mainGroup.rotation.y += 0.0003
+  mainGroup.rotation.y += 0.002
 
   // 星尘微漂浮
   if (dustGeometry) {
@@ -685,24 +969,34 @@ function animate() {
     dPos.needsUpdate = true
   }
 
-  // 更新数据飞线
-  if (flyGeometry && flyLines.length > 0) {
+  // 更新数据飞线（LineSegments 拖尾 + 头部亮点）
+  if (flyGeometry && flyHeadGeometry && flyLines.length > 0) {
     const fPos = flyGeometry.attributes.position as THREE.BufferAttribute
     const fAlpha = flyGeometry.attributes.alpha as THREE.BufferAttribute
+    const fhPos = flyHeadGeometry.attributes.position as THREE.BufferAttribute
     for (let i = 0; i < flyLines.length; i++) {
       const fl = flyLines[i]
       fl.t += fl.speed
       if (fl.t >= 1) fl.t = 0
-      for (let j = 0; j < FLY_TRAIL; j++) {
-        const trailT = Math.max(0, Math.min(1, fl.t - j * 0.015))
-        const pos = getArcPosition(fl.arcPts, trailT)
-        const idx = i * FLY_TRAIL + j
-        fPos.setXYZ(idx, pos.x, pos.y, pos.z)
-        fAlpha.setX(idx, (1.0 - j / FLY_TRAIL) * (trailT > 0 ? 1 : 0))
+
+      const hPos = getArcPosition(fl.arcPts, fl.t)
+      fhPos.setXYZ(i, hPos.x, hPos.y, hPos.z)
+
+      for (let j = 0; j < FLY_TRAIL - 1; j++) {
+        const t0 = Math.max(0, Math.min(1, fl.t - j * 0.018))
+        const t1 = Math.max(0, Math.min(1, fl.t - (j + 1) * 0.018))
+        const p0 = getArcPosition(fl.arcPts, t0)
+        const p1 = getArcPosition(fl.arcPts, t1)
+        const segIdx = (i * (FLY_TRAIL - 1) + j) * 2
+        fPos.setXYZ(segIdx, p0.x, p0.y, p0.z)
+        fPos.setXYZ(segIdx + 1, p1.x, p1.y, p1.z)
+        fAlpha.setX(segIdx, (1.0 - j / (FLY_TRAIL - 1)) * (t0 > 0 ? 1 : 0))
+        fAlpha.setX(segIdx + 1, (1.0 - (j + 1) / (FLY_TRAIL - 1)) * (t1 > 0 ? 1 : 0))
       }
     }
     fPos.needsUpdate = true
     fAlpha.needsUpdate = true
+    fhPos.needsUpdate = true
   }
 
   const p = currentProgress
@@ -720,25 +1014,57 @@ function animate() {
     }
   }
 
-  // 更新流光位置（沿弧线路径移动 + 拖尾）
-  if (flowGeometry && flowParticles.length > 0) {
-    const posArr = flowGeometry.attributes.position as THREE.BufferAttribute
+  // 更新散点光束效果
+  const timeVal = Date.now() * 0.001
+  if (mainGroup) {
+    mainGroup.traverse((child) => {
+      if (
+        child.userData.isScatter &&
+        (child as THREE.Mesh).material instanceof THREE.ShaderMaterial
+      ) {
+        const mat = (child as THREE.Mesh).material as THREE.ShaderMaterial
+        if (mat.uniforms.uTime) mat.uniforms.uTime.value = timeVal
+      }
+    })
+  }
+
+  // 更新流光位置（拖尾线段 + 头部亮点）
+  if (flowMaterial) {
+    flowMaterial.uniforms.uTime.value = timeVal
+  }
+  if (flowHeadMaterial) {
+    flowHeadMaterial.uniforms.uTime.value = timeVal
+  }
+  if (flowGeometry && flowHeadGeometry && flowParticles.length > 0) {
+    const segPos = flowGeometry.attributes.position as THREE.BufferAttribute
+    const segAlpha = flowGeometry.attributes.alpha as THREE.BufferAttribute
+    const headPos = flowHeadGeometry.attributes.position as THREE.BufferAttribute
     for (let i = 0; i < flowParticles.length; i++) {
       const fp = flowParticles[i]
       fp.t += fp.speed
       if (fp.t >= 1) {
         fp.t = 0
-        fp.edgeIdx = Math.floor(Math.random() * flowEdges.length)
       }
       const arcPts = flowEdges[fp.edgeIdx]
-      for (let j = 0; j < TRAIL_LEN; j++) {
-        const trailT = Math.max(0, Math.min(1, fp.t - j * 0.03))
-        const pos = getArcPosition(arcPts, trailT)
-        const idx = i * TRAIL_LEN + j
-        posArr.setXYZ(idx, pos.x, pos.y, pos.z)
+
+      const hPos = getArcPosition(arcPts, fp.t)
+      headPos.setXYZ(i, hPos.x, hPos.y, hPos.z)
+
+      for (let j = 0; j < TRAIL_LEN - 1; j++) {
+        const t0 = Math.max(0, Math.min(1, fp.t - j * 0.018))
+        const t1 = Math.max(0, Math.min(1, fp.t - (j + 1) * 0.018))
+        const p0 = getArcPosition(arcPts, t0)
+        const p1 = getArcPosition(arcPts, t1)
+        const segIdx = (i * (TRAIL_LEN - 1) + j) * 2
+        segPos.setXYZ(segIdx, p0.x, p0.y, p0.z)
+        segPos.setXYZ(segIdx + 1, p1.x, p1.y, p1.z)
+        segAlpha.setX(segIdx, 1.0 - j / (TRAIL_LEN - 1))
+        segAlpha.setX(segIdx + 1, 1.0 - (j + 1) / (TRAIL_LEN - 1))
       }
     }
-    posArr.needsUpdate = true
+    segPos.needsUpdate = true
+    segAlpha.needsUpdate = true
+    headPos.needsUpdate = true
   }
 
   // 根据朝向隐藏在球体背面的 agent 按钮
@@ -823,7 +1149,6 @@ onUnmounted(() => {
   background: radial-gradient(circle, #271370 0%, #030014 70%);
   filter: blur(200px);
   pointer-events: none;
-  z-index: 5;
 }
 
 .bg-glow-bl {
@@ -836,7 +1161,6 @@ onUnmounted(() => {
   background: radial-gradient(circle, #2d124c 0%, #030014 70%);
   filter: blur(250px);
   pointer-events: none;
-  z-index: 5;
 }
 
 .bg-code-decoration {

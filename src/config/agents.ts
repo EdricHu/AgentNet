@@ -287,6 +287,8 @@ export interface AgentItem {
   name: string
   iconType: string
   size: number
+  iconBg: string
+  iconSvg: string
 }
 
 /** 轮播卡片数据类型 */
@@ -321,11 +323,13 @@ export const AGENTS_CONFIG = COMPANY_NAMES.map((company, idx) => {
 
 /** 提取球体智能体列表（仅球体渲染所需字段） */
 export function getSphereAgents(): AgentItem[] {
-  return AGENTS_CONFIG.map(({ id, company, iconType, size }) => ({
+  return AGENTS_CONFIG.map(({ id, company, iconType, size, iconBg, iconSvg }) => ({
     id,
     name: company,
     iconType,
     size,
+    iconBg,
+    iconSvg,
   }))
 }
 

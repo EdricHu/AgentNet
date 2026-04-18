@@ -21,26 +21,15 @@ this.player1.setVelocityX(0);
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, type PropType } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import * as THREE from 'three'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { CONTINENT_PATHS } from '../config/continents'
-
-interface AgentData {
-  id: string
-  name: string
-  iconType: string
-  size: number
-}
+import { AGENTS_CONFIG } from '../config/agents'
 
 const props = defineProps({
   scrollProgress: { type: Number, default: 0 },
-  agents: { type: Array as PropType<AgentData[]>, default: () => [] },
 })
-
-const emit = defineEmits<{
-  agentClick: [id: string]
-}>()
 
 const containerRef = ref<HTMLDivElement>()
 
@@ -63,7 +52,23 @@ let mainGroup: THREE.Group
 let currentProgress = 0
 
 let globeDecorGroup: THREE.Group | null = null
-let agentsGroup: THREE.Group | null = null
+
+// 3D 节点 hover 卡片
+let nodePointsMesh: THREE.Points | null = null
+let nodePositions: THREE.Vector3[] = []
+interface NodeData {
+  name: string
+  iconBg: string
+  iconSvg: string
+}
+let nodeCompanyData: NodeData[] = []
+const raycaster = new THREE.Raycaster()
+const pointerNdc = new THREE.Vector2()
+let hoverCardObj: CSS2DObject | null = null
+let hoverCardDiv: HTMLDivElement | null = null
+let hoverIconEl: HTMLDivElement | null = null
+let hoverNameEl: HTMLDivElement | null = null
+let activeHoverIdx = -1
 
 // 星尘粒子
 let dustGeometry: THREE.BufferGeometry
@@ -295,7 +300,14 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
     depthWrite: true,
     blending: THREE.NormalBlending,
   })
-  group.add(new THREE.Points(nodeGeo, nodeMat))
+  const nodePoints = new THREE.Points(nodeGeo, nodeMat)
+  nodePointsMesh = nodePoints
+  nodePositions = landPoints.slice()
+  nodeCompanyData = landPoints.map(() => {
+    const cfg = AGENTS_CONFIG[Math.floor(Math.random() * AGENTS_CONFIG.length)]
+    return { name: cfg.company, iconBg: cfg.iconBg, iconSvg: cfg.iconSvg }
+  })
+  group.add(nodePoints)
 
   // 中心点始终最大（四色随机）
   const centerCount = centerIndices.length
@@ -1029,46 +1041,68 @@ function createEarthSphere(): THREE.Group {
   return group
 }
 
-function agentVecOnSphere(index: number, total: number): THREE.Vector3 {
-  const goldenRatio = (1 + Math.sqrt(5)) / 2
-  const phi = Math.acos(1 - (2 * (index + 0.5)) / Math.max(1, total))
-  const theta = 2 * Math.PI * index * goldenRatio
-  const r = CORE_RADIUS + 0.14
-  return new THREE.Vector3(
-    r * Math.sin(phi) * Math.cos(theta),
-    r * Math.cos(phi),
-    r * Math.sin(phi) * Math.sin(theta),
-  )
+function buildHoverCard() {
+  if (!mainGroup) return
+  const wrapper = document.createElement('div')
+  wrapper.className = 'hover-card'
+
+  const iconEl = document.createElement('div')
+  iconEl.className = 'hover-card-icon'
+
+  const nameEl = document.createElement('div')
+  nameEl.className = 'hover-card-name'
+
+  wrapper.appendChild(iconEl)
+  wrapper.appendChild(nameEl)
+
+  hoverCardDiv = wrapper
+  hoverIconEl = iconEl
+  hoverNameEl = nameEl
+
+  const obj = new CSS2DObject(wrapper)
+  obj.visible = false
+  hoverCardObj = obj
+  mainGroup.add(obj)
 }
 
-function rebuildAgentLabels() {
-  if (!mainGroup) return
-  if (agentsGroup) {
-    mainGroup.remove(agentsGroup)
-    agentsGroup.clear()
-    agentsGroup = null
+function onPointerMove(ev: MouseEvent) {
+  if (currentProgress > 0.3 || !nodePointsMesh || !renderer) {
+    if (hoverCardObj && hoverCardObj.visible) {
+      hoverCardObj.visible = false
+      hoverCardDiv?.classList.remove('visible')
+      activeHoverIdx = -1
+    }
+    return
   }
-  const ag = new THREE.Group()
-  agentsGroup = ag
-  props.agents.forEach((agent, i) => {
-    const div = document.createElement('div')
-    div.className = 'css2d-agent'
-    const name = document.createElement('div')
-    name.className = 'css2d-agent-name'
-    name.textContent = agent.name
-    const glow = document.createElement('div')
-    glow.className = 'css2d-agent-glow'
-    div.appendChild(glow)
-    div.appendChild(name)
-    div.addEventListener('click', (e) => {
-      e.stopPropagation()
-      emit('agentClick', agent.id)
-    })
-    const obj = new CSS2DObject(div)
-    obj.position.copy(agentVecOnSphere(i, props.agents.length))
-    ag.add(obj)
-  })
-  mainGroup.add(ag)
+  const rect = renderer.domElement.getBoundingClientRect()
+  pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1
+  pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointerNdc, camera)
+  raycaster.params.Points!.threshold = 0.15
+
+  const hits = raycaster.intersectObject(nodePointsMesh, false)
+  if (hits.length > 0 && hits[0].index != null) {
+    const idx = hits[0].index
+    if (idx === activeHoverIdx) return
+    activeHoverIdx = idx
+    const data = nodeCompanyData[idx]
+    if (!data || !hoverCardObj || !hoverCardDiv || !hoverIconEl || !hoverNameEl) return
+    hoverIconEl.style.background = data.iconBg
+    hoverIconEl.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16">${data.iconSvg}</svg>`
+    hoverNameEl.textContent = data.name
+    const pos = nodePositions[idx]
+    if (pos) {
+      hoverCardObj.position.copy(pos)
+    }
+    hoverCardObj.visible = true
+    hoverCardDiv.classList.add('visible')
+  } else {
+    if (activeHoverIdx !== -1) {
+      activeHoverIdx = -1
+      if (hoverCardObj) hoverCardObj.visible = false
+      hoverCardDiv?.classList.remove('visible')
+    }
+  }
 }
 
 function init() {
@@ -1102,7 +1136,8 @@ function init() {
   mainGroup.rotation.z = -0.05
   scene.add(mainGroup)
 
-  rebuildAgentLabels()
+  buildHoverCard()
+  renderer.domElement.addEventListener('pointermove', onPointerMove)
 
   animate()
   window.addEventListener('resize', handleResize)
@@ -1128,15 +1163,10 @@ function animate() {
 
   const p = currentProgress
 
-  const labelDom = labelRenderer?.domElement
-  if (labelDom) {
-    if (p > 0.3) {
-      labelDom.style.opacity = String(Math.max(0, 1 - (p - 0.3) / 0.3))
-      labelDom.classList.add('agents-disabled')
-    } else {
-      labelDom.style.opacity = '1'
-      labelDom.classList.remove('agents-disabled')
-    }
+  if (p > 0.3 && hoverCardObj && hoverCardObj.visible) {
+    hoverCardObj.visible = false
+    hoverCardDiv?.classList.remove('visible')
+    activeHoverIdx = -1
   }
 
   // 更新散点光束效果
@@ -1202,21 +1232,12 @@ watch(
   },
 )
 
-watch(
-  () => props.agents,
-  () => {
-    rebuildAgentLabels()
-  },
-  { deep: true },
-)
-
-defineExpose({})
-
 onMounted(() => init())
 
 onUnmounted(() => {
   if (animationId) cancelAnimationFrame(animationId)
   window.removeEventListener('resize', handleResize)
+  renderer?.domElement.removeEventListener('pointermove', onPointerMove)
   renderer?.dispose()
   renderer?.domElement.remove()
   labelRenderer?.domElement.remove()
@@ -1280,68 +1301,44 @@ onUnmounted(() => {
 </style>
 
 <style>
-.css2d-agent {
-  display: flex;
-  flex-direction: column;
+.hover-card {
+  display: none;
   align-items: center;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: filter 0.3s ease;
-}
-
-.css2d-agent-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 60px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(
-    232deg,
-    rgba(20, 120, 255, 1) 0%,
-    rgba(60, 180, 255, 1) 30%,
-    rgba(100, 200, 255, 1) 60%,
-    rgba(60, 140, 255, 1) 100%
-  );
-  filter: blur(28px);
-  opacity: 0.5;
-  transition: opacity 0.3s;
-}
-
-.css2d-agent:hover .css2d-agent-glow {
-  opacity: 0.8;
-}
-
-.css2d-agent-name {
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  color: #c0e0ff;
+  gap: 4px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 57px;
+  background: linear-gradient(135deg, rgba(0, 18, 88, 1) 1%, rgba(0, 172, 255, 1) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 14px rgba(90, 254, 254, 1);
   white-space: nowrap;
-  text-shadow: 0 6px 38px rgba(0, 0, 0, 1);
-  max-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition:
-    max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.3s ease,
-    margin-left 0.3s ease;
-  margin-left: 0;
-}
-
-.css2d-agent.expanded {
-  overflow: visible;
-}
-
-.css2d-agent.expanded .css2d-agent-name {
-  max-width: 300px;
-  opacity: 1;
-  margin-left: 2px;
-}
-
-/* 滚出首屏后禁用所有 agent 的鼠标交互 */
-.agents-disabled .css2d-agent {
   pointer-events: none;
+}
+
+.hover-card.visible {
+  display: flex;
+}
+
+.hover-card-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 2px rgba(81, 72, 252, 0.5);
+}
+
+.hover-card-icon svg {
+  display: block;
+}
+
+.hover-card-name {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ebf6ff;
+  white-space: nowrap;
+  text-shadow: 0 5px 28px rgba(0, 0, 0, 1);
 }
 </style>

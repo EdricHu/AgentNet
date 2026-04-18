@@ -4,8 +4,8 @@
     <div class="hero-content">
       <div class="content-inner">
         <h1 class="hero-title">
-          让 Agent 像人一样"联网"<br />
-          像人一样做生意
+          产业智能体互联<br />
+          一场自主世界的变革
         </h1>
 
         <!-- CTA 按钮区域：多层光晕 + 渐变背景 -->
@@ -83,22 +83,20 @@ onUnmounted(() => {
 
 .hero-content {
   position: absolute;
-  left: 0;
+  left: 72px;
   right: 0;
   top: 33%;
   z-index: 10;
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
+  width: auto;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
 }
 
 .content-inner {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 24px;
   pointer-events: auto;
 }
@@ -112,7 +110,6 @@ onUnmounted(() => {
   font-size: 56px;
   font-weight: 600;
   line-height: 1.4286;
-  text-align: center;
   background: linear-gradient(
     90deg,
     rgba(234, 217, 254, 1) 6%,

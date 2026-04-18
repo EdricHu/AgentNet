@@ -3,15 +3,15 @@
     <div class="scroll-track" :style="trackStyle">
       <div
         v-for="(item, idx) in displayItems"
-        :key="`${item.company}-${idx}`"
+        :key="`${item.from}-${item.to}-${idx}`"
         class="notice-item"
-        :class="{ dimmed: idx % 2 === 1 }"
+        :class="{ bright: idx === 0 }"
       >
+        <span class="notice-dot"></span>
         <div class="notice-text">
-          <span>| {{ item.company }} |</span>
-          <span>成为产业智能体互联网第 {{ item.nodeIndex }}个节点</span>
+          <span class="notice-agents">{{ item.from }}{{ item.connector }}{{ item.to }}</span>
+          <span class="notice-action">{{ item.action }}</span>
         </div>
-        <span class="notice-dot" :class="{ 'dot-bright': idx % 2 === 0 }"></span>
       </div>
     </div>
   </div>
@@ -20,34 +20,51 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-interface ScrollNotice {
-  company: string
-  nodeIndex: number
+interface AgentNotice {
+  from: string
+  connector: string
+  to: string
+  action: string
 }
 
-const notices = ref<ScrollNotice[]>([
-  { company: '华东***粮油贸易有限公司', nodeIndex: 4634 },
-  { company: '兴达***金属材料有限公司', nodeIndex: 4635 },
-  { company: '浙江***机械科技有限公司', nodeIndex: 4636 },
-  { company: '广州***化工贸易有限公司', nodeIndex: 4637 },
-  { company: '上海***数字营销有限公司', nodeIndex: 4638 },
-  { company: '深圳***电子科技有限公司', nodeIndex: 4639 },
-  { company: '北京***人工智能有限公司', nodeIndex: 4640 },
-  { company: '杭州***供应链管理有限公司', nodeIndex: 4641 },
-])
+const notices: AgentNotice[] = [
+  {
+    from: '宏达材料公司智能体',
+    connector: '->',
+    to: '华成橡胶公司智能体',
+    action: '发出采购需求消息',
+  },
+  {
+    from: '嘉禾物流公司智能体',
+    connector: '-',
+    to: '华成橡胶公司智能体',
+    action: '发出采购需求消息',
+  },
+  { from: '嘉禾物流公司智能体', connector: '与', to: '华成橡胶公司智能体', action: '完成交易！' },
+  { from: '华成橡胶公司智能体', connector: '->', to: '启明贸易公司智能体', action: '发出询价消息' },
+  { from: '华成橡胶公司智能体', connector: '->', to: '昆山电子公司智能体', action: '发出询价消息' },
+  { from: '华成橡胶公司智能体', connector: '->', to: '远桥贸易公司智能体', action: '发出询价消息' },
+  {
+    from: '东莞注塑互联公司智能体',
+    connector: '-',
+    to: '嘉远机加公司智能体',
+    action: '发出协同消息',
+  },
+]
+
 const offset = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
 let isTransitioning = false
 
-const VISIBLE_COUNT = 2
-const ITEM_HEIGHT = 60
+const VISIBLE_COUNT = 5
+const ITEM_HEIGHT = 48
 
 const displayItems = computed(() => {
-  if (notices.value.length === 0) return []
-  const items: ScrollNotice[] = []
-  const total = notices.value.length
+  if (notices.length === 0) return []
+  const items: AgentNotice[] = []
+  const total = notices.length
   for (let i = 0; i < VISIBLE_COUNT + 1; i++) {
-    items.push(notices.value[(offset.value + i) % total])
+    items.push(notices[(offset.value + i) % total])
   }
   return items
 })
@@ -55,21 +72,21 @@ const displayItems = computed(() => {
 const trackStyle = ref({ transform: 'translateY(0)', transition: 'none' })
 
 function scrollUp() {
-  if (isTransitioning || notices.value.length <= VISIBLE_COUNT) return
+  if (isTransitioning || notices.length <= VISIBLE_COUNT) return
   isTransitioning = true
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
     transition: 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   }
   setTimeout(() => {
-    offset.value = (offset.value + 1) % notices.value.length
+    offset.value = (offset.value + 1) % notices.length
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
     isTransitioning = false
   }, 600)
 }
 
 onMounted(() => {
-  timer = setInterval(scrollUp, 3000)
+  timer = setInterval(scrollUp, 2500)
 })
 
 onUnmounted(() => {
@@ -80,56 +97,67 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .scroll-notice {
   position: fixed;
-  right: 40px;
+  left: 72px;
   bottom: 60px;
-  width: 237px;
-  height: 120px;
+  width: 321px;
+  height: #{48 * 5}px;
   overflow: hidden;
-  z-index: 0;
+  z-index: 20;
   pointer-events: none;
 }
 
 .scroll-track {
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
 .notice-item {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  height: 60px;
+  gap: 11px;
+  height: 36px;
   flex-shrink: 0;
-}
-
-.notice-text {
-  display: flex;
-  flex-direction: column;
-  text-align: right;
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.67;
-  letter-spacing: 0.08em;
-  color: #a7a6aa;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
-  flex: 1;
-}
-
-.notice-item.dimmed .notice-text {
-  color: #68676b;
 }
 
 .notice-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #68676b;
-  margin-top: 17px;
+  background: #4b4b4b;
+  margin-top: 7px;
   flex-shrink: 0;
 }
 
-.notice-dot.dot-bright {
-  background: #908ea0;
+.notice-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5em;
+  letter-spacing: 0.17em;
+  color: #68676b;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
+  flex: 1;
+}
+
+.notice-agents {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notice-action {
+  font-size: 12px;
+}
+
+.notice-item.bright .notice-dot {
+  background: #bdbbc9;
+}
+
+.notice-item.bright .notice-text {
+  color: #e0e0e3;
 }
 </style>

@@ -8,7 +8,7 @@
     />
     <main>
       <HeroSection />
-      <AgentCarousel v-if="showCarousel" ref="carouselRef" />
+      <AgentCarousel v-if="showCarousel" />
       <CoreAbility />
       <SceneSection />
       <BenefitSection />
@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineAsyncComponent, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import NavHeader from '../components/NavHeader.vue'
 import HeroSection from '../components/HeroSection.vue'
 import MeshSphere from '../components/MeshSphere.vue'
@@ -36,17 +36,13 @@ const ScrollNotice = defineAsyncComponent(() => import('../components/ScrollNoti
 
 const scrollProgress = ref(0)
 const agents = getSphereAgents()
-const carouselRef = ref<InstanceType<typeof AgentCarousel>>()
-const showCarousel = ref(false)
+/** 智能体轮播默认展示；点击球体智能体由 MeshSphere 内切换为局域网络图谱 */
+const showCarousel = ref(true)
 
-async function handleAgentClick(agentId: string) {
-  showCarousel.value = true
-  await nextTick()
-  const el = document.getElementById('agent-carousel')
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth' })
-  }
-  carouselRef.value?.scrollToAgent(agentId)
+function handleAgentClick(_agentId: string) {
+  void _agentId
+  console.log('handleAgentClick', _agentId)
+  // 转场由 MeshSphere 内 startNetworkTransition 处理；可在此扩展埋点等
 }
 
 const handleScroll = () => {

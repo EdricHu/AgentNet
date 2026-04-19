@@ -100,7 +100,7 @@ onUnmounted(() => {
   left: 72px;
   bottom: 60px;
   width: 321px;
-  height: #{48 * 5}px;
+  height: #{48 * 2}px;
   overflow: hidden;
   z-index: 20;
   pointer-events: none;

@@ -70,6 +70,26 @@ let hoverIconEl: HTMLDivElement | null = null
 let hoverNameEl: HTMLDivElement | null = null
 let activeHoverIdx = -1
 
+// 转场状态
+type SphereMode = 'globe' | 'transitioning' | 'china' | 'reverting'
+let sphereMode: SphereMode = 'globe'
+let transitionProgress = 0
+let chinaHighlightGroup: THREE.Group | null = null
+let savedGlobe = { camZ: 10, rotY: 0, posY: 0, groupX: 0 }
+let camZStart = 10
+let camZTarget = 10
+let rotYStart = 0
+let rotYTarget = 0
+let posYStart = 0
+let posYTarget = 0
+
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+function lerpNum(a: number, b: number, t: number) {
+  return a + (b - a) * t
+}
+
 // 星尘粒子
 let dustGeometry: THREE.BufferGeometry
 const DUST_COUNT = 200
@@ -631,7 +651,7 @@ function extractCoastlinePositions(feature: GeoJSONFeature, radius: number): num
   return positions
 }
 
-function buildCountryBorders(group: THREE.Group) {
+function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) {
   fetch(GEOJSON_PATH)
     .then((res) => res.json())
     .then((data: GeoJSONData) => {
@@ -651,40 +671,68 @@ function buildCountryBorders(group: THREE.Group) {
         opacity: 0.55,
         depthWrite: false,
       })
-      group.add(new THREE.LineSegments(coastGeo, coastMat))
+      decorGroup.add(new THREE.LineSegments(coastGeo, coastMat))
 
-      // === 2. 中国边界高亮 ===
-      const chinaFeature = data.features.find((f) => f.properties.ISO_A3 === 'CHN')
-      if (chinaFeature) {
-        const chinaPositions = extractCoastlinePositions(chinaFeature, chinaR)
+      // === 2. 中国边界高亮（含台湾，独立 Group，不受 decorGroup 隐藏影响） ===
+      const chinaIsos = new Set(['CHN', 'TWN'])
+      const chinaFeatures = data.features.filter((f) =>
+        chinaIsos.has(f.properties.ISO_A3 as string),
+      )
+      if (chinaFeatures.length > 0) {
+        const chinaGrp = new THREE.Group()
+        chinaGrp.name = 'chinaHighlight'
+
+        const chinaPositions: number[] = []
+        const chinaGlowPositions: number[] = []
+        const chinaGlow2Positions: number[] = []
+        for (const cf of chinaFeatures) {
+          chinaPositions.push(...extractCoastlinePositions(cf, chinaR))
+          chinaGlowPositions.push(...extractCoastlinePositions(cf, chinaR + 0.012))
+          chinaGlow2Positions.push(...extractCoastlinePositions(cf, chinaR + 0.025))
+        }
+
         const chinaGeo = new THREE.BufferGeometry()
         chinaGeo.setAttribute('position', new THREE.Float32BufferAttribute(chinaPositions, 3))
         const chinaMat = new THREE.LineBasicMaterial({
-          color: 0x2f70e1,
+          color: 0x6c69b6,
           transparent: true,
-          opacity: 0.8,
+          opacity: 1.0,
           depthWrite: false,
         })
-        group.add(new THREE.LineSegments(chinaGeo, chinaMat))
+        chinaGrp.add(new THREE.LineSegments(chinaGeo, chinaMat))
 
-        // 中国边界发光层
-        const chinaGlowPositions = extractCoastlinePositions(chinaFeature, chinaR + 0.008)
         const chinaGlowGeo = new THREE.BufferGeometry()
         chinaGlowGeo.setAttribute(
           'position',
           new THREE.Float32BufferAttribute(chinaGlowPositions, 3),
         )
         const chinaGlowMat = new THREE.LineBasicMaterial({
-          color: 0x2f70e1,
+          color: 0x8884cc,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.5,
           depthWrite: false,
         })
-        group.add(new THREE.LineSegments(chinaGlowGeo, chinaGlowMat))
+        chinaGrp.add(new THREE.LineSegments(chinaGlowGeo, chinaGlowMat))
+
+        const chinaGlow2Geo = new THREE.BufferGeometry()
+        chinaGlow2Geo.setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(chinaGlow2Positions, 3),
+        )
+        const chinaGlow2Mat = new THREE.LineBasicMaterial({
+          color: 0x6c69b6,
+          transparent: true,
+          opacity: 0.2,
+          depthWrite: false,
+        })
+        chinaGrp.add(new THREE.LineSegments(chinaGlow2Geo, chinaGlow2Mat))
+
+        chinaHighlightGroup = chinaGrp
+        parentGroup.add(chinaGrp)
       }
 
       // === 3. 球面散点+曲线连接+流光 ===
-      buildSurfaceNetwork(group, data)
+      buildSurfaceNetwork(decorGroup, data)
     })
     .catch((err) => {
       console.warn('[MeshSphere] Failed to load country borders:', err)
@@ -1034,7 +1082,7 @@ function createEarthSphere(): THREE.Group {
   decor.add(new THREE.Points(dustGeometry, dustMat))
 
   // ===== 4. 国家边界线（从 GeoJSON 加载） =====
-  buildCountryBorders(decor)
+  buildCountryBorders(decor, group)
 
   group.add(decor)
 
@@ -1055,6 +1103,11 @@ function buildHoverCard() {
   wrapper.appendChild(iconEl)
   wrapper.appendChild(nameEl)
 
+  wrapper.addEventListener('click', (e) => {
+    e.stopPropagation()
+    startChinaTransition()
+  })
+
   hoverCardDiv = wrapper
   hoverIconEl = iconEl
   hoverNameEl = nameEl
@@ -1066,7 +1119,7 @@ function buildHoverCard() {
 }
 
 function onPointerMove(ev: MouseEvent) {
-  if (currentProgress > 0.3 || !nodePointsMesh || !renderer) {
+  if (sphereMode !== 'globe' || currentProgress > 0.3 || !nodePointsMesh || !renderer) {
     if (hoverCardObj && hoverCardObj.visible) {
       hoverCardObj.visible = false
       hoverCardDiv?.classList.remove('visible')
@@ -1105,6 +1158,55 @@ function onPointerMove(ev: MouseEvent) {
   }
 }
 
+function startChinaTransition() {
+  if (sphereMode !== 'globe') return
+  savedGlobe = {
+    camZ: camera.position.z,
+    rotY: mainGroup.rotation.y,
+    posY: mainGroup.position.y,
+    groupX: mainGroup.position.x,
+  }
+  camZStart = savedGlobe.camZ
+  camZTarget = 7
+  rotYStart = mainGroup.rotation.y
+  rotYTarget = -3.6
+  posYStart = mainGroup.position.y
+  posYTarget = -1.8
+  transitionProgress = 0
+  sphereMode = 'transitioning'
+  if (globeDecorGroup) globeDecorGroup.visible = false
+  if (chinaHighlightGroup) chinaHighlightGroup.visible = true
+  if (hoverCardObj) {
+    hoverCardObj.visible = false
+    hoverCardDiv?.classList.remove('visible')
+    activeHoverIdx = -1
+  }
+}
+
+function startRevertTransition() {
+  if (sphereMode !== 'china') return
+  camZStart = camera.position.z
+  camZTarget = savedGlobe.camZ
+  rotYStart = mainGroup.rotation.y
+  rotYTarget = savedGlobe.rotY
+  posYStart = mainGroup.position.y
+  posYTarget = savedGlobe.posY
+  transitionProgress = 0
+  sphereMode = 'reverting'
+}
+
+function onPointerDown(ev: MouseEvent) {
+  if (sphereMode !== 'china') return
+  const rect = renderer.domElement.getBoundingClientRect()
+  const nx = ((ev.clientX - rect.left) / rect.width) * 2 - 1
+  const ny = -((ev.clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera)
+  const hits = raycaster.intersectObjects(mainGroup.children, true)
+  if (hits.length === 0) {
+    startRevertTransition()
+  }
+}
+
 function init() {
   if (!containerRef.value) return
   const container = containerRef.value
@@ -1138,6 +1240,7 @@ function init() {
 
   buildHoverCard()
   renderer.domElement.addEventListener('pointermove', onPointerMove)
+  renderer.domElement.addEventListener('pointerdown', onPointerDown)
 
   animate()
   window.addEventListener('resize', handleResize)
@@ -1146,10 +1249,38 @@ function init() {
 function animate() {
   animationId = requestAnimationFrame(animate)
 
-  // 根据滚动进度偏移球体位置
-  const offsetX = 2.5 * (1 - currentProgress)
-  mainGroup.position.x = offsetX
-  mainGroup.rotation.y += 0.002
+  const TRANSITION_SPEED = 0.012
+
+  if (sphereMode === 'transitioning') {
+    transitionProgress = Math.min(1, transitionProgress + TRANSITION_SPEED)
+    const e = easeInOutCubic(transitionProgress)
+    camera.position.z = lerpNum(camZStart, camZTarget, e)
+    mainGroup.rotation.y = lerpNum(rotYStart, rotYTarget, e)
+    mainGroup.position.y = lerpNum(posYStart, posYTarget, e)
+    mainGroup.position.x = lerpNum(savedGlobe.groupX, 1.5, e)
+    if (transitionProgress >= 1) {
+      sphereMode = 'china'
+    }
+  } else if (sphereMode === 'reverting') {
+    transitionProgress = Math.min(1, transitionProgress + TRANSITION_SPEED)
+    const e = easeInOutCubic(transitionProgress)
+    camera.position.z = lerpNum(camZStart, camZTarget, e)
+    mainGroup.rotation.y = lerpNum(rotYStart, rotYTarget, e)
+    mainGroup.position.y = lerpNum(posYStart, posYTarget, e)
+    const targetX = 2.5 * (1 - currentProgress)
+    mainGroup.position.x = lerpNum(1.5, targetX, e)
+    if (transitionProgress >= 1) {
+      sphereMode = 'globe'
+      if (globeDecorGroup) globeDecorGroup.visible = true
+    }
+  } else if (sphereMode === 'china') {
+    // 静止，不旋转
+  } else {
+    // globe 模式：正常旋转 + 偏移
+    const offsetX = 2.5 * (1 - currentProgress)
+    mainGroup.position.x = offsetX
+    mainGroup.rotation.y += 0.002
+  }
 
   // 星尘微漂浮
   if (dustGeometry) {
@@ -1163,7 +1294,7 @@ function animate() {
 
   const p = currentProgress
 
-  if (p > 0.3 && hoverCardObj && hoverCardObj.visible) {
+  if ((p > 0.3 || sphereMode !== 'globe') && hoverCardObj && hoverCardObj.visible) {
     hoverCardObj.visible = false
     hoverCardDiv?.classList.remove('visible')
     activeHoverIdx = -1
@@ -1238,6 +1369,7 @@ onUnmounted(() => {
   if (animationId) cancelAnimationFrame(animationId)
   window.removeEventListener('resize', handleResize)
   renderer?.domElement.removeEventListener('pointermove', onPointerMove)
+  renderer?.domElement.removeEventListener('pointerdown', onPointerDown)
   renderer?.dispose()
   renderer?.domElement.remove()
   labelRenderer?.domElement.remove()
@@ -1311,7 +1443,8 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 0 14px rgba(90, 254, 254, 1);
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .hover-card.visible {

@@ -1044,8 +1044,10 @@ function buildKnowledgeGraph() {
     nodePos.set(n.id, latLonToVec3(n.lat, n.lon, CORE_RADIUS + 0.08))
   }
 
+  const HUB_ID = 'kg-hub'
   const seen = new Set<string>()
   const arcEdges: THREE.Vector3[][] = []
+  const edgeIsHub: boolean[] = []
   kgEdgeNodeMap = []
   for (const e of KNOWLEDGE_GRAPH_EDGES) {
     const key = [e.from, e.to].sort().join('|')
@@ -1056,6 +1058,7 @@ function buildKnowledgeGraph() {
     if (!pa || !pb) continue
     arcEdges.push(createKgArcPoints(pa, pb))
     kgEdgeNodeMap.push({ from: e.from, to: e.to })
+    edgeIsHub.push(e.from === HUB_ID || e.to === HUB_ID)
   }
   if (arcEdges.length === 0) return
 
@@ -1063,26 +1066,51 @@ function buildKnowledgeGraph() {
   group.name = 'knowledgeGraph'
   kgGroup = group
 
-  const linePositions: number[] = []
-  for (const arc of arcEdges) {
+  const hubLinePos: number[] = []
+  const normalLinePos: number[] = []
+  for (let ei = 0; ei < arcEdges.length; ei++) {
+    const arr = edgeIsHub[ei] ? hubLinePos : normalLinePos
+    const arc = arcEdges[ei]
     for (let i = 0; i < arc.length - 1; i++) {
-      linePositions.push(arc[i].x, arc[i].y, arc[i].z, arc[i + 1].x, arc[i + 1].y, arc[i + 1].z)
+      arr.push(arc[i].x, arc[i].y, arc[i].z, arc[i + 1].x, arc[i + 1].y, arc[i + 1].z)
     }
   }
-  const fatLineGeo = new LineSegmentsGeometry()
-  fatLineGeo.setPositions(linePositions)
-  const fatLineMat = new LineMaterial({
-    color: 0x71a0f7,
-    transparent: true,
-    opacity: 0.8,
-    depthWrite: false,
-    linewidth: 2,
-    resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
-  })
-  const staticLines = new LineSegments2(fatLineGeo, fatLineMat)
-  staticLines.renderOrder = 4
-  staticLines.computeLineDistances()
-  group.add(staticLines)
+
+  const res = new THREE.Vector2(window.innerWidth, window.innerHeight)
+
+  if (hubLinePos.length > 0) {
+    const geo = new LineSegmentsGeometry()
+    geo.setPositions(hubLinePos)
+    const mat = new LineMaterial({
+      color: 0x71a0f7,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      linewidth: 2,
+      resolution: res,
+    })
+    const lines = new LineSegments2(geo, mat)
+    lines.renderOrder = 4
+    lines.computeLineDistances()
+    group.add(lines)
+  }
+
+  if (normalLinePos.length > 0) {
+    const geo = new LineSegmentsGeometry()
+    geo.setPositions(normalLinePos)
+    const mat = new LineMaterial({
+      color: 0x1e4ea4,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+      linewidth: 1.5,
+      resolution: res,
+    })
+    const lines = new LineSegments2(geo, mat)
+    lines.renderOrder = 3
+    lines.computeLineDistances()
+    group.add(lines)
+  }
 
   const flowCount = Math.min(30, arcEdges.length)
   kgFlows = []
@@ -1100,7 +1128,7 @@ function buildKnowledgeGraph() {
   for (let i = 0; i < flowCount; i++) {
     const edgeIdx = edgeIndices[i % edgeIndices.length]
     const t = Math.random()
-    const speed = 0.006 + Math.random() * 0.008
+    const speed = 0.012 + Math.random() * 0.012
     const direction: 1 | -1 = Math.random() > 0.5 ? 1 : -1
     kgFlows.push({ arcPts: arcEdges[edgeIdx], t, speed, direction, edgeMapIdx: edgeIdx })
 
@@ -1560,6 +1588,13 @@ function onPointerDown(ev: MouseEvent) {
   startRevertTransition()
 }
 
+function onWheel(ev: WheelEvent) {
+  if (sphereMode === 'china' && ev.deltaY > 0) {
+    ev.preventDefault()
+    startRevertTransition()
+  }
+}
+
 function init() {
   if (!containerRef.value) return
   sphereMode = 'globe'
@@ -1571,7 +1606,7 @@ function init() {
 
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100)
-  camera.position.set(0, 0.2, 10)
+  camera.position.set(0, 0.5, 10)
   camera.lookAt(0, 0, 0)
 
   renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
@@ -1589,14 +1624,15 @@ function init() {
 
   mainGroup = createEarthSphere()
   // 默认旋转到亚洲/中国区域朝向镜头
-  mainGroup.rotation.x = 0.15
-  mainGroup.rotation.y = -3.4
+  mainGroup.rotation.x = 0.2
+  mainGroup.rotation.y = -3.55
   mainGroup.rotation.z = -0.05
   scene.add(mainGroup)
 
   buildHoverCard()
   renderer.domElement.addEventListener('pointermove', onPointerMove)
   container.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('wheel', onWheel, { passive: false })
 
   animate()
   window.addEventListener('resize', handleResize)
@@ -1780,6 +1816,7 @@ onUnmounted(() => {
   disposeChinaDetail()
   if (animationId) cancelAnimationFrame(animationId)
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('wheel', onWheel)
   renderer?.domElement.removeEventListener('pointermove', onPointerMove)
   containerRef.value?.removeEventListener('pointerdown', onPointerDown)
   renderer?.dispose()
@@ -1906,8 +1943,8 @@ onUnmounted(() => {
 }
 
 .kg-node--hub .kg-node-logo {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   animation: kgGlowPulseHub 2.4s ease-in-out infinite;
   box-shadow:
     0 0 20px rgba(108, 105, 182, 0.9),
@@ -1949,8 +1986,8 @@ onUnmounted(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, calc(-50% - 10px));
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: 2.5px solid rgba(180, 210, 255, 0);
   pointer-events: none;
@@ -1960,20 +1997,20 @@ onUnmounted(() => {
 
 @keyframes kgRingExpand {
   0% {
-    width: 52px;
-    height: 52px;
+    width: 64px;
+    height: 64px;
     border-color: rgba(180, 210, 255, 0.7);
   }
 
   70% {
-    width: 88px;
-    height: 88px;
+    width: 100px;
+    height: 100px;
     border-color: rgba(180, 210, 255, 0);
   }
 
   100% {
-    width: 88px;
-    height: 88px;
+    width: 100px;
+    height: 100px;
     border-color: rgba(180, 210, 255, 0);
   }
 }

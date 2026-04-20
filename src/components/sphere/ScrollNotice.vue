@@ -5,7 +5,7 @@
         v-for="(item, idx) in displayItems"
         :key="`${item.from}-${item.to}-${idx}`"
         class="notice-item"
-        :class="{ bright: idx === 0 }"
+        :class="{ bright: idx === 0, trade: item.isTrade }"
       >
         <span class="notice-dot"></span>
         <div class="notice-text">
@@ -29,6 +29,7 @@ interface AgentNotice {
   connector: string
   to: string
   action: string
+  isTrade?: boolean
 }
 
 const globeNotices: AgentNotice[] = [
@@ -95,7 +96,13 @@ const chinaNotices: AgentNotice[] = [
     to: '华成橡胶公司智能体',
     action: '发出采购需求消息',
   },
-  { from: '嘉禾物流公司智能体', connector: '与', to: '华成橡胶公司智能体', action: '完成交易！' },
+  {
+    from: '嘉禾物流公司智能体',
+    connector: '与',
+    to: '华成橡胶公司智能体',
+    action: '完成交易！',
+    isTrade: true,
+  },
   { from: '华成橡胶公司智能体', connector: '->', to: '启明贸易公司智能体', action: '发出询价消息' },
   { from: '华成橡胶公司智能体', connector: '->', to: '昆山电子公司智能体', action: '发出询价消息' },
   { from: '华成橡胶公司智能体', connector: '->', to: '远桥贸易公司智能体', action: '发出询价消息' },
@@ -104,6 +111,21 @@ const chinaNotices: AgentNotice[] = [
     connector: '-',
     to: '嘉远机加公司智能体',
     action: '发出协同消息',
+  },
+  {
+    from: '远桥贸易公司智能体',
+    connector: '与',
+    to: '昆山电子公司智能体',
+    action: '完成交易！',
+    isTrade: true,
+  },
+  { from: '启明贸易公司智能体', connector: '->', to: '嘉禾物流公司智能体', action: '发出报价消息' },
+  {
+    from: '华成橡胶公司智能体',
+    connector: '与',
+    to: '远桥贸易公司智能体',
+    action: '完成交易！',
+    isTrade: true,
   },
 ]
 
@@ -142,17 +164,17 @@ function scrollUp() {
   isTransitioning = true
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
-    transition: 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+    transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   }
   setTimeout(() => {
     offset.value = (offset.value + 1) % notices.value.length
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
     isTransitioning = false
-  }, 600)
+  }, 400)
 }
 
 onMounted(() => {
-  timer = setInterval(scrollUp, 2500)
+  timer = setInterval(scrollUp, 1500)
 })
 
 onUnmounted(() => {
@@ -225,5 +247,18 @@ onUnmounted(() => {
 
 .notice-item.bright .notice-text {
   color: #e0e0e3;
+}
+
+.notice-item.trade .notice-dot {
+  font-weight: bolder;
+}
+
+.notice-item.trade .notice-text {
+  color: #e0e0e3;
+}
+
+.notice-item.trade .notice-action {
+  font-weight: 600;
+  font-size: 14px;
 }
 </style>

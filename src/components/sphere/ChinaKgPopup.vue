@@ -323,12 +323,13 @@ function drawFrame() {
   ctx.globalAlpha = 1
 
   for (const ep of edgePaths) {
-    const { points } = ep
+    const { points, fromId, toId } = ep
     if (points.length < 2) continue
+    const isHub = fromId === 'kg-hub' || toId === 'kg-hub'
     ctx.beginPath()
-    ctx.strokeStyle = '#71a0f7'
-    ctx.lineWidth = 2
-    ctx.globalAlpha = 0.75
+    ctx.strokeStyle = isHub ? '#71a0f7' : '#1e4ea4'
+    ctx.lineWidth = isHub ? 2 : 1.5
+    ctx.globalAlpha = isHub ? 0.75 : 0.6
     ctx.moveTo(points[0].x, points[0].y)
     for (let i = 1; i < points.length; i++) {
       ctx.lineTo(points[i].x, points[i].y)

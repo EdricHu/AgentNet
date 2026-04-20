@@ -234,15 +234,47 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
   const linkCount = new Uint16Array(landPoints.length)
 
   const arcTiers = [
-    { count: 3000, maxDist: 4, bulgeMin: 0.1, bulgeMax: 0.35, opacity: 0.25, radius: 0.003 },
-    { count: 100, maxDist: 10, bulgeMin: 0.1, bulgeMax: 0.3, opacity: 0.2, radius: 0.003 },
-    { count: 80, maxDist: 6, bulgeMin: 0.3, bulgeMax: 0.6, opacity: 0.3, radius: 0.004 },
-    { count: 20, maxDist: 12, bulgeMin: 0.6, bulgeMax: 1.4, opacity: 0.35, radius: 0.005 },
+    {
+      count: 3000,
+      maxDist: 4,
+      bulgeMin: 0.1,
+      bulgeMax: 0.35,
+      opacity: 0.25,
+      radius: 0.003,
+      color: 0x71a0f7,
+    },
+    {
+      count: 100,
+      maxDist: 10,
+      bulgeMin: 0.1,
+      bulgeMax: 0.3,
+      opacity: 0.2,
+      radius: 0.003,
+      color: 0x71a0f7,
+    },
+    {
+      count: 80,
+      maxDist: 6,
+      bulgeMin: 0.3,
+      bulgeMax: 0.6,
+      opacity: 0.3,
+      radius: 0.004,
+      color: 0x6df3ff,
+    },
+    {
+      count: 20,
+      maxDist: 12,
+      bulgeMin: 0.6,
+      bulgeMax: 1.4,
+      opacity: 0.35,
+      radius: 0.005,
+      color: 0x6df3ff,
+    },
   ]
 
   for (const tier of arcTiers) {
     const tierMat = new THREE.MeshBasicMaterial({
-      color: 0x6df3ff,
+      color: tier.color,
       transparent: true,
       opacity: tier.opacity,
       depthWrite: false,
@@ -565,7 +597,7 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
     }
     tierIdx = Math.max(tierIdx, Math.floor(Math.random() * 2))
     const h = spikeHArr[tierIdx] * (0.7 + Math.random() * 0.6)
-    const r = 0.01 + h * 0.06
+    const r = 0.015 + h * 0.08
 
     const c = palette[Math.floor(Math.random() * 4)]
     const spkMat = new THREE.MeshBasicMaterial({
@@ -736,14 +768,39 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
         const chinaGeo = new THREE.BufferGeometry()
         chinaGeo.setAttribute('position', new THREE.Float32BufferAttribute(chinaPositions, 3))
         const chinaMat = new THREE.LineBasicMaterial({
-          color: 0x6c69b6,
+          color: 0x71a0f7,
           transparent: true,
-          opacity: 0.8,
+          opacity: 1.0,
           depthWrite: false,
         })
         chinaGrp.add(new THREE.LineSegments(chinaGeo, chinaMat))
+        const outerPositions: number[] = []
+        for (const cf of chinaFeatures) {
+          const polys2 =
+            cf.geometry.type === 'MultiPolygon'
+              ? (cf.geometry.coordinates as number[][][][])
+              : [cf.geometry.coordinates as number[][][]]
+          for (const poly of polys2) {
+            const rng = poly[0]
+            if (!rng) continue
+            for (let j = 0; j < rng.length - 1; j++) {
+              const a2 = latLonToVec3(rng[j][1], rng[j][0], chinaR + 0.008)
+              const b2 = latLonToVec3(rng[j + 1][1], rng[j + 1][0], chinaR + 0.008)
+              outerPositions.push(a2.x, a2.y, a2.z, b2.x, b2.y, b2.z)
+            }
+          }
+        }
+        const chinaGeo2 = new THREE.BufferGeometry()
+        chinaGeo2.setAttribute('position', new THREE.Float32BufferAttribute(outerPositions, 3))
+        const chinaMat2 = new THREE.LineBasicMaterial({
+          color: 0x71a0f7,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+        })
+        chinaGrp.add(new THREE.LineSegments(chinaGeo2, chinaMat2))
 
-        const fillR = CORE_RADIUS + 0.014
+        const fillR = CORE_RADIUS + 0.06
         const fillVerts: number[] = []
         const fillIndices: number[] = []
         for (const cf of chinaFeatures) {
@@ -766,6 +823,7 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
             }
           }
         }
+        console.log('[ChinaFill] verts:', fillVerts.length / 3, 'indices:', fillIndices.length)
         if (fillVerts.length > 0) {
           const fillGeo = new THREE.BufferGeometry()
           fillGeo.setAttribute('position', new THREE.Float32BufferAttribute(fillVerts, 3))
@@ -774,13 +832,14 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
           const fillMat = new THREE.MeshBasicMaterial({
             color: 0x71a0f7,
             transparent: true,
-            opacity: 0.3,
-            depthWrite: true,
+            opacity: 0.5,
+            depthWrite: false,
+            depthTest: false,
             side: THREE.DoubleSide,
           })
           const fillMesh = new THREE.Mesh(fillGeo, fillMat)
           fillMesh.name = 'chinaFill'
-          fillMesh.renderOrder = 1
+          fillMesh.renderOrder = 2
           chinaGrp.add(fillMesh)
         }
         chinaHighlightGroup = chinaGrp
@@ -1218,10 +1277,20 @@ function buildKnowledgeGraph() {
   })
   group.add(new THREE.Points(kgFlowHeadGeo, kgHeadMat))
 
+  const nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
+  for (const e of KNOWLEDGE_GRAPH_EDGES) {
+    if (e.type === 'upstream' || e.type === 'downstream') {
+      const nodeId = e.type === 'upstream' ? e.from : e.to
+      if (!nodeRoleMap.has(nodeId)) nodeRoleMap.set(nodeId, e.type)
+    }
+  }
+
   kgNodeElements.clear()
   KNOWLEDGE_GRAPH_NODES.forEach((n, idx) => {
     const wrap = document.createElement('div')
-    wrap.className = n.isHub ? 'kg-node kg-node--hub' : 'kg-node'
+    const role = nodeRoleMap.get(n.id)
+    const roleClass = role ? ` kg-node--${role}` : ''
+    wrap.className = n.isHub ? 'kg-node kg-node--hub' : `kg-node${roleClass}`
 
     const logo = document.createElement('img')
     logo.className = 'kg-node-logo'
@@ -1646,9 +1715,9 @@ function init() {
 
   mainGroup = createEarthSphere()
   // 默认旋转到亚洲/中国区域朝向镜头
-  mainGroup.rotation.x = 0.2
-  mainGroup.rotation.y = -3.55
-  mainGroup.rotation.z = -0.05
+  mainGroup.rotation.x = 0.1
+  mainGroup.rotation.y = -4.15
+  mainGroup.rotation.z = 0.25
   scene.add(mainGroup)
 
   buildHoverCard()
@@ -1946,12 +2015,23 @@ onUnmounted(() => {
 }
 
 .kg-node--hub .kg-node-logo {
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   animation: kgGlowPulseHub 2.4s ease-in-out infinite;
   box-shadow:
     0 0 20px rgba(108, 105, 182, 0.9),
     0 0 40px rgba(44, 98, 230, 0.45);
+}
+
+.kg-node--upstream .kg-node-logo {
+  width: 34px;
+  height: 34px;
+  opacity: 0.5;
+}
+
+.kg-node--downstream .kg-node-logo {
+  width: 48px;
+  height: 48px;
 }
 
 .kg-node-logo {
@@ -1989,8 +2069,8 @@ onUnmounted(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, calc(-50% - 10px));
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   border: 2.5px solid rgba(180, 210, 255, 0);
   pointer-events: none;
@@ -2000,20 +2080,20 @@ onUnmounted(() => {
 
 @keyframes kgRingExpand {
   0% {
-    width: 64px;
-    height: 64px;
+    width: 76px;
+    height: 76px;
     border-color: rgba(180, 210, 255, 0.7);
   }
 
   70% {
-    width: 100px;
-    height: 100px;
+    width: 112px;
+    height: 112px;
     border-color: rgba(180, 210, 255, 0);
   }
 
   100% {
-    width: 100px;
-    height: 100px;
+    width: 112px;
+    height: 112px;
     border-color: rgba(180, 210, 255, 0);
   }
 }

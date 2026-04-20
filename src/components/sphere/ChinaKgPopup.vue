@@ -393,25 +393,44 @@ function drawFrame() {
     ctx.fill()
   }
 
-  const nodeR = 18
-  const hubR = 26
+  const hubR = 30
+  const upstreamR = 15
+  const downstreamR = 22
+  const defaultR = 18
+  const nodeRadiusMap = new Map<string, number>()
+  for (const n of KNOWLEDGE_GRAPH_NODES) {
+    if (n.isHub) {
+      nodeRadiusMap.set(n.id, hubR)
+    } else {
+      const isUp = KNOWLEDGE_GRAPH_EDGES.some((e) => e.type === 'upstream' && e.from === n.id)
+      const isDown = KNOWLEDGE_GRAPH_EDGES.some((e) => e.type === 'downstream' && e.to === n.id)
+      if (isUp) nodeRadiusMap.set(n.id, upstreamR)
+      else if (isDown) nodeRadiusMap.set(n.id, downstreamR)
+      else nodeRadiusMap.set(n.id, defaultR)
+    }
+  }
+
   for (const n of KNOWLEDGE_GRAPH_NODES) {
     const p = nodeScreen.get(n.id)
     if (!p) continue
-    const r = n.isHub ? hubR : nodeR
+    const r = nodeRadiusMap.get(n.id) || defaultR
+    const isUpNode = !n.isHub && r === upstreamR
     const img = logoImages.get(n.id)
     if (img && img.complete) {
       ctx.save()
+      if (isUpNode) ctx.globalAlpha = 0.5
       ctx.beginPath()
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
       ctx.clip()
       ctx.drawImage(img, p.x - r, p.y - r, r * 2, r * 2)
       ctx.restore()
+      ctx.globalAlpha = isUpNode ? 0.5 : 1
       ctx.strokeStyle = 'rgba(255,255,255,0.4)'
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
       ctx.stroke()
+      ctx.globalAlpha = 1
     }
     ctx.fillStyle = 'rgba(224,224,227,0.95)'
     ctx.font = '11px "PingFang SC", sans-serif'
@@ -458,11 +477,12 @@ function drawFrame() {
       if (!glow || !glow.active) continue
       const p = nodeScreen.get(n.id)
       if (!p) continue
+      const nR = nodeRadiusMap.get(n.id) || defaultR
       const progress = glow.phase
       const alpha = progress < 0.5 ? progress * 2 : 2 * (1 - progress)
-      const glowOuterR = nodeR + 12 * alpha
-      if (glowOuterR > nodeR + 1) {
-        const glowGrd = ctx.createRadialGradient(p.x, p.y, nodeR, p.x, p.y, glowOuterR)
+      const glowOuterR = nR + 12 * alpha
+      if (glowOuterR > nR + 1) {
+        const glowGrd = ctx.createRadialGradient(p.x, p.y, nR, p.x, p.y, glowOuterR)
         glowGrd.addColorStop(0, `rgba(180,210,255,${0.45 * alpha})`)
         glowGrd.addColorStop(1, 'rgba(180,210,255,0)')
         ctx.fillStyle = glowGrd

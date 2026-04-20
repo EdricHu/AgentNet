@@ -4,7 +4,7 @@
       <div v-show="visible" class="china-kg-popup" role="dialog" aria-label="中国知识图谱预览">
         <div class="china-kg-popup__border"></div>
         <div class="china-kg-popup__stats">
-          <StatsCard :items="popupStatsItems" style="scale: 0.8" />
+          <StatsCardFromStore style="scale: 0.8" />
         </div>
         <div class="china-kg-popup__inner">
           <canvas ref="canvasRef" class="china-kg-popup__canvas" />
@@ -16,14 +16,8 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../config/agents'
-import StatsCard from './StatsCard.vue'
-import type { StatsItem } from './StatsCard.vue'
-
-const popupStatsItems: StatsItem[] = [
-  { label: '撮合成单量', value: 324, unit: '单' },
-  { label: '成单金额', value: 96000, unit: '万' },
-]
+import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
+import StatsCardFromStore from '../common/StatsCardFromStore.vue'
 
 const CHINA_GEO_PATH = '/data/china_full.json'
 

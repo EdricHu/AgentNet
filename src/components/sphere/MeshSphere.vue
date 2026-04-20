@@ -27,8 +27,9 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
-import { CONTINENT_PATHS } from '../config/continents'
-import { AGENTS_CONFIG, KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../config/agents'
+import { CONTINENT_PATHS } from '../../config/continents'
+import { AGENTS_CONFIG, KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
+import type { KnowledgeGraphNode } from '../../config/agents'
 
 const props = defineProps({
   scrollProgress: { type: Number, default: 0 },
@@ -37,6 +38,7 @@ const props = defineProps({
 const emit = defineEmits<{
   chinaTransition: [active: boolean]
   hoverActive: [active: boolean]
+  kgNodeClick: [node: KnowledgeGraphNode]
 }>()
 
 const containerRef = ref<HTMLDivElement>()
@@ -1199,6 +1201,12 @@ function buildKnowledgeGraph() {
     wrap.appendChild(logo)
     wrap.appendChild(nameEl)
     kgNodeElements.set(n.id, wrap)
+
+    wrap.style.cursor = 'pointer'
+    wrap.addEventListener('click', (e) => {
+      e.stopPropagation()
+      emit('kgNodeClick', n)
+    })
 
     const obj = new CSS2DObject(wrap)
     const pos = nodePos.get(n.id)

@@ -5,6 +5,7 @@
       :scroll-progress="scrollProgress"
       @china-transition="onChinaTransition"
       @hover-active="onHoverActive"
+      @kg-node-click="onKgNodeClick"
     />
     <main>
       <HeroSection :hidden="heroHidden" />
@@ -19,98 +20,52 @@
     <ChinaKgPopup :visible="showKgPopup" />
     <Transition name="stats-fade">
       <div v-if="heroHidden" class="china-stats-overlay">
-        <StatsCard :items="chinaStatsItems" />
+        <StatsCardFromStore />
       </div>
     </Transition>
+    <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
-import NavHeader from '../components/NavHeader.vue'
-import HeroSection from '../components/HeroSection.vue'
-import MeshSphere from '../components/MeshSphere.vue'
-import ChinaKgPopup from '../components/ChinaKgPopup.vue'
-import StatsCard from '../components/StatsCard.vue'
-import type { StatsItem } from '../components/StatsCard.vue'
+import { ref, watch, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
+import NavHeader from '../components/layout/NavHeader.vue'
+import HeroSection from '../components/sections/HeroSection.vue'
+import MeshSphere from '../components/sphere/MeshSphere.vue'
+import ChinaKgPopup from '../components/sphere/ChinaKgPopup.vue'
+import KgNodePopup from '../components/sphere/KgNodePopup.vue'
+import StatsCardFromStore from '../components/common/StatsCardFromStore.vue'
+import type { KnowledgeGraphNode } from '../config/agents'
+import { useChinaStatsStore } from '../store/chinaStats'
 
-const AgentCarousel = defineAsyncComponent(() => import('../components/AgentCarousel.vue'))
-const CoreAbility = defineAsyncComponent(() => import('../components/CoreAbility.vue'))
-const SceneSection = defineAsyncComponent(() => import('../components/SceneSection.vue'))
-const BenefitSection = defineAsyncComponent(() => import('../components/BenefitSection.vue'))
-const CtaSection = defineAsyncComponent(() => import('../components/CtaSection.vue'))
-const FooterSection = defineAsyncComponent(() => import('../components/FooterSection.vue'))
-const ScrollNotice = defineAsyncComponent(() => import('../components/ScrollNotice.vue'))
-
-const CHINA_STATS_BASE = [
-  { label: '撮合成单量', value: 324, unit: '单', max: 50000, increment: [5, 30] },
-  { label: '成单金额', value: 96000, unit: '万', max: 5000000, increment: [200, 1200] },
-] as const
-
-const chinaStatsItems = reactive<StatsItem[]>(
-  CHINA_STATS_BASE.map((s) => ({ label: s.label, value: 0, unit: s.unit })),
+const AgentCarousel = defineAsyncComponent(() => import('../components/agent/AgentCarousel.vue'))
+const CoreAbility = defineAsyncComponent(() => import('../components/sections/CoreAbility.vue'))
+const SceneSection = defineAsyncComponent(() => import('../components/sections/SceneSection.vue'))
+const BenefitSection = defineAsyncComponent(
+  () => import('../components/sections/BenefitSection.vue'),
 )
+const CtaSection = defineAsyncComponent(() => import('../components/sections/CtaSection.vue'))
+const FooterSection = defineAsyncComponent(() => import('../components/layout/FooterSection.vue'))
+const ScrollNotice = defineAsyncComponent(() => import('../components/sphere/ScrollNotice.vue'))
 
-const chinaStatsDisplay = reactive<number[]>(CHINA_STATS_BASE.map(() => 0))
-const chinaCountTimers: (ReturnType<typeof requestAnimationFrame> | null)[] = [null, null]
-let chinaBumpTimer: ReturnType<typeof setTimeout> | null = null
-
-function animateStatsValue(index: number, target: number, duration = 600) {
-  if (chinaCountTimers[index]) {
-    cancelAnimationFrame(chinaCountTimers[index]!)
-    chinaCountTimers[index] = null
-  }
-  const start = performance.now()
-  const from = chinaStatsDisplay[index]
-
-  function tick(now: number) {
-    const elapsed = now - start
-    const progress = Math.min(elapsed / duration, 1)
-    const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
-    const val = Math.max(0, Math.round(from + (target - from) * eased))
-    chinaStatsDisplay[index] = val
-    chinaStatsItems[index].value = val
-    if (progress < 1) {
-      chinaCountTimers[index] = requestAnimationFrame(tick)
-    } else {
-      chinaCountTimers[index] = null
-    }
-  }
-  chinaCountTimers[index] = requestAnimationFrame(tick)
-}
-
-function startChinaStatsBump() {
-  stopChinaStatsBump()
-  chinaBumpTimer = setTimeout(function bump() {
-    CHINA_STATS_BASE.forEach((cfg, i) => {
-      if (chinaStatsDisplay[i] >= cfg.max) return
-      const [lo, hi] = cfg.increment
-      const inc = Math.floor(Math.random() * (hi - lo + 1)) + lo
-      const next = Math.min(Math.max(chinaStatsDisplay[i], cfg.value) + inc, cfg.max)
-      animateStatsValue(i, next, 600)
-    })
-    chinaBumpTimer = setTimeout(bump, 3000)
-  }, 3000)
-}
-
-function stopChinaStatsBump() {
-  if (chinaBumpTimer) {
-    clearTimeout(chinaBumpTimer)
-    chinaBumpTimer = null
-  }
-  chinaCountTimers.forEach((t, i) => {
-    if (t) {
-      cancelAnimationFrame(t)
-      chinaCountTimers[i] = null
-    }
-  })
-}
+const chinaStatsStore = useChinaStatsStore()
 
 const scrollProgress = ref(0)
 const showCarousel = ref(true)
 const heroHidden = ref(false)
 const hoverActive = ref(false)
 const showKgPopup = ref(false)
+const selectedKgNode = ref<KnowledgeGraphNode | null>(null)
+
+/**
+ * ===== 知识图谱节点弹窗位置配置（手动调整区） =====
+ * top  : 距离视窗顶部 px
+ * left : 距离视窗左侧 px
+ */
+const KG_POPUP_POS = {
+  top: 120,
+  left: 60,
+}
 
 let kgPopupCloseTimer: ReturnType<typeof setTimeout> | null = null
 let kgPopupReopenTimer: ReturnType<typeof setTimeout> | null = null
@@ -165,19 +120,17 @@ function scheduleKgRestart() {
 
 function onChinaTransition(active: boolean) {
   heroHidden.value = active
-  if (active) {
-    CHINA_STATS_BASE.forEach((cfg, i) => {
-      chinaStatsDisplay[i] = 0
-      animateStatsValue(i, cfg.value, 2000)
-    })
-    startChinaStatsBump()
-  } else {
-    stopChinaStatsBump()
+  if (!active) {
+    selectedKgNode.value = null
   }
 }
 
 function onHoverActive(active: boolean) {
   hoverActive.value = active
+}
+
+function onKgNodeClick(node: KnowledgeGraphNode) {
+  selectedKgNode.value = selectedKgNode.value?.id === node.id ? null : node
 }
 
 watch(
@@ -199,11 +152,12 @@ const handleScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
+  chinaStatsStore.start()
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
   clearKgPopupTimers()
-  stopChinaStatsBump()
+  chinaStatsStore.stop()
 })
 </script>
 

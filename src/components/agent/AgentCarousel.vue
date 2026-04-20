@@ -158,7 +158,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { getCarouselCards, type AgentCard } from '../config/agents'
+import { getCarouselCards, type AgentCard } from '../../config/agents'
 
 const cards = ref<AgentCard[]>(getCarouselCards())
 const activeIndex = ref(0)

@@ -11,18 +11,18 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    AgentCarousel: typeof import('./src/components/AgentCarousel.vue')['default']
-    AgentIcon: typeof import('./src/components/AgentIcon.vue')['default']
-    BenefitSection: typeof import('./src/components/BenefitSection.vue')['default']
-    CoreAbility: typeof import('./src/components/CoreAbility.vue')['default']
-    CtaSection: typeof import('./src/components/CtaSection.vue')['default']
-    FooterSection: typeof import('./src/components/FooterSection.vue')['default']
-    HeroSection: typeof import('./src/components/HeroSection.vue')['default']
-    MeshSphere: typeof import('./src/components/MeshSphere.vue')['default']
-    NavHeader: typeof import('./src/components/NavHeader.vue')['default']
+    AgentCarousel: typeof import('./src/components/agent/AgentCarousel.vue')['default']
+    AgentIcon: typeof import('./src/components/agent/AgentIcon.vue')['default']
+    BenefitSection: typeof import('./src/components/sections/BenefitSection.vue')['default']
+    CoreAbility: typeof import('./src/components/sections/CoreAbility.vue')['default']
+    CtaSection: typeof import('./src/components/sections/CtaSection.vue')['default']
+    FooterSection: typeof import('./src/components/layout/FooterSection.vue')['default']
+    HeroSection: typeof import('./src/components/sections/HeroSection.vue')['default']
+    MeshSphere: typeof import('./src/components/sphere/MeshSphere.vue')['default']
+    NavHeader: typeof import('./src/components/layout/NavHeader.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
-    SceneSection: typeof import('./src/components/SceneSection.vue')['default']
-    ScrollNotice: typeof import('./src/components/ScrollNotice.vue')['default']
+    SceneSection: typeof import('./src/components/sections/SceneSection.vue')['default']
+    ScrollNotice: typeof import('./src/components/sphere/ScrollNotice.vue')['default']
   }
 }

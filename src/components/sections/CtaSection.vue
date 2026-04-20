@@ -89,8 +89,8 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { sendSmsCode, generateTicket } from '../api/user'
-import { useUserStore } from '../store/user'
+import { sendSmsCode, generateTicket } from '../../api/user'
+import { useUserStore } from '../../store/user'
 import ctaBadgeIcon from '@/assets/images/cta-badge-icon.svg'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 

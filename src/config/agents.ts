@@ -293,6 +293,12 @@ export interface KnowledgeGraphNode {
   isHub: boolean
   /** logo 图片路径（相对 src/assets） */
   logoUrl?: string
+  /** 弹窗展示用字段 */
+  agentType: string
+  distanceLabel: string
+  statusText: string
+  stats: { label: string; value: string }[]
+  features: { name: string; iconSvg: string }[]
 }
 
 /** 知识图谱边：连接两个节点 id（hub 辐射 + 部分城市间互联） */
@@ -350,7 +356,24 @@ const LOGO_POOL = [
   logo22,
 ]
 
-/** 约 18 个节点：北京万联易达为 hub，其余为主要城市企业 mock */
+/** 为 KG 节点自动分配弹窗 mock 数据 */
+function kgPopupData(idx: number) {
+  const typeIdx = idx % AGENT_TYPES.length
+  const peerCount = 10 + (idx % 30)
+  const dist = [
+    190, 680, 920, 850, 530, 1120, 960, 420, 770, 310, 560, 1040, 640, 780, 350, 260, 1380, 1960,
+    480, 890, 1540, 1280, 2730, 1060,
+  ]
+  return {
+    agentType: AGENT_TYPES[typeIdx],
+    distanceLabel: `全国·产业枢纽·距您${dist[idx % dist.length]}km`,
+    statusText: `已接入产业智能体互联网，正在与 ${peerCount} 个上下游智能体 实时协同交互`,
+    stats: STAT_GROUPS[typeIdx],
+    features: FEATURE_GROUPS[typeIdx],
+  }
+}
+
+/** 约 24 个节点：武汉万联易达为 hub，其余为主要城市企业 mock */
 export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
   {
     id: 'kg-hub',
@@ -361,6 +384,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '万',
     isHub: true,
     logoUrl: companyLogo,
+    ...kgPopupData(0),
   },
   {
     id: 'kg-sh',
@@ -371,6 +395,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '沪',
     isHub: false,
     logoUrl: LOGO_POOL[0],
+    ...kgPopupData(1),
   },
   {
     id: 'kg-gz',
@@ -381,6 +406,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '穗',
     isHub: false,
     logoUrl: LOGO_POOL[1],
+    ...kgPopupData(2),
   },
   {
     id: 'kg-sz',
@@ -391,6 +417,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '深',
     isHub: false,
     logoUrl: LOGO_POOL[2],
+    ...kgPopupData(3),
   },
   {
     id: 'kg-hz',
@@ -401,6 +428,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '杭',
     isHub: false,
     logoUrl: LOGO_POOL[3],
+    ...kgPopupData(4),
   },
   {
     id: 'kg-cd',
@@ -411,6 +439,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '蓉',
     isHub: false,
     logoUrl: LOGO_POOL[4],
+    ...kgPopupData(5),
   },
   {
     id: 'kg-wh',
@@ -421,6 +450,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '京',
     isHub: false,
     logoUrl: LOGO_POOL[5],
+    ...kgPopupData(6),
   },
   {
     id: 'kg-nj',
@@ -431,6 +461,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '宁',
     isHub: false,
     logoUrl: LOGO_POOL[6],
+    ...kgPopupData(7),
   },
   {
     id: 'kg-xa',
@@ -441,6 +472,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '陕',
     isHub: false,
     logoUrl: LOGO_POOL[7],
+    ...kgPopupData(8),
   },
   {
     id: 'kg-cq',
@@ -451,6 +483,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '渝',
     isHub: false,
     logoUrl: LOGO_POOL[8],
+    ...kgPopupData(9),
   },
   {
     id: 'kg-tj',
@@ -461,6 +494,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '津',
     isHub: false,
     logoUrl: LOGO_POOL[9],
+    ...kgPopupData(10),
   },
   {
     id: 'kg-suz',
@@ -471,6 +505,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '苏',
     isHub: false,
     logoUrl: LOGO_POOL[10],
+    ...kgPopupData(11),
   },
   {
     id: 'kg-qd',
@@ -481,6 +516,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '青',
     isHub: false,
     logoUrl: LOGO_POOL[11],
+    ...kgPopupData(12),
   },
   {
     id: 'kg-xm',
@@ -491,6 +527,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '厦',
     isHub: false,
     logoUrl: LOGO_POOL[12],
+    ...kgPopupData(13),
   },
   {
     id: 'kg-zz',
@@ -501,6 +538,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '郑',
     isHub: false,
     logoUrl: LOGO_POOL[13],
+    ...kgPopupData(14),
   },
   {
     id: 'kg-cs',
@@ -511,6 +549,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '湘',
     isHub: false,
     logoUrl: LOGO_POOL[14],
+    ...kgPopupData(15),
   },
   {
     id: 'kg-sy',
@@ -521,6 +560,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '沈',
     isHub: false,
     logoUrl: LOGO_POOL[15],
+    ...kgPopupData(16),
   },
   {
     id: 'kg-hrb',
@@ -531,6 +571,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '哈',
     isHub: false,
     logoUrl: LOGO_POOL[16],
+    ...kgPopupData(17),
   },
   {
     id: 'kg-hf',
@@ -541,6 +582,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '合',
     isHub: false,
     logoUrl: LOGO_POOL[17],
+    ...kgPopupData(18),
   },
   {
     id: 'kg-dl',
@@ -551,6 +593,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '连',
     isHub: false,
     logoUrl: LOGO_POOL[18],
+    ...kgPopupData(19),
   },
   {
     id: 'kg-km',
@@ -561,6 +604,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '昆',
     isHub: false,
     logoUrl: LOGO_POOL[19],
+    ...kgPopupData(20),
   },
   {
     id: 'kg-nn',
@@ -571,6 +615,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '邕',
     isHub: false,
     logoUrl: LOGO_POOL[20],
+    ...kgPopupData(21),
   },
   {
     id: 'kg-wlmq',
@@ -581,6 +626,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '乌',
     isHub: false,
     logoUrl: LOGO_POOL[21],
+    ...kgPopupData(22),
   },
   {
     id: 'kg-lz',
@@ -591,6 +637,7 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
     logoLabel: '兰',
     isHub: false,
     logoUrl: LOGO_POOL[0],
+    ...kgPopupData(23),
   },
 ]
 
@@ -602,34 +649,59 @@ export const KNOWLEDGE_GRAPH_EDGES: KnowledgeGraphEdge[] = (() => {
     to: n.id,
   }))
   const extra: KnowledgeGraphEdge[] = [
+    // 长三角网状
     { from: 'kg-sh', to: 'kg-suz' },
     { from: 'kg-sh', to: 'kg-hz' },
     { from: 'kg-sh', to: 'kg-nj' },
-    { from: 'kg-gz', to: 'kg-sz' },
-    { from: 'kg-gz', to: 'kg-nn' },
     { from: 'kg-nj', to: 'kg-hz' },
     { from: 'kg-nj', to: 'kg-hf' },
     { from: 'kg-nj', to: 'kg-suz' },
-    { from: 'kg-cd', to: 'kg-cq' },
-    { from: 'kg-cd', to: 'kg-km' },
-    { from: 'kg-cd', to: 'kg-lz' },
+    { from: 'kg-hz', to: 'kg-suz' },
+    { from: 'kg-hf', to: 'kg-suz' },
+    { from: 'kg-hf', to: 'kg-hz' },
+    { from: 'kg-sh', to: 'kg-hf' },
+    // 珠三角网状
+    { from: 'kg-gz', to: 'kg-sz' },
+    { from: 'kg-gz', to: 'kg-nn' },
+    { from: 'kg-sz', to: 'kg-xm' },
+    { from: 'kg-xm', to: 'kg-gz' },
+    { from: 'kg-nn', to: 'kg-xm' },
+    { from: 'kg-nn', to: 'kg-km' },
+    // 中部网状
     { from: 'kg-wh', to: 'kg-cs' },
     { from: 'kg-wh', to: 'kg-nj' },
     { from: 'kg-wh', to: 'kg-hf' },
-    { from: 'kg-sy', to: 'kg-dl' },
-    { from: 'kg-nn', to: 'kg-xm' },
-    { from: 'kg-lz', to: 'kg-wlmq' },
-    { from: 'kg-cq', to: 'kg-km' },
     { from: 'kg-cs', to: 'kg-gz' },
-    { from: 'kg-xm', to: 'kg-sz' },
-    { from: 'kg-hz', to: 'kg-suz' },
-    { from: 'kg-hf', to: 'kg-wh' },
-    { from: 'kg-dl', to: 'kg-bj' },
-    { from: 'kg-bj', to: 'kg-tj' },
-    { from: 'kg-tj', to: 'kg-jn' },
-    { from: 'kg-jn', to: 'kg-nj' },
-    { from: 'kg-sz', to: 'kg-xm' },
     { from: 'kg-cs', to: 'kg-nn' },
+    { from: 'kg-zz', to: 'kg-wh' },
+    { from: 'kg-zz', to: 'kg-xa' },
+    { from: 'kg-zz', to: 'kg-nj' },
+    { from: 'kg-cs', to: 'kg-cq' },
+    // 西部网状
+    { from: 'kg-cd', to: 'kg-cq' },
+    { from: 'kg-cd', to: 'kg-km' },
+    { from: 'kg-cd', to: 'kg-lz' },
+    { from: 'kg-cq', to: 'kg-km' },
+    { from: 'kg-cq', to: 'kg-xa' },
+    { from: 'kg-lz', to: 'kg-wlmq' },
+    { from: 'kg-lz', to: 'kg-xa' },
+    { from: 'kg-xa', to: 'kg-cd' },
+    // 京津冀+东北网状
+    { from: 'kg-wh', to: 'kg-tj' },
+    { from: 'kg-tj', to: 'kg-qd' },
+    { from: 'kg-wh', to: 'kg-qd' },
+    { from: 'kg-sy', to: 'kg-dl' },
+    { from: 'kg-sy', to: 'kg-hrb' },
+    { from: 'kg-dl', to: 'kg-tj' },
+    { from: 'kg-dl', to: 'kg-qd' },
+    { from: 'kg-hrb', to: 'kg-dl' },
+    // 跨区域长链
+    { from: 'kg-sh', to: 'kg-qd' },
+    { from: 'kg-qd', to: 'kg-zz' },
+    { from: 'kg-km', to: 'kg-gz' },
+    { from: 'kg-wlmq', to: 'kg-xa' },
+    { from: 'kg-sz', to: 'kg-sh' },
+    { from: 'kg-hf', to: 'kg-cs' },
   ]
   return [...spokes, ...extra]
 })()

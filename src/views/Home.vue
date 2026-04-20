@@ -11,7 +11,7 @@
       <CtaSection />
     </main>
     <FooterSection />
-    <ScrollNotice />
+    <ScrollNotice :china-mode="heroHidden" />
   </div>
 </template>
 

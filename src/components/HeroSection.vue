@@ -29,10 +29,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
-defineProps({
+const props = defineProps({
   hidden: { type: Boolean, default: false },
 })
 
@@ -59,6 +59,17 @@ function animateCount(target: number, duration = 2000) {
 const scrollToCta = () => {
   document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
 }
+
+watch(
+  () => props.hidden,
+  (newVal, oldVal) => {
+    if (oldVal && !newVal) {
+      if (countTimer) cancelAnimationFrame(countTimer)
+      displayCount.value = 0
+      animateCount(totalAgents)
+    }
+  },
+)
 
 onMounted(() => {
   animateCount(totalAgents)

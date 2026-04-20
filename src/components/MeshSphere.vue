@@ -3,7 +3,7 @@
     <!-- 背景装饰：与球体同层级，不影响上层内容 -->
     <div class="bg-glow-tr" :style="{ zIndex: glowZIndex }"></div>
     <div class="bg-glow-bl" :style="{ zIndex: glowZIndex }"></div>
-    <div class="bg-code-decoration">
+    <div class="bg-code-decoration" :style="{ zIndex: glowZIndex }">
       <pre>
 update() {
 // Player 1 controls
@@ -1057,7 +1057,7 @@ function buildKnowledgeGraph() {
   for (let i = 0; i < flowCount; i++) {
     const edgeIdx = edgeIndices[i % edgeIndices.length]
     const t = Math.random()
-    const speed = 0.002 + Math.random() * 0.004
+    const speed = 0.006 + Math.random() * 0.008
     kgFlows.push({ arcPts: arcEdges[edgeIdx], t, speed })
 
     const hPos = getArcPosition(arcEdges[edgeIdx], t)
@@ -1098,8 +1098,8 @@ function buildKnowledgeGraph() {
     fragmentShader: `
       varying float vAlpha;
       void main() {
-        vec3 col = vec3(0.427, 0.953, 1.0);
-        gl_FragColor = vec4(col, vAlpha * 0.95);
+        vec3 col = vec3(1.0, 1.0, 1.0);
+        gl_FragColor = vec4(col, vAlpha * 0.9);
       }
     `,
     transparent: true,
@@ -1125,7 +1125,7 @@ function buildKnowledgeGraph() {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
         float glow = smoothstep(0.5, 0.0, d);
-        vec3 col = vec3(0.427, 0.953, 1.0);
+        vec3 col = vec3(1.0, 1.0, 1.0);
         gl_FragColor = vec4(col, glow * 0.85);
       }
     `,
@@ -1453,7 +1453,9 @@ function startChinaTransition() {
   rotXStart = mainGroup.rotation.x
   rotXTarget = CHINA_VIEW_ROT_X
   rotYStart = mainGroup.rotation.y
-  rotYTarget = CHINA_VIEW_ROT_Y
+  const rawDiff = CHINA_VIEW_ROT_Y - rotYStart
+  const TWO_PI = Math.PI * 2
+  rotYTarget = rotYStart + ((((rawDiff % TWO_PI) + TWO_PI + Math.PI) % TWO_PI) - Math.PI)
   rotZStart = mainGroup.rotation.z
   rotZTarget = CHINA_VIEW_ROT_Z
   posYStart = mainGroup.position.y
@@ -1462,9 +1464,7 @@ function startChinaTransition() {
   sphereMode = 'transitioning'
   emit('chinaTransition', true)
   if (globeDecorGroup) globeDecorGroup.visible = false
-  if (chinaHighlightGroup) chinaHighlightGroup.visible = true
   if (earthShaderMat) earthShaderMat.uniforms.displacementScale.value = 0
-  buildChinaDetailBorder()
   if (hoverCardObj) {
     hoverCardObj.visible = false
     hoverCardDiv?.classList.remove('visible')
@@ -1501,6 +1501,9 @@ function onPointerDown(ev: MouseEvent) {
 
 function init() {
   if (!containerRef.value) return
+  sphereMode = 'globe'
+  transitionProgress = 0
+  emit('chinaTransition', false)
   const container = containerRef.value
   const w = container.clientWidth
   const h = container.clientHeight
@@ -1544,7 +1547,7 @@ function animate() {
   animationId = requestAnimationFrame(animate)
   animFrameCount++
 
-  const TRANSITION_SPEED = 0.012
+  const TRANSITION_SPEED = 0.025
 
   if (sphereMode === 'transitioning') {
     transitionProgress = Math.min(1, transitionProgress + TRANSITION_SPEED)
@@ -1557,6 +1560,8 @@ function animate() {
     mainGroup.position.x = lerpNum(savedGlobe.groupX, 0, e)
     if (transitionProgress >= 1) {
       sphereMode = 'china'
+      if (chinaHighlightGroup) chinaHighlightGroup.visible = true
+      buildChinaDetailBorder()
       buildKnowledgeGraph()
     }
   } else if (sphereMode === 'reverting') {

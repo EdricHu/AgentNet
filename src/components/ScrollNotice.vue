@@ -18,7 +18,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+
+const props = defineProps({
+  chinaMode: { type: Boolean, default: false },
+})
 
 interface AgentNotice {
   from: string
@@ -27,7 +31,58 @@ interface AgentNotice {
   action: string
 }
 
-const notices: AgentNotice[] = [
+const globeNotices: AgentNotice[] = [
+  {
+    from: '华东***粮油贸易有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4634 个节点',
+  },
+  {
+    from: '天博***信息科技有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4635 个节点',
+  },
+  {
+    from: '远洋***供应链管理有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4636 个节点',
+  },
+  {
+    from: '新创***智能装备有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4637 个节点',
+  },
+  {
+    from: '中联***化工集团有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4638 个节点',
+  },
+  {
+    from: '鼎盛***新能源科技有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4639 个节点',
+  },
+  {
+    from: '锦程***国际物流有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4640 个节点',
+  },
+  {
+    from: '宏图***电子商务有限公司',
+    connector: '',
+    to: '',
+    action: '成为产业智能体互联网第 4641 个节点',
+  },
+]
+
+const chinaNotices: AgentNotice[] = [
   {
     from: '宏达材料公司智能体',
     connector: '->',
@@ -52,6 +107,8 @@ const notices: AgentNotice[] = [
   },
 ]
 
+const notices = computed(() => (props.chinaMode ? chinaNotices : globeNotices))
+
 const offset = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
 let isTransitioning = false
@@ -60,26 +117,35 @@ const VISIBLE_COUNT = 5
 const ITEM_HEIGHT = 48
 
 const displayItems = computed(() => {
-  if (notices.length === 0) return []
+  const list = notices.value
+  if (list.length === 0) return []
   const items: AgentNotice[] = []
-  const total = notices.length
+  const total = list.length
   for (let i = 0; i < VISIBLE_COUNT + 1; i++) {
-    items.push(notices[(offset.value + i) % total])
+    items.push(list[(offset.value + i) % total])
   }
   return items
 })
 
 const trackStyle = ref({ transform: 'translateY(0)', transition: 'none' })
 
+watch(
+  () => props.chinaMode,
+  () => {
+    offset.value = 0
+    trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
+  },
+)
+
 function scrollUp() {
-  if (isTransitioning || notices.length <= VISIBLE_COUNT) return
+  if (isTransitioning || notices.value.length <= VISIBLE_COUNT) return
   isTransitioning = true
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
     transition: 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   }
   setTimeout(() => {
-    offset.value = (offset.value + 1) % notices.length
+    offset.value = (offset.value + 1) % notices.value.length
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
     isTransitioning = false
   }, 600)

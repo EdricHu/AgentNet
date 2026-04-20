@@ -37,7 +37,7 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
  * offsetY           : 缩放后垂直偏移 px（正值下移，负值上移）
  */
 const MAP_CFG = {
-  canvasW: 960,
+  canvasW: 660,
   canvasH: 540,
   minLon: 73.5,
   maxLon: 135.1,
@@ -339,7 +339,7 @@ function drawFrame() {
       ctx.lineWidth = 2
       ctx.globalAlpha = 0.75
     } else {
-      ctx.strokeStyle = '#1e4ea4'
+      ctx.strokeStyle = '#4476ce'
       ctx.lineWidth = 1.5
       ctx.globalAlpha = 0.6
     }
@@ -393,10 +393,10 @@ function drawFrame() {
     ctx.fill()
   }
 
-  const hubR = 30
-  const upstreamR = 15
-  const downstreamR = 22
-  const defaultR = 18
+  const hubR = 22
+  const upstreamR = 11
+  const downstreamR = 16
+  const defaultR = 13
   const nodeRadiusMap = new Map<string, number>()
   for (const n of KNOWLEDGE_GRAPH_NODES) {
     if (n.isHub) {
@@ -553,9 +553,9 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .china-kg-popup {
   position: fixed;
-  left: 50%;
+  left: 60px;
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
   z-index: 25;
   pointer-events: none;
   border-radius: 32px;

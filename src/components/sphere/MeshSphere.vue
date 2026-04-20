@@ -29,7 +29,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { CONTINENT_PATHS } from '../../config/continents'
-import { AGENTS_CONFIG, KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
+import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
 import type { KnowledgeGraphNode, KgEdgeType } from '../../config/agents'
 
 const props = defineProps({
@@ -64,23 +64,8 @@ let currentProgress = 0
 
 let globeDecorGroup: THREE.Group | null = null
 
-// 3D 节点 hover 卡片
-let nodePointsMesh: THREE.Points | null = null
-let nodePositions: THREE.Vector3[] = []
-let nodeInChina: boolean[] = []
-interface NodeData {
-  name: string
-  iconBg: string
-  iconSvg: string
-}
-let nodeCompanyData: NodeData[] = []
 const raycaster = new THREE.Raycaster()
 const pointerNdc = new THREE.Vector2()
-let hoverCardObj: CSS2DObject | null = null
-let hoverCardDiv: HTMLDivElement | null = null
-let hoverIconEl: HTMLDivElement | null = null
-let hoverNameEl: HTMLDivElement | null = null
-let activeHoverIdx = -1
 let lastHoverActiveEmitted = false
 function setHoverActiveForParent(v: boolean) {
   if (lastHoverActiveEmitted === v) return
@@ -93,6 +78,8 @@ type SphereMode = 'globe' | 'transitioning' | 'china' | 'reverting'
 let sphereMode: SphereMode = 'globe'
 let transitionProgress = 0
 let chinaHighlightGroup: THREE.Group | null = null
+let chinaFillMesh: THREE.Mesh | null = null
+let earthMeshRef: THREE.Mesh | null = null
 let savedGlobe = { camZ: 10, rotX: 0, rotY: 0, rotZ: 0, posY: 0, groupX: 0 }
 let camZStart = 10
 let camZTarget = 10
@@ -400,13 +387,6 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
     blending: THREE.NormalBlending,
   })
   const nodePoints = new THREE.Points(nodeGeo, nodeMat)
-  nodePointsMesh = nodePoints
-  nodePositions = landPoints.slice()
-  nodeInChina = chinaFlags.slice()
-  nodeCompanyData = landPoints.map(() => {
-    const cfg = AGENTS_CONFIG[Math.floor(Math.random() * AGENTS_CONFIG.length)]
-    return { name: cfg.company, iconBg: cfg.iconBg, iconSvg: cfg.iconSvg }
-  })
   group.add(nodePoints)
 
   // 中心点始终最大（四色随机）
@@ -555,7 +535,7 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
 
   // === 2.7 陆地不规则山形锥体 ===
   const SPIKE_COUNT = 200
-  const spikeHArr = [0.03, 0.06, 0.1, 0.16]
+  const spikeHArr = [0.06, 0.12, 0.18, 0.28]
 
   const makeIrregularCone = (): THREE.BufferGeometry => {
     const geo = new THREE.ConeGeometry(1, 1, 10, 5)
@@ -800,7 +780,7 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
         })
         chinaGrp.add(new THREE.LineSegments(chinaGeo2, chinaMat2))
 
-        const fillR = CORE_RADIUS + 0.06
+        const fillR = CORE_RADIUS + 0.08
         const fillVerts: number[] = []
         const fillIndices: number[] = []
         for (const cf of chinaFeatures) {
@@ -823,7 +803,6 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
             }
           }
         }
-        console.log('[ChinaFill] verts:', fillVerts.length / 3, 'indices:', fillIndices.length)
         if (fillVerts.length > 0) {
           const fillGeo = new THREE.BufferGeometry()
           fillGeo.setAttribute('position', new THREE.Float32BufferAttribute(fillVerts, 3))
@@ -834,12 +813,12 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
             transparent: true,
             opacity: 0.5,
             depthWrite: false,
-            depthTest: false,
             side: THREE.DoubleSide,
           })
           const fillMesh = new THREE.Mesh(fillGeo, fillMat)
           fillMesh.name = 'chinaFill'
           fillMesh.renderOrder = 2
+          chinaFillMesh = fillMesh
           chinaGrp.add(fillMesh)
         }
         chinaHighlightGroup = chinaGrp
@@ -954,30 +933,6 @@ function createHeightMap(): THREE.CanvasTexture {
   ctx.fillStyle = '#666666'
   for (const path of CONTINENT_PATHS) {
     drawSmoothPath(path)
-    ctx.fill()
-  }
-
-  const mountains: { lon: number; lat: number; rw: number; rh: number; brightness: number }[] = [
-    { lon: 86, lat: 28, rw: 80, rh: 30, brightness: 255 },
-    { lon: 75, lat: 35, rw: 50, rh: 40, brightness: 230 },
-    { lon: 100, lat: 33, rw: 60, rh: 25, brightness: 200 },
-    { lon: -70, lat: -15, rw: 20, rh: 120, brightness: 240 },
-    { lon: -110, lat: 45, rw: 25, rh: 80, brightness: 220 },
-    { lon: 10, lat: 46, rw: 50, rh: 15, brightness: 200 },
-    { lon: 44, lat: 42, rw: 30, rh: 20, brightness: 190 },
-    { lon: 36, lat: -3, rw: 25, rh: 30, brightness: 180 },
-    { lon: 60, lat: 55, rw: 15, rh: 70, brightness: 170 },
-    { lon: 147, lat: -6, rw: 30, rh: 25, brightness: 180 },
-  ]
-  for (const m of mountains) {
-    const [cx, cy] = toXY(m.lon, m.lat)
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(m.rw, m.rh))
-    grad.addColorStop(0, `rgba(${m.brightness}, ${m.brightness}, ${m.brightness}, 1)`)
-    grad.addColorStop(0.6, `rgba(${m.brightness}, ${m.brightness}, ${m.brightness}, 0.4)`)
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
-    ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.ellipse(cx, cy, m.rw, m.rh, 0, 0, Math.PI * 2)
     ctx.fill()
   }
 
@@ -1182,7 +1137,7 @@ function buildKnowledgeGraph() {
   > = {
     upstream: { color: 0xe0beff, opacity: 0.8, lw: 2, order: 4 },
     downstream: { color: 0x71a0f7, opacity: 0.8, lw: 2, order: 4 },
-    peer: { color: 0x1e4ea4, opacity: 0.7, lw: 1.5, order: 3 },
+    peer: { color: 0x4476ce, opacity: 0.7, lw: 1.5, order: 3 },
   }
 
   for (let ei = 0; ei < arcEdges.length; ei++) {
@@ -1388,6 +1343,7 @@ function createEarthSphere(): THREE.Group {
   earthShaderMat = earthMat
   const earthMesh = new THREE.Mesh(earthGeo, earthMat)
   earthMesh.userData.globeEarth = true
+  earthMeshRef = earthMesh
   group.add(earthMesh)
 
   // ===== 1.5 外发光（BackSide 渲染，强烈青蓝光晕） =====
@@ -1534,42 +1490,21 @@ function createEarthSphere(): THREE.Group {
   return group
 }
 
-function buildHoverCard() {
-  if (!mainGroup) return
-  const wrapper = document.createElement('div')
-  wrapper.className = 'hover-card'
-
-  const iconEl = document.createElement('div')
-  iconEl.className = 'hover-card-icon'
-
-  const nameEl = document.createElement('div')
-  nameEl.className = 'hover-card-name'
-
-  wrapper.appendChild(iconEl)
-  wrapper.appendChild(nameEl)
-
-  wrapper.addEventListener('click', (e) => {
-    e.stopPropagation()
-    startChinaTransition()
-  })
-
-  hoverCardDiv = wrapper
-  hoverIconEl = iconEl
-  hoverNameEl = nameEl
-
-  const obj = new CSS2DObject(wrapper)
-  obj.visible = false
-  hoverCardObj = obj
-  mainGroup.add(obj)
+function isChinaFacingCamera(): boolean {
+  if (!chinaFillMesh || !earthMeshRef) return false
+  const fillHits = raycaster.intersectObject(chinaFillMesh, false)
+  if (fillHits.length === 0) return false
+  const earthHits = raycaster.intersectObject(earthMeshRef, false)
+  if (earthHits.length === 0) return true
+  return fillHits[0].distance <= earthHits[0].distance + 0.1
 }
 
 function onPointerMove(ev: MouseEvent) {
-  if (sphereMode !== 'globe' || currentProgress > 0.3 || !nodePointsMesh || !renderer) {
-    if (hoverCardObj && hoverCardObj.visible) {
-      hoverCardObj.visible = false
-      hoverCardDiv?.classList.remove('visible')
-      activeHoverIdx = -1
-    }
+  if (sphereMode !== 'globe' || currentProgress > 0.3 || !renderer) {
+    setHoverActiveForParent(false)
+    return
+  }
+  if (!chinaFillMesh || !chinaFillMesh.visible) {
     setHoverActiveForParent(false)
     return
   }
@@ -1577,33 +1512,13 @@ function onPointerMove(ev: MouseEvent) {
   pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1
   pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1
   raycaster.setFromCamera(pointerNdc, camera)
-  raycaster.params.Points!.threshold = 0.15
 
-  const hits = raycaster.intersectObject(nodePointsMesh, false)
-  const chinaHit = hits.find((h) => h.index != null && nodeInChina[h.index!])
-  if (chinaHit && chinaHit.index != null) {
-    const idx = chinaHit.index
-    if (idx === activeHoverIdx) return
-    activeHoverIdx = idx
-    const data = nodeCompanyData[idx]
-    if (!data || !hoverCardObj || !hoverCardDiv || !hoverIconEl || !hoverNameEl) return
-    hoverIconEl.style.background = data.iconBg
-    hoverIconEl.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16">${data.iconSvg}</svg>`
-    hoverNameEl.textContent = data.name
-    const pos = nodePositions[idx]
-    if (pos) {
-      hoverCardObj.position.copy(pos)
-    }
-    hoverCardObj.visible = true
-    hoverCardDiv.classList.add('visible')
+  if (isChinaFacingCamera()) {
     setHoverActiveForParent(true)
+    renderer.domElement.style.cursor = 'pointer'
   } else {
-    if (activeHoverIdx !== -1) {
-      activeHoverIdx = -1
-      if (hoverCardObj) hoverCardObj.visible = false
-      hoverCardDiv?.classList.remove('visible')
-      setHoverActiveForParent(false)
-    }
+    setHoverActiveForParent(false)
+    renderer.domElement.style.cursor = ''
   }
 }
 
@@ -1639,11 +1554,6 @@ function startChinaTransition() {
     })
   }
   if (earthShaderMat) earthShaderMat.uniforms.displacementScale.value = 0
-  if (hoverCardObj) {
-    hoverCardObj.visible = false
-    hoverCardDiv?.classList.remove('visible')
-    activeHoverIdx = -1
-  }
   setHoverActiveForParent(false)
 }
 
@@ -1673,6 +1583,16 @@ function startRevertTransition() {
 }
 
 function onPointerDown(ev: MouseEvent) {
+  if (sphereMode === 'globe' && chinaFillMesh && chinaFillMesh.visible && renderer) {
+    const rect = renderer.domElement.getBoundingClientRect()
+    pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1
+    pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1
+    raycaster.setFromCamera(pointerNdc, camera)
+    if (isChinaFacingCamera()) {
+      startChinaTransition()
+      return
+    }
+  }
   if (sphereMode !== 'china') return
   const target = ev.target as HTMLElement
   if (target.closest('.kg-node')) return
@@ -1720,7 +1640,6 @@ function init() {
   mainGroup.rotation.z = 0.25
   scene.add(mainGroup)
 
-  buildHoverCard()
   renderer.domElement.addEventListener('pointermove', onPointerMove)
   container.addEventListener('pointerdown', onPointerDown)
   window.addEventListener('wheel', onWheel, { passive: false })
@@ -1800,6 +1719,16 @@ function animate() {
     mainGroup.rotation.y += 0.002
   }
 
+  if (chinaFillMesh && sphereMode === 'globe') {
+    const chinaLocal = latLonToVec3(35, 105, CORE_RADIUS)
+    const chinaWorld = chinaLocal.clone()
+    mainGroup.localToWorld(chinaWorld)
+    const camDir = new THREE.Vector3()
+    camera.getWorldDirection(camDir)
+    const toChina = chinaWorld.clone().sub(camera.position).normalize()
+    chinaFillMesh.visible = camDir.dot(toChina) > 0.3
+  }
+
   // 星尘微漂浮（降频：隔帧更新）
   if (dustGeometry && animFrameCount % 2 === 0) {
     const dPos = dustGeometry.attributes.position as THREE.BufferAttribute
@@ -1812,10 +1741,7 @@ function animate() {
 
   const p = currentProgress
 
-  if ((p > 0.3 || sphereMode !== 'globe') && hoverCardObj && hoverCardObj.visible) {
-    hoverCardObj.visible = false
-    hoverCardDiv?.classList.remove('visible')
-    activeHoverIdx = -1
+  if (p > 0.3 || sphereMode !== 'globe') {
     setHoverActiveForParent(false)
   }
 
@@ -1954,48 +1880,6 @@ onUnmounted(() => {
 </style>
 
 <style>
-.hover-card {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 57px;
-  background: linear-gradient(135deg, rgba(0, 18, 88, 1) 1%, rgba(0, 172, 255, 1) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: inset 0 0 14px rgba(90, 254, 254, 1);
-  white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.hover-card.visible {
-  display: flex;
-}
-
-.hover-card-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: inset 0 0 2px rgba(81, 72, 252, 0.5);
-}
-
-.hover-card-icon svg {
-  display: block;
-}
-
-.hover-card-name {
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  color: #ebf6ff;
-  white-space: nowrap;
-  text-shadow: 0 5px 28px rgba(0, 0, 0, 1);
-}
-
 .kg-node {
   display: flex;
   flex-direction: column;

@@ -67,57 +67,6 @@ const KG_POPUP_POS = {
   left: 60,
 }
 
-let kgPopupCloseTimer: ReturnType<typeof setTimeout> | null = null
-let kgPopupReopenTimer: ReturnType<typeof setTimeout> | null = null
-let kgThrottleTimer: ReturnType<typeof setTimeout> | null = null
-let kgThrottleLocked = false
-
-function clearKgPopupTimers() {
-  if (kgPopupCloseTimer) {
-    clearTimeout(kgPopupCloseTimer)
-    kgPopupCloseTimer = null
-  }
-  if (kgPopupReopenTimer) {
-    clearTimeout(kgPopupReopenTimer)
-    kgPopupReopenTimer = null
-  }
-  if (kgThrottleTimer) {
-    clearTimeout(kgThrottleTimer)
-    kgThrottleTimer = null
-  }
-}
-
-function pauseKgPopup() {
-  clearKgPopupTimers()
-  showKgPopup.value = false
-  kgThrottleLocked = false
-}
-
-function startKgPopupCycle() {
-  clearKgPopupTimers()
-  const canRun = scrollProgress.value === 0 && !heroHidden.value && !hoverActive.value
-  if (!canRun) {
-    showKgPopup.value = false
-    return
-  }
-  showKgPopup.value = true
-  kgPopupCloseTimer = setTimeout(() => {
-    showKgPopup.value = false
-    kgPopupReopenTimer = setTimeout(() => {
-      startKgPopupCycle()
-    }, 3000)
-  }, 3000)
-}
-
-function scheduleKgRestart() {
-  if (kgThrottleLocked) return
-  kgThrottleLocked = true
-  kgThrottleTimer = setTimeout(() => {
-    kgThrottleLocked = false
-    startKgPopupCycle()
-  }, 3000)
-}
-
 function onChinaTransition(active: boolean) {
   heroHidden.value = active
   if (!active) {
@@ -127,23 +76,18 @@ function onChinaTransition(active: boolean) {
 
 function onHoverActive(active: boolean) {
   hoverActive.value = active
+  showKgPopup.value = active && !heroHidden.value && scrollProgress.value === 0
 }
 
 function onKgNodeClick(node: KnowledgeGraphNode) {
   selectedKgNode.value = selectedKgNode.value?.id === node.id ? null : node
 }
 
-watch(
-  [scrollProgress, heroHidden, hoverActive],
-  () => {
-    if (scrollProgress.value > 0 || heroHidden.value || hoverActive.value) {
-      pauseKgPopup()
-      return
-    }
-    scheduleKgRestart()
-  },
-  { immediate: true },
-)
+watch([scrollProgress, heroHidden], () => {
+  if (scrollProgress.value > 0 || heroHidden.value) {
+    showKgPopup.value = false
+  }
+})
 
 const handleScroll = () => {
   const heroHeight = window.innerHeight
@@ -156,7 +100,6 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
-  clearKgPopupTimers()
   chinaStatsStore.stop()
 })
 </script>

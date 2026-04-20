@@ -73,7 +73,7 @@ function setHoverActiveForParent(v: boolean) {
 }
 
 // 转场状态
-type SphereMode = 'globe' | 'transitioning' | 'china' | 'reverting'
+type SphereMode = 'globe' | 'transitioning' | 'china' | 'reverting' | 'resetting'
 let sphereMode: SphereMode = 'globe'
 let transitionProgress = 0
 let chinaHighlightGroup: THREE.Group | null = null
@@ -90,6 +90,11 @@ let rotZStart = 0
 let rotZTarget = 0
 let posYStart = 0
 let posYTarget = 0
+
+/** 初始旋转（中国面向用户） */
+const INIT_ROT_X = 0.1
+const INIT_ROT_Y = -4.15
+const INIT_ROT_Z = 0.25
 
 /** 中国聚焦视图目标旋转（弧度，可按画面微调） */
 const CHINA_VIEW_ROT_X = 0.04
@@ -1519,6 +1524,20 @@ function onPointerMove(ev: MouseEvent) {
   }
 }
 
+function startResetRotation() {
+  if (sphereMode !== 'globe') return
+  sphereMode = 'resetting'
+  rotXStart = mainGroup.rotation.x
+  rotXTarget = INIT_ROT_X
+  rotYStart = mainGroup.rotation.y
+  const TWO_PI = Math.PI * 2
+  const rawDiff = INIT_ROT_Y - rotYStart
+  rotYTarget = rotYStart + ((((rawDiff % TWO_PI) + TWO_PI + Math.PI) % TWO_PI) - Math.PI)
+  rotZStart = mainGroup.rotation.z
+  rotZTarget = INIT_ROT_Z
+  transitionProgress = 0
+}
+
 function startChinaTransition() {
   if (sphereMode !== 'globe') return
   savedGlobe = {
@@ -1580,15 +1599,17 @@ function startRevertTransition() {
 }
 
 function onPointerDown(ev: MouseEvent) {
-  if (sphereMode === 'globe' && chinaFillMesh && chinaFillMesh.visible && renderer) {
+  if (sphereMode === 'globe' && renderer) {
     const rect = renderer.domElement.getBoundingClientRect()
     pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1
     pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointerNdc, camera)
-    if (isChinaFacingCamera()) {
+    if (chinaFillMesh && chinaFillMesh.visible && isChinaFacingCamera()) {
       startChinaTransition()
-      return
+    } else {
+      startResetRotation()
     }
+    return
   }
   if (sphereMode !== 'china') return
   const target = ev.target as HTMLElement
@@ -1682,6 +1703,15 @@ function animate() {
       sphereMode = 'globe'
       if (globeDecorGroup) globeDecorGroup.visible = true
     }
+  } else if (sphereMode === 'resetting') {
+    transitionProgress = Math.min(1, transitionProgress + 0.03)
+    const e = easeInOutCubic(transitionProgress)
+    mainGroup.rotation.x = lerpNum(rotXStart, rotXTarget, e)
+    mainGroup.rotation.y = lerpNum(rotYStart, rotYTarget, e)
+    mainGroup.rotation.z = lerpNum(rotZStart, rotZTarget, e)
+    if (transitionProgress >= 1) {
+      sphereMode = 'globe'
+    }
   } else if (sphereMode === 'china') {
     if (kgFlowHeadGeo && kgFlows.length > 0) {
       const khPos = kgFlowHeadGeo.attributes.position as THREE.BufferAttribute
@@ -1716,7 +1746,7 @@ function animate() {
     mainGroup.rotation.y += 0.002
   }
 
-  if (chinaFillMesh && sphereMode === 'globe') {
+  if (chinaFillMesh && (sphereMode === 'globe' || sphereMode === 'resetting')) {
     const chinaLocal = latLonToVec3(35, 105, CORE_RADIUS)
     const chinaWorld = chinaLocal.clone()
     mainGroup.localToWorld(chinaWorld)

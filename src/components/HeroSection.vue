@@ -1,7 +1,7 @@
 <template>
   <section id="hero" class="hero-section">
     <!-- 首屏文案区域 -->
-    <div class="hero-content">
+    <div class="hero-content" :class="{ 'hero-content--hidden': hidden }">
       <div class="content-inner">
         <h1 class="hero-title">
           产业智能体互联<br />
@@ -31,6 +31,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
+
+defineProps({
+  hidden: { type: Boolean, default: false },
+})
 
 const totalAgents = 4657
 const displayCount = ref(0)
@@ -91,6 +95,17 @@ onUnmounted(() => {
   display: flex;
   justify-content: flex-start;
   pointer-events: none;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hero-content--hidden {
+  opacity: 0;
+  transform: translateY(-40px);
+  pointer-events: none !important;
 }
 
 .content-inner {

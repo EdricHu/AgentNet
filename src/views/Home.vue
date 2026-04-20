@@ -1,9 +1,9 @@
 <template>
   <div class="home-page">
     <NavHeader />
-    <MeshSphere :scroll-progress="scrollProgress" />
+    <MeshSphere :scroll-progress="scrollProgress" @china-transition="onChinaTransition" />
     <main>
-      <HeroSection />
+      <HeroSection :hidden="heroHidden" />
       <AgentCarousel v-if="showCarousel" />
       <CoreAbility />
       <SceneSection />
@@ -31,6 +31,11 @@ const ScrollNotice = defineAsyncComponent(() => import('../components/ScrollNoti
 
 const scrollProgress = ref(0)
 const showCarousel = ref(true)
+const heroHidden = ref(false)
+
+function onChinaTransition(active: boolean) {
+  heroHidden.value = active
+}
 
 const handleScroll = () => {
   const heroHeight = window.innerHeight

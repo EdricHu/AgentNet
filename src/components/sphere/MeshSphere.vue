@@ -774,11 +774,12 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
           const fillMat = new THREE.MeshBasicMaterial({
             color: 0x71a0f7,
             transparent: true,
-            opacity: 0.25,
-            depthWrite: false,
+            opacity: 0.3,
+            depthWrite: true,
             side: THREE.DoubleSide,
           })
           const fillMesh = new THREE.Mesh(fillGeo, fillMat)
+          fillMesh.name = 'chinaFill'
           fillMesh.renderOrder = 1
           chinaGrp.add(fillMesh)
         }
@@ -1563,6 +1564,11 @@ function startChinaTransition() {
   sphereMode = 'transitioning'
   emit('chinaTransition', true)
   if (globeDecorGroup) globeDecorGroup.visible = false
+  if (chinaHighlightGroup) {
+    chinaHighlightGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.name === 'chinaFill') obj.visible = false
+    })
+  }
   if (earthShaderMat) earthShaderMat.uniforms.displacementScale.value = 0
   if (hoverCardObj) {
     hoverCardObj.visible = false
@@ -1590,6 +1596,11 @@ function startRevertTransition() {
   transitionProgress = 0
   sphereMode = 'reverting'
   emit('chinaTransition', false)
+  if (chinaHighlightGroup) {
+    chinaHighlightGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.name === 'chinaFill') obj.visible = true
+    })
+  }
 }
 
 function onPointerDown(ev: MouseEvent) {

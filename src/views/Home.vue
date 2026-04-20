@@ -9,7 +9,7 @@
     />
     <main>
       <HeroSection :hidden="heroHidden" />
-      <AgentCarousel v-if="showCarousel" />
+      <!-- <AgentCarousel v-if="showCarousel" /> -->
       <CoreAbility />
       <SceneSection />
       <BenefitSection />
@@ -38,7 +38,7 @@ import StatsCardFromStore from '../components/common/StatsCardFromStore.vue'
 import type { KnowledgeGraphNode } from '../config/agents'
 import { useChinaStatsStore } from '../store/chinaStats'
 
-const AgentCarousel = defineAsyncComponent(() => import('../components/agent/AgentCarousel.vue'))
+// const AgentCarousel = defineAsyncComponent(() => import('../components/agent/AgentCarousel.vue'))
 const CoreAbility = defineAsyncComponent(() => import('../components/sections/CoreAbility.vue'))
 const SceneSection = defineAsyncComponent(() => import('../components/sections/SceneSection.vue'))
 const BenefitSection = defineAsyncComponent(
@@ -51,7 +51,7 @@ const ScrollNotice = defineAsyncComponent(() => import('../components/sphere/Scr
 const chinaStatsStore = useChinaStatsStore()
 
 const scrollProgress = ref(0)
-const showCarousel = ref(true)
+// const showCarousel = ref(true)
 const heroHidden = ref(false)
 const hoverActive = ref(false)
 const showKgPopup = ref(false)

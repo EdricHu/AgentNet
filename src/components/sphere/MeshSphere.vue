@@ -26,7 +26,6 @@ import * as THREE from 'three'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
-import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { CONTINENT_PATHS } from '../../config/continents'
 import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
@@ -999,6 +998,7 @@ function disposeKnowledgeGraph() {
     if (
       obj instanceof THREE.LineSegments ||
       obj instanceof THREE.Points ||
+      obj instanceof THREE.Mesh ||
       obj instanceof LineSegments2 ||
       obj instanceof Line2
     ) {
@@ -1130,35 +1130,30 @@ function buildKnowledgeGraph() {
   group.name = 'knowledgeGraph'
   kgGroup = group
 
-  const res = new THREE.Vector2(window.innerWidth, window.innerHeight)
   const colorMap: Record<
     KgEdgeType,
-    { color: number; opacity: number; lw: number; order: number }
+    { color: number; opacity: number; tubeR: number; order: number }
   > = {
-    upstream: { color: 0xe0beff, opacity: 0.8, lw: 2, order: 4 },
-    downstream: { color: 0x71a0f7, opacity: 0.8, lw: 2, order: 4 },
-    peer: { color: 0x4476ce, opacity: 0.7, lw: 1.5, order: 3 },
+    upstream: { color: 0xe0beff, opacity: 0.8, tubeR: 0.002, order: 4 },
+    downstream: { color: 0x71a0f7, opacity: 0.8, tubeR: 0.002, order: 4 },
+    peer: { color: 0x4476ce, opacity: 0.7, tubeR: 0.0015, order: 3 },
   }
 
   for (let ei = 0; ei < arcEdges.length; ei++) {
     const arc = arcEdges[ei]
     const cfg = colorMap[edgeTypes[ei]]
-    const pts: number[] = []
-    for (const p of arc) pts.push(p.x, p.y, p.z)
-    const geo = new LineGeometry()
-    geo.setPositions(pts)
-    const mat = new LineMaterial({
+    const curve = new THREE.CatmullRomCurve3(arc)
+    const tubeGeo = new THREE.TubeGeometry(curve, 64, cfg.tubeR, 6, false)
+    const tubeMat = new THREE.MeshBasicMaterial({
       color: cfg.color,
       transparent: true,
       opacity: cfg.opacity,
       depthWrite: false,
-      linewidth: cfg.lw,
-      resolution: res,
+      side: THREE.DoubleSide,
     })
-    const line = new Line2(geo, mat)
-    line.renderOrder = cfg.order
-    line.computeLineDistances()
-    group.add(line)
+    const tube = new THREE.Mesh(tubeGeo, tubeMat)
+    tube.renderOrder = cfg.order
+    group.add(tube)
   }
 
   const flowCount = Math.min(30, arcEdges.length)
@@ -1214,7 +1209,7 @@ function buildKnowledgeGraph() {
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = 12.0;
+        gl_PointSize = 14.0;
       }
     `,
     fragmentShader: `
@@ -1230,7 +1225,9 @@ function buildKnowledgeGraph() {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
-  group.add(new THREE.Points(kgFlowHeadGeo, kgHeadMat))
+  const kgFlowPoints = new THREE.Points(kgFlowHeadGeo, kgHeadMat)
+  kgFlowPoints.renderOrder = 5
+  group.add(kgFlowPoints)
 
   const nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
   for (const e of KNOWLEDGE_GRAPH_EDGES) {

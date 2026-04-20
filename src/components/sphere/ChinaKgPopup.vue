@@ -393,10 +393,10 @@ function drawFrame() {
     ctx.fill()
   }
 
-  const hubR = 22
-  const upstreamR = 11
-  const downstreamR = 16
-  const defaultR = 13
+  const hubR = 18
+  const upstreamR = 8
+  const downstreamR = 13
+  const defaultR = 10
   const nodeRadiusMap = new Map<string, number>()
   for (const n of KNOWLEDGE_GRAPH_NODES) {
     if (n.isHub) {

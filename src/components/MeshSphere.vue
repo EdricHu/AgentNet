@@ -36,6 +36,7 @@ const props = defineProps({
 
 const emit = defineEmits<{
   chinaTransition: [active: boolean]
+  hoverActive: [active: boolean]
 }>()
 
 const containerRef = ref<HTMLDivElement>()
@@ -76,6 +77,12 @@ let hoverCardDiv: HTMLDivElement | null = null
 let hoverIconEl: HTMLDivElement | null = null
 let hoverNameEl: HTMLDivElement | null = null
 let activeHoverIdx = -1
+let lastHoverActiveEmitted = false
+function setHoverActiveForParent(v: boolean) {
+  if (lastHoverActiveEmitted === v) return
+  lastHoverActiveEmitted = v
+  emit('hoverActive', v)
+}
 
 // 转场状态
 type SphereMode = 'globe' | 'transitioning' | 'china' | 'reverting'
@@ -117,6 +124,8 @@ interface SurfaceFlow {
   arcPts: THREE.Vector3[]
   t: number
   speed: number
+  direction?: 1 | -1
+  edgeMapIdx?: number
 }
 let surfaceFlows: SurfaceFlow[] = []
 let surfaceFlowGeo: THREE.BufferGeometry
@@ -127,6 +136,8 @@ let kgGroup: THREE.Group | null = null
 let kgFlows: SurfaceFlow[] = []
 let kgFlowGeo: THREE.BufferGeometry | null = null
 let kgFlowHeadGeo: THREE.BufferGeometry | null = null
+let kgEdgeNodeMap: { from: string; to: string }[] = []
+const kgNodeElements = new Map<string, HTMLElement>()
 
 const GEOJSON_PATH = '/data/ne_110m_admin_0_countries.geojson'
 const CHINA_GEO_PATH = '/data/china_full.json'
@@ -940,6 +951,34 @@ function disposeKnowledgeGraph() {
   kgFlows = []
   kgFlowGeo = null
   kgFlowHeadGeo = null
+  kgEdgeNodeMap = []
+  kgNodeElements.clear()
+}
+
+function triggerKgNodeGlow(nodeId: string) {
+  const el = kgNodeElements.get(nodeId)
+  if (!el) return
+  if (el.classList.contains('kg-node--glow')) return
+  el.classList.add('kg-node--glow')
+
+  const isHub = el.classList.contains('kg-node--hub')
+  const logoEl = el.querySelector('.kg-node-logo') as HTMLElement | null
+  if (logoEl) {
+    const onEnd = () => {
+      el.classList.remove('kg-node--glow')
+      logoEl.removeEventListener('animationend', onEnd)
+    }
+    logoEl.addEventListener('animationend', onEnd)
+  }
+
+  if (isHub) {
+    const ringEl = el.querySelector('.kg-node-ring') as HTMLElement | null
+    if (ringEl) {
+      ringEl.classList.remove('kg-node-ring--active')
+      void ringEl.offsetWidth
+      ringEl.classList.add('kg-node-ring--active')
+    }
+  }
 }
 
 function disposeChinaDetail() {
@@ -1005,6 +1044,7 @@ function buildKnowledgeGraph() {
 
   const seen = new Set<string>()
   const arcEdges: THREE.Vector3[][] = []
+  kgEdgeNodeMap = []
   for (const e of KNOWLEDGE_GRAPH_EDGES) {
     const key = [e.from, e.to].sort().join('|')
     if (seen.has(key)) continue
@@ -1013,6 +1053,7 @@ function buildKnowledgeGraph() {
     const pb = nodePos.get(e.to)
     if (!pa || !pb) continue
     arcEdges.push(createKgArcPoints(pa, pb))
+    kgEdgeNodeMap.push({ from: e.from, to: e.to })
   }
   if (arcEdges.length === 0) return
 
@@ -1058,7 +1099,8 @@ function buildKnowledgeGraph() {
     const edgeIdx = edgeIndices[i % edgeIndices.length]
     const t = Math.random()
     const speed = 0.006 + Math.random() * 0.008
-    kgFlows.push({ arcPts: arcEdges[edgeIdx], t, speed })
+    const direction: 1 | -1 = Math.random() > 0.5 ? 1 : -1
+    kgFlows.push({ arcPts: arcEdges[edgeIdx], t, speed, direction, edgeMapIdx: edgeIdx })
 
     const hPos = getArcPosition(arcEdges[edgeIdx], t)
     headPositions[i * 3] = hPos.x
@@ -1135,21 +1177,28 @@ function buildKnowledgeGraph() {
   })
   group.add(new THREE.Points(kgFlowHeadGeo, kgHeadMat))
 
+  kgNodeElements.clear()
   KNOWLEDGE_GRAPH_NODES.forEach((n, idx) => {
     const wrap = document.createElement('div')
     wrap.className = n.isHub ? 'kg-node kg-node--hub' : 'kg-node'
 
     const logo = document.createElement('img')
     logo.className = 'kg-node-logo'
-    logo.src = createMockLogoDataUrl(n.logoLabel, n.isHub)
+    logo.src = n.logoUrl || createMockLogoDataUrl(n.logoLabel, n.isHub)
     logo.alt = ''
 
     const nameEl = document.createElement('span')
     nameEl.className = 'kg-node-name'
     nameEl.textContent = n.company
 
+    if (n.isHub) {
+      const ring = document.createElement('div')
+      ring.className = 'kg-node-ring'
+      wrap.appendChild(ring)
+    }
     wrap.appendChild(logo)
     wrap.appendChild(nameEl)
+    kgNodeElements.set(n.id, wrap)
 
     const obj = new CSS2DObject(wrap)
     const pos = nodePos.get(n.id)
@@ -1405,6 +1454,7 @@ function onPointerMove(ev: MouseEvent) {
       hoverCardDiv?.classList.remove('visible')
       activeHoverIdx = -1
     }
+    setHoverActiveForParent(false)
     return
   }
   const rect = renderer.domElement.getBoundingClientRect()
@@ -1429,11 +1479,13 @@ function onPointerMove(ev: MouseEvent) {
     }
     hoverCardObj.visible = true
     hoverCardDiv.classList.add('visible')
+    setHoverActiveForParent(true)
   } else {
     if (activeHoverIdx !== -1) {
       activeHoverIdx = -1
       if (hoverCardObj) hoverCardObj.visible = false
       hoverCardDiv?.classList.remove('visible')
+      setHoverActiveForParent(false)
     }
   }
 }
@@ -1470,6 +1522,7 @@ function startChinaTransition() {
     hoverCardDiv?.classList.remove('visible')
     activeHoverIdx = -1
   }
+  setHoverActiveForParent(false)
 }
 
 function startRevertTransition() {
@@ -1585,20 +1638,39 @@ function animate() {
       const khPos = kgFlowHeadGeo.attributes.position as THREE.BufferAttribute
       for (let i = 0; i < kgFlows.length; i++) {
         const kf = kgFlows[i]
-        kf.t += kf.speed
-        if (kf.t >= 1) kf.t = 0
+        const dir = kf.direction ?? 1
+        kf.t += kf.speed * dir
+        if (kf.t >= 1) {
+          kf.t = 1
+          kf.direction = -1
+          if (kf.edgeMapIdx != null) {
+            const nodeId = kgEdgeNodeMap[kf.edgeMapIdx]?.to
+            if (nodeId) triggerKgNodeGlow(nodeId)
+          }
+        } else if (kf.t <= 0) {
+          kf.t = 0
+          kf.direction = 1
+          if (kf.edgeMapIdx != null) {
+            const nodeId = kgEdgeNodeMap[kf.edgeMapIdx]?.from
+            if (nodeId) triggerKgNodeGlow(nodeId)
+          }
+        }
         const hPos = getArcPosition(kf.arcPts, kf.t)
         khPos.setXYZ(i, hPos.x, hPos.y, hPos.z)
+        const trailDir = dir
         for (let j = 0; j < SURFACE_TRAIL - 1; j++) {
-          const t0 = Math.max(0, Math.min(1, kf.t - j * 0.015))
-          const t1 = Math.max(0, Math.min(1, kf.t - (j + 1) * 0.015))
+          const t0 = Math.max(0, Math.min(1, kf.t - j * 0.015 * trailDir))
+          const t1 = Math.max(0, Math.min(1, kf.t - (j + 1) * 0.015 * trailDir))
           const p0 = getArcPosition(kf.arcPts, t0)
           const p1 = getArcPosition(kf.arcPts, t1)
           const segIdx = (i * (SURFACE_TRAIL - 1) + j) * 2
           kPos.setXYZ(segIdx, p0.x, p0.y, p0.z)
           kPos.setXYZ(segIdx + 1, p1.x, p1.y, p1.z)
-          kAlpha.setX(segIdx, (1.0 - j / (SURFACE_TRAIL - 1)) * (t0 > 0 ? 1 : 0))
-          kAlpha.setX(segIdx + 1, (1.0 - (j + 1) / (SURFACE_TRAIL - 1)) * (t1 > 0 ? 1 : 0))
+          kAlpha.setX(segIdx, (1.0 - j / (SURFACE_TRAIL - 1)) * (t0 > 0 && t0 < 1 ? 1 : 0))
+          kAlpha.setX(
+            segIdx + 1,
+            (1.0 - (j + 1) / (SURFACE_TRAIL - 1)) * (t1 > 0 && t1 < 1 ? 1 : 0),
+          )
         }
       }
       kPos.needsUpdate = true
@@ -1628,6 +1700,7 @@ function animate() {
     hoverCardObj.visible = false
     hoverCardDiv?.classList.remove('visible')
     activeHoverIdx = -1
+    setHoverActiveForParent(false)
   }
 
   // 更新球面流光（china 模式下不可见，跳过）
@@ -1827,6 +1900,7 @@ onUnmounted(() => {
 .kg-node--hub .kg-node-logo {
   width: 52px;
   height: 52px;
+  animation: kgGlowPulseHub 2.4s ease-in-out infinite;
   box-shadow:
     0 0 20px rgba(108, 105, 182, 0.9),
     0 0 40px rgba(44, 98, 230, 0.45);
@@ -1852,5 +1926,99 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.kg-node--glow .kg-node-logo {
+  animation: kgGlowPulse 1.6s ease-in-out;
+}
+
+.kg-node--hub.kg-node--glow .kg-node-logo {
+  animation: kgGlowPulseHub 1.6s ease-in-out;
+}
+
+.kg-node-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(-50% - 10px));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(180, 210, 255, 0);
+  pointer-events: none;
+  z-index: -1;
+  animation: kgRingExpand 2.4s ease-out infinite;
+}
+
+@keyframes kgRingExpand {
+  0% {
+    width: 52px;
+    height: 52px;
+    border-color: rgba(180, 210, 255, 0.7);
+  }
+
+  70% {
+    width: 88px;
+    height: 88px;
+    border-color: rgba(180, 210, 255, 0);
+  }
+
+  100% {
+    width: 88px;
+    height: 88px;
+    border-color: rgba(180, 210, 255, 0);
+  }
+}
+
+@keyframes kgGlowPulse {
+  0% {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  30% {
+    box-shadow:
+      0 0 8px rgba(113, 160, 247, 0.9),
+      0 0 22px rgba(113, 160, 247, 0.6),
+      0 0 40px rgba(113, 160, 247, 0.3);
+  }
+
+  70% {
+    box-shadow:
+      0 0 4px rgba(113, 160, 247, 0.5),
+      0 0 14px rgba(113, 160, 247, 0.3);
+  }
+
+  100% {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes kgGlowPulseHub {
+  0% {
+    box-shadow:
+      0 0 20px rgba(108, 105, 182, 0.9),
+      0 0 40px rgba(44, 98, 230, 0.45);
+  }
+
+  30% {
+    box-shadow:
+      0 0 18px rgba(113, 160, 247, 1),
+      0 0 40px rgba(113, 160, 247, 0.75),
+      0 0 70px rgba(113, 160, 247, 0.4),
+      0 0 100px rgba(113, 160, 247, 0.15);
+  }
+
+  70% {
+    box-shadow:
+      0 0 12px rgba(113, 160, 247, 0.7),
+      0 0 30px rgba(113, 160, 247, 0.4),
+      0 0 50px rgba(44, 98, 230, 0.2);
+  }
+
+  100% {
+    box-shadow:
+      0 0 20px rgba(108, 105, 182, 0.9),
+      0 0 40px rgba(44, 98, 230, 0.45);
+  }
 }
 </style>

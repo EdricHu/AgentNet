@@ -7,6 +7,13 @@
           产业智能体互联<br />
           一场自主世界的变革
         </h1>
+        <p class="hero-stats">
+          已有
+          <span class="hero-stats__count">
+            {{ displayCount.toLocaleString() }}
+          </span>
+          位Agent接入产业智能体互联网
+        </p>
 
         <!-- CTA 按钮区域：多层光晕 + 渐变背景 -->
         <div class="hero-cta-area">
@@ -21,8 +28,6 @@
             </button>
           </div>
         </div>
-
-        <p class="hero-stats">WANMOL 全球已激活节点 {{ displayCount.toLocaleString() }}</p>
       </div>
     </div>
   </section>
@@ -37,23 +42,55 @@ const props = defineProps({
 })
 
 const totalAgents = 4657
+const MAX_COUNT = 500000
+const BUMP_INTERVAL = 3000
 const displayCount = ref(0)
+const isPumping = ref(false)
 let countTimer: ReturnType<typeof requestAnimationFrame> | null = null
+let bumpTimer: ReturnType<typeof setTimeout> | null = null
 
 function animateCount(target: number, duration = 2000) {
+  if (countTimer) {
+    cancelAnimationFrame(countTimer)
+    countTimer = null
+  }
   const start = performance.now()
-  const from = 0
+  const from = displayCount.value
 
   function tick(now: number) {
     const elapsed = now - start
     const progress = Math.min(elapsed / duration, 1)
     const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
-    displayCount.value = Math.round(from + (target - from) * eased)
+    displayCount.value = Math.max(0, Math.round(from + (target - from) * eased))
     if (progress < 1) {
       countTimer = requestAnimationFrame(tick)
+    } else {
+      countTimer = null
     }
   }
   countTimer = requestAnimationFrame(tick)
+}
+
+function startBumpCycle() {
+  stopBumpCycle()
+  bumpTimer = setTimeout(function bump() {
+    if (displayCount.value >= MAX_COUNT) return
+    const increment = Math.floor(Math.random() * 80) + 20
+    const next = Math.min(Math.max(displayCount.value, totalAgents) + increment, MAX_COUNT)
+    isPumping.value = true
+    animateCount(next, 600)
+    setTimeout(() => {
+      isPumping.value = false
+    }, 600)
+    bumpTimer = setTimeout(bump, BUMP_INTERVAL)
+  }, BUMP_INTERVAL)
+}
+
+function stopBumpCycle() {
+  if (bumpTimer) {
+    clearTimeout(bumpTimer)
+    bumpTimer = null
+  }
 }
 
 const scrollToCta = () => {
@@ -64,19 +101,33 @@ watch(
   () => props.hidden,
   (newVal, oldVal) => {
     if (oldVal && !newVal) {
-      if (countTimer) cancelAnimationFrame(countTimer)
+      stopBumpCycle()
+      if (countTimer) {
+        cancelAnimationFrame(countTimer)
+        countTimer = null
+      }
       displayCount.value = 0
       animateCount(totalAgents)
+      startBumpCycle()
+    } else if (newVal) {
+      stopBumpCycle()
+      if (countTimer) {
+        cancelAnimationFrame(countTimer)
+        countTimer = null
+      }
     }
   },
 )
 
 onMounted(() => {
+  displayCount.value = 0
   animateCount(totalAgents)
+  startBumpCycle()
 })
 
 onUnmounted(() => {
   if (countTimer) cancelAnimationFrame(countTimer)
+  stopBumpCycle()
 })
 </script>
 
@@ -123,7 +174,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 24px;
+  gap: 10px;
   pointer-events: auto;
 }
 
@@ -152,6 +203,7 @@ onUnmounted(() => {
 .hero-cta-area {
   display: flex;
   justify-content: center;
+  margin-top: 14px;
 }
 
 .cta-wrapper {
@@ -232,8 +284,13 @@ onUnmounted(() => {
   font-size: 18px;
   font-weight: 400;
   line-height: 1.78;
-  color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
   text-align: center;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+}
+
+.hero-stats__count {
+  display: inline-block;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 </style>

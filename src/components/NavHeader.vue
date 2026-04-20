@@ -5,7 +5,7 @@
         <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
         <span class="logo-text">WANMOL</span>
       </div>
-      <!-- <nav class="nav-links">
+      <nav class="nav-links">
         <a
           v-for="item in navItems"
           :key="item.id"
@@ -15,7 +15,7 @@
         >
           {{ item.label }}
         </a>
-      </nav> -->
+      </nav>
       <button class="cta-btn" @click="scrollTo('cta')">
         <span>立即体验</span>
       </button>
@@ -28,11 +28,10 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import logoSvg from '@/assets/images/logo.svg'
 
 const navItems = [
-  { id: 'hero', label: '首页' },
+  { id: 'hero', label: '关于' },
   { id: 'core-ability', label: '核心能力' },
   { id: 'scenes', label: '应用场景' },
-  { id: 'benefits', label: '平台优势' },
-  { id: 'cta', label: '立即体验' },
+  { id: 'benefits', label: '获得权益' },
 ]
 
 const isScrolled = ref(false)

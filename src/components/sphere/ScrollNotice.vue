@@ -259,6 +259,6 @@ onUnmounted(() => {
 
 .notice-item.trade .notice-action {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 16px;
 }
 </style>

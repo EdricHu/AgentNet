@@ -26,10 +26,11 @@ import * as THREE from 'three'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
-import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
+import { Line2 } from 'three/addons/lines/Line2.js'
 import { CONTINENT_PATHS } from '../../config/continents'
 import { AGENTS_CONFIG, KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
-import type { KnowledgeGraphNode } from '../../config/agents'
+import type { KnowledgeGraphNode, KgEdgeType } from '../../config/agents'
 
 const props = defineProps({
   scrollProgress: { type: Number, default: 0 },
@@ -66,6 +67,7 @@ let globeDecorGroup: THREE.Group | null = null
 // 3D 节点 hover 卡片
 let nodePointsMesh: THREE.Points | null = null
 let nodePositions: THREE.Vector3[] = []
+let nodeInChina: boolean[] = []
 interface NodeData {
   name: string
   iconBg: string
@@ -105,7 +107,7 @@ let posYTarget = 0
 
 /** 中国聚焦视图目标旋转（弧度，可按画面微调） */
 const CHINA_VIEW_ROT_X = 0.04
-const CHINA_VIEW_ROT_Y = -3.5
+const CHINA_VIEW_ROT_Y = -3.47
 const CHINA_VIEW_ROT_Z = 0.01
 
 function easeInOutCubic(t: number) {
@@ -174,8 +176,12 @@ function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
 function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
   const nodeR = CORE_RADIUS + 0.025
   const landPoints: THREE.Vector3[] = []
+  const chinaFlags: boolean[] = []
+  const chinaIsoSet = new Set(['CHN', 'TWN'])
 
   for (const feature of data.features) {
+    const iso = feature.properties.ISO_A3 as string
+    const isChina = chinaIsoSet.has(iso)
     const { type, coordinates } = feature.geometry
     const polygons: number[][][][] =
       type === 'MultiPolygon' ? (coordinates as number[][][][]) : [coordinates as number[][][]]
@@ -198,26 +204,28 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
         const lon = minLon + Math.random() * (maxLon - minLon)
         const lat = minLat + Math.random() * (maxLat - minLat)
         landPoints.push(latLonToVec3(lat, lon, nodeR))
+        chinaFlags.push(isChina)
       }
     }
   }
 
   const centerPoints = [
-    latLonToVec3(39.9, 116.4, nodeR),
-    latLonToVec3(31.2, 121.5, nodeR),
-    latLonToVec3(22.5, 114.1, nodeR),
-    latLonToVec3(40.7, -74.0, nodeR),
-    latLonToVec3(34.0, -118.2, nodeR),
-    latLonToVec3(41.9, -87.6, nodeR),
-    latLonToVec3(29.8, -95.4, nodeR),
-    latLonToVec3(51.5, -0.1, nodeR),
-    latLonToVec3(48.9, 2.35, nodeR),
-    latLonToVec3(52.5, 13.4, nodeR),
+    { pos: latLonToVec3(39.9, 116.4, nodeR), china: true },
+    { pos: latLonToVec3(31.2, 121.5, nodeR), china: true },
+    { pos: latLonToVec3(22.5, 114.1, nodeR), china: true },
+    { pos: latLonToVec3(40.7, -74.0, nodeR), china: false },
+    { pos: latLonToVec3(34.0, -118.2, nodeR), china: false },
+    { pos: latLonToVec3(41.9, -87.6, nodeR), china: false },
+    { pos: latLonToVec3(29.8, -95.4, nodeR), china: false },
+    { pos: latLonToVec3(51.5, -0.1, nodeR), china: false },
+    { pos: latLonToVec3(48.9, 2.35, nodeR), china: false },
+    { pos: latLonToVec3(52.5, 13.4, nodeR), china: false },
   ]
   const centerIndices: number[] = []
   for (const cp of centerPoints) {
     centerIndices.push(landPoints.length)
-    landPoints.push(cp)
+    landPoints.push(cp.pos)
+    chinaFlags.push(cp.china)
   }
 
   // === 1. 先生成弧线，统计每个节点的连接数 ===
@@ -362,6 +370,7 @@ function buildSurfaceNetwork(group: THREE.Group, data: GeoJSONData) {
   const nodePoints = new THREE.Points(nodeGeo, nodeMat)
   nodePointsMesh = nodePoints
   nodePositions = landPoints.slice()
+  nodeInChina = chinaFlags.slice()
   nodeCompanyData = landPoints.map(() => {
     const cfg = AGENTS_CONFIG[Math.floor(Math.random() * AGENTS_CONFIG.length)]
     return { name: cfg.company, iconBg: cfg.iconBg, iconSvg: cfg.iconSvg }
@@ -729,10 +738,50 @@ function buildCountryBorders(decorGroup: THREE.Group, parentGroup: THREE.Group) 
         const chinaMat = new THREE.LineBasicMaterial({
           color: 0x6c69b6,
           transparent: true,
-          opacity: 0.6,
+          opacity: 0.8,
           depthWrite: false,
         })
         chinaGrp.add(new THREE.LineSegments(chinaGeo, chinaMat))
+
+        const fillR = CORE_RADIUS + 0.014
+        const fillVerts: number[] = []
+        const fillIndices: number[] = []
+        for (const cf of chinaFeatures) {
+          const { type: gType, coordinates: gCoords } = cf.geometry
+          const polys: number[][][][] =
+            gType === 'MultiPolygon' ? (gCoords as number[][][][]) : [gCoords as number[][][]]
+          for (const poly of polys) {
+            const ring = poly[0]
+            if (!ring || ring.length < 4) continue
+            const baseIdx = fillVerts.length / 3
+            const shape2d: THREE.Vector2[] = []
+            for (const coord of ring) {
+              const v = latLonToVec3(coord[1], coord[0], fillR)
+              fillVerts.push(v.x, v.y, v.z)
+              shape2d.push(new THREE.Vector2(coord[0], coord[1]))
+            }
+            const tris = THREE.ShapeUtils.triangulateShape(shape2d, [])
+            for (const tri of tris) {
+              fillIndices.push(baseIdx + tri[0], baseIdx + tri[1], baseIdx + tri[2])
+            }
+          }
+        }
+        if (fillVerts.length > 0) {
+          const fillGeo = new THREE.BufferGeometry()
+          fillGeo.setAttribute('position', new THREE.Float32BufferAttribute(fillVerts, 3))
+          fillGeo.setIndex(fillIndices)
+          fillGeo.computeVertexNormals()
+          const fillMat = new THREE.MeshBasicMaterial({
+            color: 0x71a0f7,
+            transparent: true,
+            opacity: 0.25,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+          const fillMesh = new THREE.Mesh(fillGeo, fillMat)
+          fillMesh.renderOrder = 1
+          chinaGrp.add(fillMesh)
+        }
         chinaHighlightGroup = chinaGrp
         parentGroup.add(chinaGrp)
       }
@@ -926,7 +975,7 @@ function createKgArcPoints(a: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] 
     .normalize()
     .multiplyScalar(r + 0.25)
   const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1)
-  return curve.getPoints(48)
+  return curve.getPoints(64)
 }
 
 function disposeKnowledgeGraph() {
@@ -935,7 +984,8 @@ function disposeKnowledgeGraph() {
     if (
       obj instanceof THREE.LineSegments ||
       obj instanceof THREE.Points ||
-      obj instanceof LineSegments2
+      obj instanceof LineSegments2 ||
+      obj instanceof Line2
     ) {
       obj.geometry.dispose()
       const m = obj.material as THREE.Material | THREE.Material[]
@@ -1044,10 +1094,9 @@ function buildKnowledgeGraph() {
     nodePos.set(n.id, latLonToVec3(n.lat, n.lon, CORE_RADIUS + 0.08))
   }
 
-  const HUB_ID = 'kg-hub'
   const seen = new Set<string>()
   const arcEdges: THREE.Vector3[][] = []
-  const edgeIsHub: boolean[] = []
+  const edgeTypes: KgEdgeType[] = []
   kgEdgeNodeMap = []
   for (const e of KNOWLEDGE_GRAPH_EDGES) {
     const key = [e.from, e.to].sort().join('|')
@@ -1058,7 +1107,7 @@ function buildKnowledgeGraph() {
     if (!pa || !pb) continue
     arcEdges.push(createKgArcPoints(pa, pb))
     kgEdgeNodeMap.push({ from: e.from, to: e.to })
-    edgeIsHub.push(e.from === HUB_ID || e.to === HUB_ID)
+    edgeTypes.push(e.type || 'peer')
   }
   if (arcEdges.length === 0) return
 
@@ -1066,50 +1115,35 @@ function buildKnowledgeGraph() {
   group.name = 'knowledgeGraph'
   kgGroup = group
 
-  const hubLinePos: number[] = []
-  const normalLinePos: number[] = []
-  for (let ei = 0; ei < arcEdges.length; ei++) {
-    const arr = edgeIsHub[ei] ? hubLinePos : normalLinePos
-    const arc = arcEdges[ei]
-    for (let i = 0; i < arc.length - 1; i++) {
-      arr.push(arc[i].x, arc[i].y, arc[i].z, arc[i + 1].x, arc[i + 1].y, arc[i + 1].z)
-    }
-  }
-
   const res = new THREE.Vector2(window.innerWidth, window.innerHeight)
-
-  if (hubLinePos.length > 0) {
-    const geo = new LineSegmentsGeometry()
-    geo.setPositions(hubLinePos)
-    const mat = new LineMaterial({
-      color: 0x71a0f7,
-      transparent: true,
-      opacity: 0.8,
-      depthWrite: false,
-      linewidth: 2,
-      resolution: res,
-    })
-    const lines = new LineSegments2(geo, mat)
-    lines.renderOrder = 4
-    lines.computeLineDistances()
-    group.add(lines)
+  const colorMap: Record<
+    KgEdgeType,
+    { color: number; opacity: number; lw: number; order: number }
+  > = {
+    upstream: { color: 0xe0beff, opacity: 0.8, lw: 2, order: 4 },
+    downstream: { color: 0x71a0f7, opacity: 0.8, lw: 2, order: 4 },
+    peer: { color: 0x1e4ea4, opacity: 0.7, lw: 1.5, order: 3 },
   }
 
-  if (normalLinePos.length > 0) {
-    const geo = new LineSegmentsGeometry()
-    geo.setPositions(normalLinePos)
+  for (let ei = 0; ei < arcEdges.length; ei++) {
+    const arc = arcEdges[ei]
+    const cfg = colorMap[edgeTypes[ei]]
+    const pts: number[] = []
+    for (const p of arc) pts.push(p.x, p.y, p.z)
+    const geo = new LineGeometry()
+    geo.setPositions(pts)
     const mat = new LineMaterial({
-      color: 0x1e4ea4,
+      color: cfg.color,
       transparent: true,
-      opacity: 0.7,
+      opacity: cfg.opacity,
       depthWrite: false,
-      linewidth: 1.5,
+      linewidth: cfg.lw,
       resolution: res,
     })
-    const lines = new LineSegments2(geo, mat)
-    lines.renderOrder = 3
-    lines.computeLineDistances()
-    group.add(lines)
+    const line = new Line2(geo, mat)
+    line.renderOrder = cfg.order
+    line.computeLineDistances()
+    group.add(line)
   }
 
   const flowCount = Math.min(30, arcEdges.length)
@@ -1128,7 +1162,7 @@ function buildKnowledgeGraph() {
   for (let i = 0; i < flowCount; i++) {
     const edgeIdx = edgeIndices[i % edgeIndices.length]
     const t = Math.random()
-    const speed = 0.012 + Math.random() * 0.012
+    const speed = 0.006 + Math.random() * 0.008
     const direction: 1 | -1 = Math.random() > 0.5 ? 1 : -1
     kgFlows.push({ arcPts: arcEdges[edgeIdx], t, speed, direction, edgeMapIdx: edgeIdx })
 
@@ -1158,30 +1192,6 @@ function buildKnowledgeGraph() {
   kgFlowGeo.setAttribute('position', new THREE.Float32BufferAttribute(flowPositions, 3))
   kgFlowGeo.setAttribute('alpha', new THREE.Float32BufferAttribute(flowAlphas, 1))
 
-  const kgSfMat = new THREE.ShaderMaterial({
-    vertexShader: `
-      attribute float alpha;
-      varying float vAlpha;
-      void main() {
-        vAlpha = alpha;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      void main() {
-        vec3 col = vec3(1.0, 1.0, 1.0);
-        gl_FragColor = vec4(col, vAlpha * 0.9);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  const flowLines = new THREE.LineSegments(kgFlowGeo, kgSfMat)
-  flowLines.renderOrder = 5
-  group.add(flowLines)
-
   kgFlowHeadGeo = new THREE.BufferGeometry()
   kgFlowHeadGeo.setAttribute('position', new THREE.Float32BufferAttribute(headPositions, 3))
   const kgHeadMat = new THREE.ShaderMaterial({
@@ -1189,7 +1199,7 @@ function buildKnowledgeGraph() {
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = 22.0;
+        gl_PointSize = 12.0;
       }
     `,
     fragmentShader: `
@@ -1500,8 +1510,9 @@ function onPointerMove(ev: MouseEvent) {
   raycaster.params.Points!.threshold = 0.15
 
   const hits = raycaster.intersectObject(nodePointsMesh, false)
-  if (hits.length > 0 && hits[0].index != null) {
-    const idx = hits[0].index
+  const chinaHit = hits.find((h) => h.index != null && nodeInChina[h.index!])
+  if (chinaHit && chinaHit.index != null) {
+    const idx = chinaHit.index
     if (idx === activeHoverIdx) return
     activeHoverIdx = idx
     const data = nodeCompanyData[idx]
@@ -1676,9 +1687,7 @@ function animate() {
       if (globeDecorGroup) globeDecorGroup.visible = true
     }
   } else if (sphereMode === 'china') {
-    if (kgFlowGeo && kgFlowHeadGeo && kgFlows.length > 0) {
-      const kPos = kgFlowGeo.attributes.position as THREE.BufferAttribute
-      const kAlpha = kgFlowGeo.attributes.alpha as THREE.BufferAttribute
+    if (kgFlowHeadGeo && kgFlows.length > 0) {
       const khPos = kgFlowHeadGeo.attributes.position as THREE.BufferAttribute
       for (let i = 0; i < kgFlows.length; i++) {
         const kf = kgFlows[i]
@@ -1701,24 +1710,7 @@ function animate() {
         }
         const hPos = getArcPosition(kf.arcPts, kf.t)
         khPos.setXYZ(i, hPos.x, hPos.y, hPos.z)
-        const trailDir = dir
-        for (let j = 0; j < SURFACE_TRAIL - 1; j++) {
-          const t0 = Math.max(0, Math.min(1, kf.t - j * 0.015 * trailDir))
-          const t1 = Math.max(0, Math.min(1, kf.t - (j + 1) * 0.015 * trailDir))
-          const p0 = getArcPosition(kf.arcPts, t0)
-          const p1 = getArcPosition(kf.arcPts, t1)
-          const segIdx = (i * (SURFACE_TRAIL - 1) + j) * 2
-          kPos.setXYZ(segIdx, p0.x, p0.y, p0.z)
-          kPos.setXYZ(segIdx + 1, p1.x, p1.y, p1.z)
-          kAlpha.setX(segIdx, (1.0 - j / (SURFACE_TRAIL - 1)) * (t0 > 0 && t0 < 1 ? 1 : 0))
-          kAlpha.setX(
-            segIdx + 1,
-            (1.0 - (j + 1) / (SURFACE_TRAIL - 1)) * (t1 > 0 && t1 < 1 ? 1 : 0),
-          )
-        }
       }
-      kPos.needsUpdate = true
-      kAlpha.needsUpdate = true
       khPos.needsUpdate = true
     }
   } else {
@@ -1795,7 +1787,7 @@ function handleResize() {
   labelRenderer.setSize(w, h)
   if (kgGroup) {
     kgGroup.traverse((obj) => {
-      if (obj instanceof LineSegments2) {
+      if (obj instanceof Line2 || obj instanceof LineSegments2) {
         ;(obj.material as LineMaterial).resolution.set(w, h)
       }
     })

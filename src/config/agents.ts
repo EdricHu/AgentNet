@@ -302,9 +302,11 @@ export interface KnowledgeGraphNode {
 }
 
 /** 知识图谱边：连接两个节点 id（hub 辐射 + 部分城市间互联） */
+export type KgEdgeType = 'upstream' | 'downstream' | 'peer'
 export interface KnowledgeGraphEdge {
   from: string
   to: string
+  type?: KgEdgeType
 }
 
 import companyLogo from '@/assets/images/logo/wanlian-logo.png'
@@ -732,10 +734,14 @@ export const KNOWLEDGE_GRAPH_NODES: KnowledgeGraphNode[] = [
 /** 边：全部连 hub + 区域互联 */
 export const KNOWLEDGE_GRAPH_EDGES: KnowledgeGraphEdge[] = (() => {
   const hub = 'kg-hub'
-  const spokes = KNOWLEDGE_GRAPH_NODES.filter((n) => !n.isHub).map((n) => ({
-    from: hub,
-    to: n.id,
-  }))
+  const spokes: KnowledgeGraphEdge[] = KNOWLEDGE_GRAPH_NODES.filter((n) => !n.isHub).map((n, i) => {
+    const isUpstream = i % 3 === 0
+    return {
+      from: isUpstream ? n.id : hub,
+      to: isUpstream ? hub : n.id,
+      type: (isUpstream ? 'upstream' : 'downstream') as KgEdgeType,
+    }
+  })
   const extra: KnowledgeGraphEdge[] = [
     // 长三角网状
     { from: 'kg-sh', to: 'kg-suz' },

@@ -325,11 +325,24 @@ function drawFrame() {
   for (const ep of edgePaths) {
     const { points, fromId, toId } = ep
     if (points.length < 2) continue
-    const isHub = fromId === 'kg-hub' || toId === 'kg-hub'
+    const edge = KNOWLEDGE_GRAPH_EDGES.find(
+      (e) => (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId),
+    )
+    const edgeType = edge?.type || 'peer'
     ctx.beginPath()
-    ctx.strokeStyle = isHub ? '#71a0f7' : '#1e4ea4'
-    ctx.lineWidth = isHub ? 2 : 1.5
-    ctx.globalAlpha = isHub ? 0.75 : 0.6
+    if (edgeType === 'upstream') {
+      ctx.strokeStyle = '#e0beff'
+      ctx.lineWidth = 2
+      ctx.globalAlpha = 0.75
+    } else if (edgeType === 'downstream') {
+      ctx.strokeStyle = '#71a0f7'
+      ctx.lineWidth = 2
+      ctx.globalAlpha = 0.75
+    } else {
+      ctx.strokeStyle = '#1e4ea4'
+      ctx.lineWidth = 1.5
+      ctx.globalAlpha = 0.6
+    }
     ctx.moveTo(points[0].x, points[0].y)
     for (let i = 1; i < points.length; i++) {
       ctx.lineTo(points[i].x, points[i].y)

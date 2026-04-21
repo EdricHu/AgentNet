@@ -4,15 +4,15 @@
     <div class="hero-content" :class="{ 'hero-content--hidden': hidden }">
       <div class="content-inner">
         <h1 class="hero-title">
-          产业智能体互联<br />
-          引领全球产业革命
+          全球首个<br />
+          产业智能体互联网
         </h1>
         <p class="hero-stats">
           已有
           <span class="hero-stats__count">
             {{ displayCount.toLocaleString() }}
           </span>
-          个企业加入万联摩尔产业智能体互联
+          家企业开启专属经纪人智能体
         </p>
 
         <!-- CTA 按钮区域：多层光晕 + 渐变背景 -->
@@ -23,7 +23,7 @@
             <!-- 按钮底部紫色椭圆光晕 -->
             <div class="cta-purple-glow"></div>
             <button class="hero-cta-btn" @click="scrollToCta">
-              <span class="cta-text">立即加入</span>
+              <span class="cta-text">立即启用</span>
               <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
           </div>

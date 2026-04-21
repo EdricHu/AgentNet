@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../../config/agents'
 
 const props = defineProps({
   chinaMode: { type: Boolean, default: false },
@@ -32,102 +33,36 @@ interface AgentNotice {
   isTrade?: boolean
 }
 
-const globeNotices: AgentNotice[] = [
-  {
-    from: '华东***粮油贸易有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4634 个节点',
-  },
-  {
-    from: '天博***信息科技有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4635 个节点',
-  },
-  {
-    from: '远洋***供应链管理有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4636 个节点',
-  },
-  {
-    from: '新创***智能装备有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4637 个节点',
-  },
-  {
-    from: '中联***化工集团有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4638 个节点',
-  },
-  {
-    from: '鼎盛***新能源科技有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4639 个节点',
-  },
-  {
-    from: '锦程***国际物流有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4640 个节点',
-  },
-  {
-    from: '宏图***电子商务有限公司',
-    connector: '',
-    to: '',
-    action: '成为产业智能体互联网第 4641 个节点',
-  },
-]
+const companyNames = CLICK_KG_NODES.filter((n) => !n.isHub).map((n) => n.company)
 
-const chinaNotices: AgentNotice[] = [
-  {
-    from: '宏达材料公司智能体',
-    connector: '->',
-    to: '华成橡胶公司智能体',
-    action: '发出采购需求消息',
-  },
-  {
-    from: '嘉禾物流公司智能体',
-    connector: '-',
-    to: '华成橡胶公司智能体',
-    action: '发出采购需求消息',
-  },
-  {
-    from: '嘉禾物流公司智能体',
-    connector: '与',
-    to: '华成橡胶公司智能体',
-    action: '完成交易！',
-    isTrade: true,
-  },
-  { from: '华成橡胶公司智能体', connector: '->', to: '启明贸易公司智能体', action: '发出询价消息' },
-  { from: '华成橡胶公司智能体', connector: '->', to: '昆山电子公司智能体', action: '发出询价消息' },
-  { from: '华成橡胶公司智能体', connector: '->', to: '远桥贸易公司智能体', action: '发出询价消息' },
-  {
-    from: '东莞注塑互联公司智能体',
-    connector: '-',
-    to: '嘉远机加公司智能体',
-    action: '发出协同消息',
-  },
-  {
-    from: '远桥贸易公司智能体',
-    connector: '与',
-    to: '昆山电子公司智能体',
-    action: '完成交易！',
-    isTrade: true,
-  },
-  { from: '启明贸易公司智能体', connector: '->', to: '嘉禾物流公司智能体', action: '发出报价消息' },
-  {
-    from: '华成橡胶公司智能体',
-    connector: '与',
-    to: '远桥贸易公司智能体',
-    action: '完成交易！',
-    isTrade: true,
-  },
-]
+const globeNotices: AgentNotice[] = companyNames.slice(0, 8).map((name, i) => ({
+  from: name,
+  connector: '',
+  to: '',
+  action: `成为产业智能体互联网第 ${4634 + i} 个节点`,
+}))
+
+const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
+const chinaNotices: AgentNotice[] = (() => {
+  const list: AgentNotice[] = []
+  const edgePool = CLICK_KG_EDGES.slice(0, 20)
+  const nodeMap = new Map(CLICK_KG_NODES.map((n) => [n.id, n.company]))
+  for (let i = 0; i < edgePool.length && list.length < 10; i++) {
+    const e = edgePool[i]
+    const fromName = nodeMap.get(e.from)
+    const toName = nodeMap.get(e.to)
+    if (!fromName || !toName) continue
+    const isTrade = i % 4 === 2
+    list.push({
+      from: `${fromName}智能体`,
+      connector: isTrade ? '与' : '->',
+      to: `${toName}智能体`,
+      action: isTrade ? '完成交易！' : ACTIONS[i % ACTIONS.length],
+      isTrade,
+    })
+  }
+  return list
+})()
 
 const notices = computed(() => (props.chinaMode ? chinaNotices : globeNotices))
 

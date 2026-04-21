@@ -18,7 +18,6 @@
     />
     <main>
       <HeroSection :hidden="heroHidden" />
-      <!-- <AgentCarousel v-if="showCarousel" /> -->
       <CoreAbility />
       <SceneSection />
       <BenefitSection />
@@ -28,11 +27,6 @@
     <ScrollNotice :china-mode="heroHidden" />
     <ChinaKgPopup :visible="showKgPopup" />
     <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
-    <!-- <Transition name="back-fade">
-      <button v-if="showKnowledgeGraph" class="back-to-globe-btn" @click="onBackToGlobe">
-        ← 返回地球
-      </button>
-    </Transition> -->
   </div>
 </template>
 

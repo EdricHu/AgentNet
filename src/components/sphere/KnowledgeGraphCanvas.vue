@@ -5,23 +5,23 @@
     :class="{ 'kg-canvas-container--visible': visible }"
   >
     <canvas ref="canvasRef" class="kg-canvas"></canvas>
-    <div class="kg-legend">
-      <span><b class="lg-hub">●</b> 平台枢纽</span>
-      <span><b class="lg-up">●</b> 上游企业</span>
-      <span><b class="lg-down">●</b> 下游企业</span>
-      <span><b class="lg-peer">●</b> 侧向关联</span>
+
+    <div class="kg-cta-area">
+      <div class="kg-cta-wrapper">
+        <div class="kg-cta-blur-glow"></div>
+        <div class="kg-cta-purple-glow"></div>
+        <button class="kg-cta-btn" @click="scrollToCta">
+          <span class="kg-cta-text">立即启用</span>
+          <img :src="ctaArrow" alt="" class="kg-cta-arrow" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import agentCgxy from '@/assets/images/agent/采购寻源.png'
-import agentCyws from '@/assets/images/agent/产业问数.png'
-import agentJgyc from '@/assets/images/agent/价格预测.png'
-import agentQydc from '@/assets/images/agent/企业洞察.png'
-import agentSjls from '@/assets/images/agent/商机猎手.png'
-import agentZcpp from '@/assets/images/agent/政策匹配.png'
+import ctaArrow from '@/assets/images/cta-arrow.svg'
 
 /** 图谱节点精简数据 */
 export interface KgNode {
@@ -84,6 +84,7 @@ interface Photon {
   t: number
   speed: number
   direction: 1 | -1
+  bounce: boolean
 }
 
 interface NodeRipple {
@@ -98,12 +99,12 @@ interface NodeRipple {
 }
 
 const AGENT_NODES_DEF = [
-  { id: 'agent-cgxy', company: '采购寻源', logoLabel: '采', logoUrl: agentCgxy },
-  { id: 'agent-cyws', company: '产业问数', logoLabel: '产', logoUrl: agentCyws },
-  { id: 'agent-jgyc', company: '价格预测', logoLabel: '价', logoUrl: agentJgyc },
-  { id: 'agent-qydc', company: '企业洞察', logoLabel: '企', logoUrl: agentQydc },
-  { id: 'agent-sjls', company: '商机猎手', logoLabel: '商', logoUrl: agentSjls },
-  { id: 'agent-zcpp', company: '政策匹配', logoLabel: '政', logoUrl: agentZcpp },
+  { id: 'agent-yf', company: '研发', logoLabel: '研发', colors: ['#C562FF', '#537BFF'] },
+  { id: 'agent-cp', company: '产品', logoLabel: '产品', colors: ['#C562FF', '#53FFFF'] },
+  { id: 'agent-gy', company: '供应', logoLabel: '供应', colors: ['#53FFFF', '#6762FF'] },
+  { id: 'agent-xs', company: '销售', logoLabel: '销售', colors: ['#53FFB7', '#6762FF'] },
+  { id: 'agent-fw', company: '服务', logoLabel: '服务', colors: ['#53FFFF', '#44B183'] },
+  { id: 'agent-gl', company: '管理', logoLabel: '管理', colors: ['#53FFFF', '#6762FF'] },
 ]
 
 let nodes: LayoutNode[] = []
@@ -115,11 +116,15 @@ let dpr = 1
 let hoverNodeId: string | null = null
 
 let expandedNodeId: string | null = null
-let expandAnimProgress = 0
 let expandAnimStart = 0
-const EXPAND_DURATION = 600
+const PHASE1_DUR = 500
+const PHASE2_DUR = 600
+const PHASE3_DUR = 500
+const TOTAL_EXPAND_DUR = PHASE1_DUR + PHASE2_DUR + PHASE3_DUR
+let expandElapsed = 0
 let savedPositions: Map<string, { nx: number; ny: number }> = new Map()
 let targetPositions: Map<string, { nx: number; ny: number }> = new Map()
+let agentTargetPositions: Map<string, { nx: number; ny: number }> = new Map()
 
 let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
@@ -391,14 +396,43 @@ function syncPixelCoords() {
 function spawnPhotons() {
   photons = []
   ripples = []
-  const count = Math.min(50, edges.length * 2)
-  for (let i = 0; i < count; i++) {
+  const normalEdgeIdxs: number[] = []
+  const agentPeerEdgeIdxs: number[] = []
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i]
+    const isHubToAgent =
+      (e.from === expandedNodeId && e.to.startsWith('agent-')) ||
+      (e.to === expandedNodeId && e.from.startsWith('agent-'))
+    if (isHubToAgent) continue
+    const isAgentPeer = e.from.startsWith('agent-') || e.to.startsWith('agent-')
+    if (isAgentPeer) {
+      agentPeerEdgeIdxs.push(i)
+    } else {
+      normalEdgeIdxs.push(i)
+    }
+  }
+  const normalCount = Math.min(80, normalEdgeIdxs.length * 3)
+  for (let i = 0; i < normalCount; i++) {
+    const edgeIdx = normalEdgeIdxs[i % normalEdgeIdxs.length]
     photons.push({
-      edgeIdx: i % edges.length,
+      edgeIdx,
       t: Math.random(),
-      speed: 0.0015 + Math.random() * 0.0025,
+      speed: 0.00225 + Math.random() * 0.00375,
       direction: Math.random() > 0.5 ? 1 : -1,
+      bounce: i % 3 === 0,
     })
+  }
+  for (let i = 0; i < agentPeerEdgeIdxs.length; i++) {
+    const edgeIdx = agentPeerEdgeIdxs[i]
+    for (let j = 0; j < 2; j++) {
+      photons.push({
+        edgeIdx,
+        t: Math.random(),
+        speed: 0.003 + Math.random() * 0.0045,
+        direction: 1,
+        bounce: false,
+      })
+    }
   }
 }
 
@@ -459,11 +493,27 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   const to = nodeById(edge.to)
   if (!from || !to) return
 
-  const pts = getCurvePoints(from, to, edge.curveJitter)
   const isAgentEdge =
     (edge.from === expandedNodeId && edge.to.startsWith('agent-')) ||
     (edge.to === expandedNodeId && edge.from.startsWith('agent-'))
-  const isAgentPeerEdge = edge.from.startsWith('agent-') || edge.to.startsWith('agent-')
+  const isAgentPeerEdge =
+    !isAgentEdge && (edge.from.startsWith('agent-') || edge.to.startsWith('agent-'))
+  const useStraight = isAgentEdge || isAgentPeerEdge
+
+  const pts = useStraight
+    ? (() => {
+        const dx = to.x - from.x
+        const dy = to.y - from.y
+        const len = Math.hypot(dx, dy) || 1
+        const ux = dx / len
+        const uy = dy / len
+        const s = { x: from.x + ux * (from.radius + 2), y: from.y + uy * (from.radius + 2) }
+        const e = { x: to.x - ux * (to.radius + 3), y: to.y - uy * (to.radius + 3) }
+        const c = { x: (s.x + e.x) / 2, y: (s.y + e.y) / 2 }
+        return { start: s, control: c, end: e }
+      })()
+    : getCurvePoints(from, to, edge.curveJitter)
+
   const { r, g, b } = isAgentEdge ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
 
   const dimFactor =
@@ -475,7 +525,7 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   const baseAlpha = isAgentEdge
     ? 0.6
     : isAgentPeerEdge
-      ? 0.2
+      ? 0.5
       : (edge.type === 'peer' ? 0.2 : 0.35) * dimFactor
 
   ctx.save()
@@ -483,40 +533,99 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
 
   const isUp = edge.type === 'upstream'
 
-  ctx.beginPath()
-  ctx.strokeStyle = `rgba(${r},${g},${b},${0.06 * dimFactor})`
-  ctx.lineWidth = isUp ? 14 : edge.type === 'peer' ? 8 : 10
-  ctx.moveTo(pts.start.x, pts.start.y)
-  ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
-  ctx.stroke()
+  if (isAgentPeerEdge && expandedNodeId) {
+    const phase3Start = PHASE1_DUR + PHASE2_DUR
+    const revealT = Math.min(1, Math.max(0, (expandElapsed - phase3Start) / PHASE3_DUR))
+    if (revealT <= 0) {
+      ctx.restore()
+      return
+    }
+    const easeReveal = 1 - Math.pow(1 - revealT, 2)
+    const partialEnd = {
+      x: pts.start.x + (pts.end.x - pts.start.x) * easeReveal,
+      y: pts.start.y + (pts.end.y - pts.start.y) * easeReveal,
+    }
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha * easeReveal})`
+    ctx.lineWidth = 1.2
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.lineTo(partialEnd.x, partialEnd.y)
+    ctx.stroke()
+    ctx.restore()
+    return
+  }
 
-  ctx.beginPath()
-  ctx.strokeStyle = `rgba(${r},${g},${b},${0.12 * dimFactor})`
-  ctx.lineWidth = isUp ? 7 : edge.type === 'peer' ? 4 : 5
-  ctx.moveTo(pts.start.x, pts.start.y)
-  ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
-  ctx.stroke()
+  if (isAgentEdge && expandedNodeId && expandElapsed < PHASE1_DUR + PHASE2_DUR) {
+    const agentId = edge.from.startsWith('agent-') ? edge.from : edge.to
+    const agentIdx = AGENT_NODES_DEF.findIndex((d) => d.id === agentId)
+    const perAgent = PHASE2_DUR / AGENT_NODES_DEF.length
+    const agentAppearAt = PHASE1_DUR + agentIdx * perAgent
+    const agentT = Math.min(1, Math.max(0, (expandElapsed - agentAppearAt) / perAgent))
+    if (agentT <= 0) {
+      ctx.restore()
+      return
+    }
+    const easeA = 1 - Math.pow(1 - agentT, 3)
+    ctx.globalAlpha = easeA
+  }
 
-  ctx.beginPath()
-  ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`
-  ctx.lineWidth = isUp ? 2.5 : edge.type === 'peer' ? 1.2 : 1.8
-  ctx.moveTo(pts.start.x, pts.start.y)
-  ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
-  ctx.stroke()
+  if (useStraight) {
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.06 * dimFactor})`
+    ctx.lineWidth = isAgentEdge ? 10 : 6
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.lineTo(pts.end.x, pts.end.y)
+    ctx.stroke()
 
-  const dx = pts.end.x - pts.control.x
-  const dy = pts.end.y - pts.control.y
-  const tlen = Math.hypot(dx, dy) || 1
-  const ux = dx / tlen
-  const uy = dy / tlen
-  const head = 4
-  ctx.beginPath()
-  ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.8, baseAlpha + 0.1)})`
-  ctx.moveTo(pts.end.x, pts.end.y)
-  ctx.lineTo(pts.end.x - ux * head - uy * head * 0.5, pts.end.y - uy * head + ux * head * 0.5)
-  ctx.lineTo(pts.end.x - ux * head + uy * head * 0.5, pts.end.y - uy * head - ux * head * 0.5)
-  ctx.closePath()
-  ctx.fill()
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.12 * dimFactor})`
+    ctx.lineWidth = isAgentEdge ? 5 : 3
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.lineTo(pts.end.x, pts.end.y)
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`
+    ctx.lineWidth = isAgentEdge ? 2 : 1.2
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.lineTo(pts.end.x, pts.end.y)
+    ctx.stroke()
+  } else {
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.06 * dimFactor})`
+    ctx.lineWidth = isUp ? 14 : edge.type === 'peer' ? 8 : 10
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.12 * dimFactor})`
+    ctx.lineWidth = isUp ? 7 : edge.type === 'peer' ? 4 : 5
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.strokeStyle = `rgba(${r},${g},${b},${baseAlpha})`
+    ctx.lineWidth = isUp ? 2.5 : edge.type === 'peer' ? 1.2 : 1.8
+    ctx.moveTo(pts.start.x, pts.start.y)
+    ctx.quadraticCurveTo(pts.control.x, pts.control.y, pts.end.x, pts.end.y)
+    ctx.stroke()
+
+    const ddx = pts.end.x - pts.control.x
+    const ddy = pts.end.y - pts.control.y
+    const tlen = Math.hypot(ddx, ddy) || 1
+    const ux = ddx / tlen
+    const uy = ddy / tlen
+    const head = 4
+    ctx.beginPath()
+    ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.8, baseAlpha + 0.1)})`
+    ctx.moveTo(pts.end.x, pts.end.y)
+    ctx.lineTo(pts.end.x - ux * head - uy * head * 0.5, pts.end.y - uy * head + ux * head * 0.5)
+    ctx.lineTo(pts.end.x - ux * head + uy * head * 0.5, pts.end.y - uy * head - ux * head * 0.5)
+    ctx.closePath()
+    ctx.fill()
+  }
 
   ctx.restore()
 }
@@ -528,11 +637,35 @@ function drawPhoton(ctx: CanvasRenderingContext2D, photon: Photon) {
   const to = nodeById(edge.to)
   if (!from || !to) return
 
-  const pts = getCurvePoints(from, to, edge.curveJitter)
-  const pos = bezierPoint(pts.start, pts.control, pts.end, photon.t)
-  const { r, g, b } = edgeColor(edge.type)
+  const isAgentEdge =
+    (edge.from === expandedNodeId && edge.to.startsWith('agent-')) ||
+    (edge.to === expandedNodeId && edge.from.startsWith('agent-'))
+  const isAgentPeer =
+    !isAgentEdge && (edge.from.startsWith('agent-') || edge.to.startsWith('agent-'))
+  const useStraight = isAgentEdge || isAgentPeer
+
+  let pos: { x: number; y: number }
+  if (useStraight) {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const len = Math.hypot(dx, dy) || 1
+    const ux = dx / len
+    const uy = dy / len
+    const s = { x: from.x + ux * (from.radius + 2), y: from.y + uy * (from.radius + 2) }
+    const e = { x: to.x - ux * (to.radius + 3), y: to.y - uy * (to.radius + 3) }
+    pos = { x: s.x + (e.x - s.x) * photon.t, y: s.y + (e.y - s.y) * photon.t }
+  } else {
+    const pts = getCurvePoints(from, to, edge.curveJitter)
+    pos = bezierPoint(pts.start, pts.control, pts.end, photon.t)
+  }
+
+  const { r, g, b } = isAgentEdge ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
+
+  const isRelated = isAgentEdge || isAgentPeer
+  const dimFactor = expandedNodeId && !isRelated ? 0.2 : 1
 
   ctx.save()
+  ctx.globalAlpha = dimFactor
 
   ctx.beginPath()
   const outerGlow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 10)
@@ -609,7 +742,11 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
       node.x + node.radius,
       node.y + node.radius,
     )
-    if (node.isHub) {
+    const agentDef = AGENT_NODES_DEF.find((d) => d.id === node.id)
+    if (agentDef) {
+      grad.addColorStop(0, agentDef.colors[0])
+      grad.addColorStop(1, agentDef.colors[1])
+    } else if (node.isHub) {
       grad.addColorStop(0, '#6c69b6')
       grad.addColorStop(1, '#2c62e6')
     } else if (node.tier === 'upstream') {
@@ -630,7 +767,8 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
     ctx.globalAlpha = 1
 
     ctx.fillStyle = '#fff'
-    const fontSize = node.isHub ? 16 : node.raw.isUpstream ? 13 : 10
+    const isAgentNode = node.id.startsWith('agent-')
+    const fontSize = node.isHub ? 16 : isAgentNode ? 16 : node.raw.isUpstream ? 13 : 10
     ctx.font = `bold ${fontSize}px "PingFang SC", sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -644,26 +782,29 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
   ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2)
   ctx.stroke()
 
-  const labelY = node.y + node.radius + 14
-  ctx.fillStyle = `rgba(235, 246, 255, ${0.9 * dimFactor})`
-  const labelSize = node.isHub ? 13 : node.raw.isUpstream ? 12 : 11
-  ctx.font = `500 ${labelSize}px "PingFang SC", sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'top'
-  ctx.shadowColor = 'rgba(0,0,0,0.8)'
-  ctx.shadowBlur = 6
-  ctx.fillText(
-    node.company.length > 6 ? node.company.slice(0, 5) + '…' : node.company,
-    node.x,
-    labelY,
-  )
-  ctx.shadowBlur = 0
+  const isAgent = node.id.startsWith('agent-')
+  if (!isAgent) {
+    const labelY = node.y + node.radius + 14
+    ctx.fillStyle = `rgba(235, 246, 255, ${0.9 * dimFactor})`
+    const labelSize = node.isHub ? 13 : node.raw.isUpstream ? 12 : 11
+    ctx.font = `500 ${labelSize}px "PingFang SC", sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'
+    ctx.shadowBlur = 6
+    ctx.fillText(
+      node.company.length > 6 ? node.company.slice(0, 5) + '…' : node.company,
+      node.x,
+      labelY,
+    )
+    ctx.shadowBlur = 0
 
-  if (node.isHub) {
-    const cityY = labelY + 16
-    ctx.fillStyle = `rgba(139, 156, 187, ${0.7 * dimFactor})`
-    ctx.font = '400 10px "PingFang SC", sans-serif'
-    ctx.fillText('产业枢纽 · 武汉', node.x, cityY)
+    if (node.isHub) {
+      const cityY = labelY + 16
+      ctx.fillStyle = `rgba(139, 156, 187, ${0.7 * dimFactor})`
+      ctx.font = '400 10px "PingFang SC", sans-serif'
+      ctx.fillText('产业枢纽 · 武汉', node.x, cityY)
+    }
   }
 }
 
@@ -738,20 +879,50 @@ function draw() {
   const ctx = canvasRef.value.getContext('2d')
   if (!ctx) return
 
-  if (expandedNodeId && expandAnimProgress < 1) {
-    const elapsed = performance.now() - expandAnimStart
-    expandAnimProgress = Math.min(1, elapsed / EXPAND_DURATION)
-    const ease = 1 - Math.pow(1 - expandAnimProgress, 3)
+  if (expandedNodeId && expandElapsed < TOTAL_EXPAND_DUR) {
+    expandElapsed = performance.now() - expandAnimStart
+
+    const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+    const p1 = Math.min(1, expandElapsed / PHASE1_DUR)
+    const ease1 = easeInOut(p1)
 
     for (const n of nodes) {
+      if (n.id.startsWith('agent-')) continue
       const target = targetPositions.get(n.id)
       const saved = savedPositions.get(n.id)
       if (target) {
         const from = saved || target
-        n.nx = from.nx + (target.nx - from.nx) * ease
-        n.ny = from.ny + (target.ny - from.ny) * ease
+        n.nx = from.nx + (target.nx - from.nx) * ease1
+        n.ny = from.ny + (target.ny - from.ny) * ease1
       }
     }
+
+    const agentCount = AGENT_NODES_DEF.length
+    for (let i = 0; i < agentCount; i++) {
+      const def = AGENT_NODES_DEF[i]
+      const agentNode = nodes.find((nn) => nn.id === def.id)
+      if (!agentNode) continue
+
+      if (expandElapsed <= PHASE1_DUR) {
+        agentNode.radius = 0
+      } else {
+        const p2Elapsed = expandElapsed - PHASE1_DUR
+        const perAgent = PHASE2_DUR / agentCount
+        const agentStart = i * perAgent
+        const agentT = Math.min(1, Math.max(0, (p2Elapsed - agentStart) / perAgent))
+        const ease2 = easeInOut(agentT)
+        const target = agentTargetPositions.get(def.id)
+        if (target) {
+          const cx = 0.5
+          const cy = 0.48
+          agentNode.nx = cx + (target.nx - cx) * ease2
+          agentNode.ny = cy + (target.ny - cy) * ease2
+          agentNode.radius = 24 * ease2
+        }
+      }
+    }
+
     syncPixelCoords()
   }
 
@@ -785,13 +956,21 @@ function draw() {
   for (const p of photons) {
     p.t += p.speed * p.direction
     if (p.t >= 1) {
-      p.t = 1
-      p.direction = -1
       spawnRippleForPhoton(p, 'to')
+      if (p.bounce) {
+        p.t = 1
+        p.direction = -1
+      } else {
+        p.t = 0
+      }
     } else if (p.t <= 0) {
-      p.t = 0
-      p.direction = 1
       spawnRippleForPhoton(p, 'from')
+      if (p.bounce) {
+        p.t = 0
+        p.direction = 1
+      } else {
+        p.t = 1
+      }
     }
     drawPhoton(ctx, p)
   }
@@ -817,6 +996,7 @@ function draw() {
 
   for (let si = 0; si < sorted.length; si++) {
     const n = sorted[si]
+    if (n.radius < 1) continue
     let alpha = 1
 
     if (expandedNodeId) {
@@ -870,6 +1050,7 @@ function expandNode(nodeId: string) {
   expandedNodeId = nodeId
   savedPositions = new Map(nodes.map((n) => [n.id, { nx: n.nx, ny: n.ny }]))
   targetPositions = new Map()
+  agentTargetPositions = new Map()
 
   const cx = 0.5
   const cy = 0.48
@@ -909,17 +1090,15 @@ function expandNode(nodeId: string) {
       radius: 24,
       tier: 'downstream',
       logoLabel: def.logoLabel,
-      logoUrl: def.logoUrl,
       raw: {
         id: def.id,
         company: def.company,
         logoLabel: def.logoLabel,
         isHub: false,
-        logoUrl: def.logoUrl,
       },
     }
     agentLayoutNodes.push(ln)
-    targetPositions.set(def.id, { nx: anx, ny: any })
+    agentTargetPositions.set(def.id, { nx: anx, ny: any })
   }
 
   nodes.push(...agentLayoutNodes)
@@ -934,23 +1113,24 @@ function expandNode(nodeId: string) {
     })
   }
 
+  const agentPeerRng = seededRng(7777)
   const nonAgentNonExpanded = nodes.filter((n) => n.id !== nodeId && !n.id.startsWith('agent-'))
   for (const agentNode of agentLayoutNodes) {
-    const count = 3 + Math.floor(Math.random() * 3)
-    const shuffled = [...nonAgentNonExpanded].sort(() => Math.random() - 0.5)
+    const count = 3 + Math.floor(agentPeerRng() * 3)
+    const shuffled = [...nonAgentNonExpanded].sort(() => agentPeerRng() - 0.5)
     for (let c = 0; c < Math.min(count, shuffled.length); c++) {
       edges.push({
         from: agentNode.id,
         to: shuffled[c].id,
         type: 'peer',
-        curveJitter: (Math.random() - 0.5) * 15,
+        curveJitter: (agentPeerRng() - 0.5) * 15,
       })
     }
   }
 
   spawnPhotons()
   expandAnimStart = performance.now()
-  expandAnimProgress = 0
+  expandElapsed = 0
 }
 
 function collapseExpanded() {
@@ -972,10 +1152,15 @@ function collapseExpanded() {
   syncPixelCoords()
 
   expandedNodeId = null
-  expandAnimProgress = 1
+  expandElapsed = TOTAL_EXPAND_DUR
   savedPositions.clear()
   targetPositions.clear()
+  agentTargetPositions.clear()
   spawnPhotons()
+}
+
+function scrollToCta() {
+  document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
 }
 
 function onPointerDown(ev: MouseEvent) {
@@ -1071,36 +1256,81 @@ onUnmounted(() => {
   height: 100%;
 }
 
-.kg-legend {
+.kg-cta-area {
   position: absolute;
-  left: 20px;
-  bottom: 20px;
+  left: 72px;
+  bottom: 200px;
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: rgba(7, 11, 20, 0.75);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  font-size: 11px;
-  color: #8b9cbb;
-  backdrop-filter: blur(8px);
 }
 
-.lg-hub {
-  color: #fcd34d;
-  font-weight: 600;
+.kg-cta-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.lg-up {
-  color: #e0beff;
-  font-weight: 600;
+
+.kg-cta-blur-glow {
+  position: absolute;
+  width: 188px;
+  height: 48px;
+  border-radius: 32px;
+  background: linear-gradient(
+    232deg,
+    rgba(21, 255, 169, 1) 0%,
+    rgba(76, 246, 255, 1) 14%,
+    rgba(131, 234, 255, 1) 45%,
+    rgba(195, 90, 255, 1) 78%,
+    rgba(198, 43, 255, 1) 100%
+  );
+  filter: blur(24px);
+  pointer-events: none;
 }
-.lg-down {
-  color: #71a0f7;
-  font-weight: 600;
+
+.kg-cta-purple-glow {
+  position: absolute;
+  width: 144px;
+  height: 13px;
+  bottom: -8px;
+  border-radius: 50%;
+  background: #9886ff;
+  filter: blur(32px);
+  pointer-events: none;
 }
-.lg-peer {
-  color: #4476ce;
-  font-weight: 600;
+
+.kg-cta-btn {
+  position: relative;
+  display: flex;
+  width: 188px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  gap: 10px;
+  height: 48px;
+  padding: 12px 24px;
+  border-radius: 32px;
+  border: 1px solid #fff;
+  background: linear-gradient(90deg, #c7bfff 0%, #fadfff 57%, #ffabf1 100%);
+  box-shadow: inset 0 -8px 8px 0 rgba(255, 255, 255, 0.6);
+  color: #171519;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  cursor: pointer;
+  transition: all 0.3s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 -8px 8px 0 rgba(255, 255, 255, 0.6),
+      0 8px 40px rgba(96, 48, 255, 0.3);
+  }
+}
+
+.kg-cta-arrow {
+  width: 18px;
+  height: 10px;
 }
 </style>

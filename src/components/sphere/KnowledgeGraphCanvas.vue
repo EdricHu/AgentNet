@@ -384,12 +384,14 @@ function relaxLayout(iterations: number) {
 function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
-  const side = Math.min(rect.width * 0.98, rect.height * 0.92, 1100)
-  const offsetX = (rect.width - side) * 0.5
-  const offsetY = (rect.height - side) * 0.5
+  const sideBase = Math.min(rect.width * 0.98, rect.height * 0.92, 1100)
+  const sideX = sideBase + 60
+  const sideY = sideBase
+  const offsetX = (rect.width - sideX) * 0.5
+  const offsetY = (rect.height - sideY) * 0.5
   for (const n of nodes) {
-    n.x = offsetX + n.nx * side
-    n.y = offsetY + n.ny * side
+    n.x = offsetX + n.nx * sideX
+    n.y = offsetY + n.ny * sideY
   }
 }
 

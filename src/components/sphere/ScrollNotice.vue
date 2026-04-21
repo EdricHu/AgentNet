@@ -33,7 +33,9 @@ interface AgentNotice {
   isTrade?: boolean
 }
 
-const globeNotices: AgentNotice[] = SCROLL_NOTICE_COMPANIES.slice(0, 40).map((name, i) => ({
+const companies = SCROLL_NOTICE_COMPANIES
+
+const globeNotices: AgentNotice[] = companies.map((name, i) => ({
   from: name,
   connector: '',
   to: '',
@@ -41,12 +43,11 @@ const globeNotices: AgentNotice[] = SCROLL_NOTICE_COMPANIES.slice(0, 40).map((na
 }))
 
 const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
-const chinaPool = SCROLL_NOTICE_COMPANIES.slice(40)
 const chinaNotices: AgentNotice[] = (() => {
   const list: AgentNotice[] = []
-  for (let i = 0; i < chinaPool.length - 1 && list.length < 30; i++) {
-    const fromName = chinaPool[i]
-    const toName = chinaPool[(i + 5) % chinaPool.length]
+  for (let i = 0; i < companies.length - 1 && list.length < 30; i++) {
+    const fromName = companies[i]
+    const toName = companies[(i + 5) % companies.length]
     const isTrade = i % 5 === 3
     list.push({
       from: `${fromName}智能体`,

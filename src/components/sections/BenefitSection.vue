@@ -50,17 +50,17 @@ import benefitIcon3 from '@/assets/images/benefit-icon-3.svg'
 const benefits = [
   {
     icon: benefitIcon1,
-    title: '效率提升',
+    title: '一个全能经纪人',
     desc: '以前靠人工，一名采购员一天最多触达 10 家供应商；现在依托 AI 采销经纪人，单日自主触达 100+ 供应商，自动多轮询价、比价、促单。',
   },
   {
     icon: benefitIcon2,
-    title: '瓶颈突破',
+    title: '一个高效经纪人',
     desc: '传统采销依赖人工反复询价、比价和跟进，效率低；现在，多智能体协同自动完成触达、询价、比对与决策支持，突破关键瓶颈。',
   },
   {
     icon: benefitIcon3,
-    title: '交易可信',
+    title: '一个可信经纪人',
     desc: '以前人工沟通撮合，容易出现吃回扣、暗箱操作；现在智能体按预设策略开展结构化对话、全程留痕、数据可追溯。',
   },
 ]

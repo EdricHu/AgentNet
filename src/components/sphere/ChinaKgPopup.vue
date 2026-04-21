@@ -3,9 +3,6 @@
     <Transition name="china-kg-popup">
       <div v-show="visible" class="china-kg-popup" role="dialog" aria-label="中国知识图谱预览">
         <div class="china-kg-popup__border"></div>
-        <div class="china-kg-popup__stats">
-          <StatsCardFromStore style="scale: 0.8" />
-        </div>
         <div class="china-kg-popup__inner">
           <canvas ref="canvasRef" class="china-kg-popup__canvas" />
         </div>
@@ -17,7 +14,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
-import StatsCardFromStore from '../common/StatsCardFromStore.vue'
 
 const CHINA_GEO_PATH = '/data/china_full.json'
 
@@ -565,13 +561,6 @@ onUnmounted(() => {
     0 24px 80px rgba(0, 0, 0, 0.55),
     0 0 1px rgba(255, 255, 255, 0.08) inset;
   overflow: hidden;
-}
-
-.china-kg-popup__stats {
-  position: absolute;
-  top: 40px;
-  left: 20px;
-  z-index: 3;
 }
 
 .china-kg-popup__border {

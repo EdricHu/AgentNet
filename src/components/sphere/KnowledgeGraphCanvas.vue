@@ -16,17 +16,35 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../../config/agents'
-import type { KnowledgeGraphNode, KnowledgeGraphEdge, KgEdgeType } from '../../config/agents'
+
+/** 图谱节点精简数据 */
+export interface KgNode {
+  id: string
+  company: string
+  logoLabel: string
+  isHub: boolean
+  isUpstream?: boolean
+  logoUrl?: string
+  fixedNx?: number
+  fixedNy?: number
+}
+
+/** 图谱边精简数据 */
+export type KgEdgeType = 'upstream' | 'downstream' | 'peer'
+export interface KgEdge {
+  from: string
+  to: string
+  type?: KgEdgeType
+}
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  dataNodes: { type: Array as () => KnowledgeGraphNode[], default: () => CLICK_KG_NODES },
-  dataEdges: { type: Array as () => KnowledgeGraphEdge[], default: () => CLICK_KG_EDGES },
+  dataNodes: { type: Array as () => KgNode[], default: () => [] },
+  dataEdges: { type: Array as () => KgEdge[], default: () => [] },
 })
 
 const emit = defineEmits<{
-  nodeClick: [node: KnowledgeGraphNode]
+  nodeClick: [node: KgNode]
   backToGlobe: []
 }>()
 
@@ -37,8 +55,6 @@ interface LayoutNode {
   id: string
   company: string
   isHub: boolean
-  lat: number
-  lon: number
   nx: number
   ny: number
   x: number
@@ -48,7 +64,7 @@ interface LayoutNode {
   logoLabel: string
   logoUrl?: string
   logoImg?: HTMLImageElement
-  raw: KnowledgeGraphNode
+  raw: KgNode
 }
 
 interface LayoutEdge {
@@ -86,7 +102,7 @@ let hoverNodeId: string | null = null
 
 let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
-function getNodeRadius(n: KnowledgeGraphNode): number {
+function getNodeRadius(n: KgNode): number {
   if (n.isHub) return 30
   if (n.isUpstream) {
     if (n.id === 'kg-up-wlme') return 32
@@ -118,8 +134,6 @@ function buildGraph() {
       id: n.id,
       company: n.company,
       isHub: n.isHub,
-      lat: n.lat,
-      lon: n.lon,
       nx: 0,
       ny: 0,
       x: 0,

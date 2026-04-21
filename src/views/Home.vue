@@ -11,7 +11,9 @@
     />
     <KnowledgeGraphCanvas
       :visible="showKnowledgeGraph"
-      @node-click="onKgNodeClick"
+      :data-nodes="clickKgNodes"
+      :data-edges="clickKgEdges"
+      @node-click="onCanvasNodeClick"
       @back-to-globe="onBackToGlobe"
     />
     <main>
@@ -25,11 +27,6 @@
     <FooterSection />
     <ScrollNotice :china-mode="heroHidden" />
     <ChinaKgPopup :visible="showKgPopup" />
-    <Transition name="stats-fade">
-      <div v-if="heroHidden" class="china-stats-overlay">
-        <StatsCardFromStore />
-      </div>
-    </Transition>
     <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
     <!-- <Transition name="back-fade">
       <button v-if="showKnowledgeGraph" class="back-to-globe-btn" @click="onBackToGlobe">
@@ -47,9 +44,8 @@ import MeshSphere from '../components/sphere/MeshSphere.vue'
 import ChinaKgPopup from '../components/sphere/ChinaKgPopup.vue'
 import KgNodePopup from '../components/sphere/KgNodePopup.vue'
 import KnowledgeGraphCanvas from '../components/sphere/KnowledgeGraphCanvas.vue'
-import StatsCardFromStore from '../components/common/StatsCardFromStore.vue'
 import type { KnowledgeGraphNode } from '../config/agents'
-import { useChinaStatsStore } from '../store/chinaStats'
+import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../config/agents'
 
 const CoreAbility = defineAsyncComponent(() => import('../components/sections/CoreAbility.vue'))
 const SceneSection = defineAsyncComponent(() => import('../components/sections/SceneSection.vue'))
@@ -60,7 +56,8 @@ const CtaSection = defineAsyncComponent(() => import('../components/sections/Cta
 const FooterSection = defineAsyncComponent(() => import('../components/layout/FooterSection.vue'))
 const ScrollNotice = defineAsyncComponent(() => import('../components/sphere/ScrollNotice.vue'))
 
-const chinaStatsStore = useChinaStatsStore()
+const clickKgNodes = CLICK_KG_NODES
+const clickKgEdges = CLICK_KG_EDGES
 
 const scrollProgress = ref(0)
 const heroHidden = ref(false)
@@ -102,6 +99,12 @@ function onKgNodeClick(node: KnowledgeGraphNode) {
   selectedKgNode.value = selectedKgNode.value?.id === node.id ? null : node
 }
 
+function onCanvasNodeClick(node: { id: string; company: string }) {
+  if (selectedKgNode.value?.id === node.id) {
+    selectedKgNode.value = null
+  }
+}
+
 watch([scrollProgress, heroHidden], () => {
   if (scrollProgress.value > 0 || heroHidden.value) {
     showKgPopup.value = false
@@ -115,35 +118,15 @@ const handleScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
-  chinaStatsStore.start()
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
-  chinaStatsStore.stop()
 })
 </script>
 
 <style scoped lang="scss">
 .home-page {
   position: relative;
-}
-
-.china-stats-overlay {
-  position: fixed;
-  top: 150px;
-  right: 60px;
-  z-index: 20;
-  pointer-events: none;
-}
-
-.stats-fade-enter-active,
-.stats-fade-leave-active {
-  transition: opacity 0.5s ease;
-}
-
-.stats-fade-enter-from,
-.stats-fade-leave-to {
-  opacity: 0;
 }
 
 .back-to-globe-btn {

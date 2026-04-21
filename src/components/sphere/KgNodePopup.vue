@@ -1,17 +1,13 @@
 <template>
   <Transition name="kg-popup">
     <div v-if="node" class="kg-popup" :style="positionStyle">
-      <div class="kg-popup__distance">{{ node.distanceLabel }}</div>
-
       <div class="kg-popup__logo-wrap">
         <div class="kg-popup__logo-frame">
           <img :src="node.logoUrl" alt="" class="kg-popup__logo-img" />
         </div>
       </div>
 
-      <div class="kg-popup__title">
-        {{ node.company }}<br />{{ node.agentType }}
-      </div>
+      <div class="kg-popup__title">{{ node.company }}<br />{{ node.agentType }}</div>
 
       <div class="kg-popup__status">
         <span class="kg-popup__status-dot"></span>

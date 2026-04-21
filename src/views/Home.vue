@@ -102,6 +102,11 @@ function onKgNodeClick(node: KnowledgeGraphNode) {
 function onCanvasNodeClick(node: { id: string; company: string }) {
   if (selectedKgNode.value?.id === node.id) {
     selectedKgNode.value = null
+    return
+  }
+  const fullNode = clickKgNodes.find((n) => n.id === node.id)
+  if (fullNode) {
+    selectedKgNode.value = fullNode
   }
 }
 

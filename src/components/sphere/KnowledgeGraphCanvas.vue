@@ -463,10 +463,20 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   const isAgentEdge =
     (edge.from === expandedNodeId && edge.to.startsWith('agent-')) ||
     (edge.to === expandedNodeId && edge.from.startsWith('agent-'))
+  const isAgentPeerEdge = edge.from.startsWith('agent-') || edge.to.startsWith('agent-')
   const { r, g, b } = isAgentEdge ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
 
-  const dimFactor = hoverNodeId && edge.from !== hoverNodeId && edge.to !== hoverNodeId ? 0.3 : 1
-  const baseAlpha = (edge.type === 'peer' ? 0.2 : 0.35) * dimFactor
+  const dimFactor =
+    isAgentPeerEdge || isAgentEdge
+      ? 1
+      : hoverNodeId && edge.from !== hoverNodeId && edge.to !== hoverNodeId
+        ? 0.3
+        : 1
+  const baseAlpha = isAgentEdge
+    ? 0.6
+    : isAgentPeerEdge
+      ? 0.2
+      : (edge.type === 'peer' ? 0.2 : 0.35) * dimFactor
 
   ctx.save()
   ctx.lineCap = 'round'

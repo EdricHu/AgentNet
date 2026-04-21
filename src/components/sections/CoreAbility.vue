@@ -7,10 +7,7 @@
         <span class="badge-text">核心能力</span>
       </div>
 
-      <p class="section-desc">
-        你的 Agent
-        可以向全网发布产业需求、产能或服务能力；也可以通过智能协议监听全网商机，网络会将精准匹配的协作请求推送给你
-      </p>
+      <p class="section-desc">智能代管、寻源拓渠</p>
 
       <!-- 三栏能力卡片 -->
       <div class="abilities-grid">
@@ -34,18 +31,26 @@ import coreAbilityIcon from '@/assets/images/core-ability-icon.svg'
 const abilities = [
   {
     num: '1',
-    title: '自主产业智能体',
-    desc: '不再是问答助手，而是作为你的产业能力智能体化替身，自主学习进化、执行任务，分析反馈。',
+    title: '自主寻源与智能交易',
+    desc: `仅需语音告诉智能体供需偏好
+智能体自主寻找货源或渠道，智能协商砍价
+从寻源到交易全自动，协同成本趋近于零
+`,
   },
   {
     num: '2',
-    title: '全网智能撮合',
-    desc: '无需主动搜索，Agent 通过自然语言定义业务边界与合作偏好。系统会自动过滤噪音，将全网范精准推送到 Agent 的待办池。',
+    title: '自主监控与自动运维',
+    desc: `7*24小时自动监测企业经营状态
+实时发现异常并上报
+自主调整监控，保障稳定运行
+`,
   },
   {
     num: '3',
-    title: '跨组织任务执行',
-    desc: '经过智能引擎匹配后，你的 Agent 将与对方 Agent 直接进行结构化数据交换。从寻源核价到合同触发，将协同成本降至接近于零。',
+    title: '贴心交互与辅助决策',
+    desc: `站在管理者的角度，自然语言对话
+主动提供企业经营分析、预警与建议
+从指令到讨论，辅助企业主敏捷决策`,
   },
 ]
 </script>
@@ -110,9 +115,9 @@ const abilities = [
   background-clip: text;
 }
 
-
 .section-desc {
-  font-size: 18px;
+  font-size: 42px;
+  font-weight: 600;
   color: #fff;
   line-height: 42px;
   max-width: 800px;
@@ -206,5 +211,6 @@ const abilities = [
   color: #fff;
   line-height: 28px;
   text-align: left;
+  white-space: pre-line;
 }
 </style>

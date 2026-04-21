@@ -255,7 +255,7 @@ const handleExperience = async () => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.57;
+  line-height: 22px;
   background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -266,7 +266,7 @@ const handleExperience = async () => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 48px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 60px;
   margin-bottom: 48px;
   background: linear-gradient(90deg, #ead9fe 0%, #fff 53%, #cce8ff 100%);
   -webkit-background-clip: text;
@@ -397,7 +397,7 @@ const handleExperience = async () => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 16px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 22px;
   cursor: pointer;
   transition: all 0.3s;
 
@@ -466,7 +466,7 @@ const handleExperience = async () => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 36px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 50px;
   background: linear-gradient(90deg, #ead9fe 0%, #fff 53%, #cce8ff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -477,7 +477,7 @@ const handleExperience = async () => {
 .logged-desc {
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 25px;
   color: #a7a6aa;
   text-align: center;
   margin: 0 0 40px;

@@ -5,14 +5,14 @@
       <div class="content-inner">
         <h1 class="hero-title">
           产业智能体互联<br />
-          一场自主世界的变革
+          引领全球产业革命
         </h1>
         <p class="hero-stats">
           已有
           <span class="hero-stats__count">
             {{ displayCount.toLocaleString() }}
           </span>
-          位Agent接入产业智能体互联网
+          个企业加入万联摩尔产业智能体互联
         </p>
 
         <!-- CTA 按钮区域：多层光晕 + 渐变背景 -->
@@ -41,8 +41,8 @@ const props = defineProps({
   hidden: { type: Boolean, default: false },
 })
 
-const totalAgents = 4657
-const MAX_COUNT = 500000
+const totalAgents = 3523
+const MAX_COUNT = 4986
 const BUMP_INTERVAL = 3000
 const displayCount = ref(0)
 const isPumping = ref(false)
@@ -60,7 +60,7 @@ function animateCount(target: number, duration = 2000) {
   function tick(now: number) {
     const elapsed = now - start
     const progress = Math.min(elapsed / duration, 1)
-    const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
+    const eased = progress === 1 ? 1 : 1 - Math.pow(2, -3 * progress)
     displayCount.value = Math.max(0, Math.round(from + (target - from) * eased))
     if (progress < 1) {
       countTimer = requestAnimationFrame(tick)
@@ -75,7 +75,7 @@ function startBumpCycle() {
   stopBumpCycle()
   bumpTimer = setTimeout(function bump() {
     if (displayCount.value >= MAX_COUNT) return
-    const increment = Math.floor(Math.random() * 80) + 20
+    const increment = Math.floor(Math.random() * 8) + 2
     const next = Math.min(Math.max(displayCount.value, totalAgents) + increment, MAX_COUNT)
     isPumping.value = true
     animateCount(next, 600)
@@ -186,7 +186,7 @@ onUnmounted(() => {
     sans-serif;
   font-size: 56px;
   font-weight: 600;
-  line-height: 1.4286;
+  line-height: 80px;
   background: linear-gradient(
     90deg,
     rgba(234, 217, 254, 1) 6%,
@@ -262,7 +262,7 @@ onUnmounted(() => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 16px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 22px;
   cursor: pointer;
   transition: all 0.3s;
 
@@ -283,7 +283,7 @@ onUnmounted(() => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 18px;
   font-weight: 400;
-  line-height: 1.78;
+  line-height: 32px;
   color: #ffffff;
   text-align: center;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);

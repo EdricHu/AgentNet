@@ -154,7 +154,7 @@ const scenes = [
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.57;
+  line-height: 22px;
   background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -164,7 +164,7 @@ const scenes = [
 .section-title {
   font-size: 42px;
   font-weight: 600;
-  line-height: 1;
+  line-height: 42px;
   margin-bottom: 64px;
   background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
   -webkit-background-clip: text;
@@ -262,7 +262,7 @@ const scenes = [
   font-size: 28px;
   font-weight: 600;
   color: #fff;
-  line-height: 1.5;
+  line-height: 42px;
   margin-left: 66px;
   margin-bottom: 31px;
 }
@@ -307,13 +307,13 @@ const scenes = [
   font-size: 16px;
   font-weight: 600;
   color: #fff;
-  line-height: 1.5;
+  line-height: 24px;
 }
 
 .flow-text {
   font-family: 'PingFang SC', sans-serif;
   font-size: 16px;
-  line-height: 1.75;
+  line-height: 28px;
 
   &.intent {
     font-weight: 500;

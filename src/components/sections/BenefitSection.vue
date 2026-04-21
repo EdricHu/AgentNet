@@ -117,7 +117,7 @@ const benefits = [
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.57;
+  line-height: 22px;
   background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -127,7 +127,7 @@ const benefits = [
 .section-title {
   font-size: 48px;
   font-weight: 600;
-  line-height: 0.875;
+  line-height: 48px;
   margin-bottom: 64px;
   background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
   -webkit-background-clip: text;
@@ -245,7 +245,7 @@ const benefits = [
     font-size: 28px;
     font-weight: 600;
     color: #fff;
-    line-height: 1.5;
+    line-height: 42px;
     text-align: center;
   }
 
@@ -254,7 +254,7 @@ const benefits = [
     font-size: 14px;
     font-weight: 400;
     color: #a7a6aa;
-    line-height: 2.29;
+    line-height: 32px;
     text-align: center;
   }
 }

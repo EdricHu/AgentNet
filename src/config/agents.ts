@@ -295,6 +295,8 @@ export interface KnowledgeGraphNode {
   isUpstream?: boolean
   /** logo 图片路径（相对 src/assets） */
   logoUrl?: string
+  /** 是否为外围节点 */
+  isOuter?: boolean
   /** 弹窗展示用字段 */
   agentType: string
   distanceLabel: string
@@ -1097,6 +1099,210 @@ function shuffleArraySeeded<T>(arr: T[], rng: () => number): T[] {
   return a
 }
 
+/** 外围节点：分布在图谱最外围，往左右展开 */
+const OUTER_NODES: DownstreamSeed[] = [
+  {
+    id: 'kg-o-01',
+    company: '天域鞋业',
+    city: '乌鲁木齐',
+    lat: 43.8,
+    lon: 87.6,
+    logoLabel: '天',
+    isHub: false,
+    logoUrl: LOGO_POOL[0],
+  },
+  {
+    id: 'kg-o-02',
+    company: '侨盛贸易',
+    city: '丽水',
+    lat: 28.5,
+    lon: 119.9,
+    logoLabel: '侨',
+    isHub: false,
+    logoUrl: LOGO_POOL[1],
+  },
+  {
+    id: 'kg-o-03',
+    company: '漓泉酒业',
+    city: '桂林',
+    lat: 25.3,
+    lon: 110.3,
+    logoLabel: '漓',
+    isHub: false,
+    logoUrl: LOGO_POOL[2],
+  },
+  {
+    id: 'kg-o-04',
+    company: '顺达科技',
+    city: '北京',
+    lat: 39.9,
+    lon: 116.4,
+    logoLabel: '顺',
+    isHub: false,
+    logoUrl: LOGO_POOL[3],
+  },
+  {
+    id: 'kg-o-05',
+    company: '金瀑农产品',
+    city: '安顺',
+    lat: 26.1,
+    lon: 105.8,
+    logoLabel: '瀑',
+    isHub: false,
+    logoUrl: LOGO_POOL[4],
+  },
+  {
+    id: 'kg-o-06',
+    company: '畅达运输',
+    city: '南通',
+    lat: 32.0,
+    lon: 120.9,
+    logoLabel: '畅',
+    isHub: false,
+    logoUrl: LOGO_POOL[5],
+  },
+  {
+    id: 'kg-o-07',
+    company: '联创商贸',
+    city: '南京',
+    lat: 32.1,
+    lon: 118.8,
+    logoLabel: '联',
+    isHub: false,
+    logoUrl: LOGO_POOL[6],
+  },
+  {
+    id: 'kg-o-08',
+    company: '崃川科技',
+    city: '邛崃',
+    lat: 30.4,
+    lon: 103.5,
+    logoLabel: '崃',
+    isHub: false,
+    logoUrl: LOGO_POOL[7],
+  },
+  {
+    id: 'kg-o-09',
+    company: '屯堡食品',
+    city: '安顺',
+    lat: 26.2,
+    lon: 105.9,
+    logoLabel: '屯',
+    isHub: false,
+    logoUrl: LOGO_POOL[8],
+  },
+  {
+    id: 'kg-o-10',
+    company: '钜丰贸易',
+    city: '石家庄',
+    lat: 38.0,
+    lon: 114.5,
+    logoLabel: '钜',
+    isHub: false,
+    logoUrl: LOGO_POOL[9],
+  },
+  {
+    id: 'kg-o-11',
+    company: '铜达科技',
+    city: '铜仁',
+    lat: 27.7,
+    lon: 109.2,
+    logoLabel: '铜',
+    isHub: false,
+    logoUrl: LOGO_POOL[10],
+  },
+  {
+    id: 'kg-o-12',
+    company: '企联电站',
+    city: '哈尔滨',
+    lat: 45.8,
+    lon: 126.5,
+    logoLabel: '企',
+    isHub: false,
+    logoUrl: LOGO_POOL[11],
+  },
+  {
+    id: 'kg-o-13',
+    company: '卓越信息',
+    city: '芒市',
+    lat: 24.4,
+    lon: 98.6,
+    logoLabel: '卓',
+    isHub: false,
+    logoUrl: LOGO_POOL[12],
+  },
+  {
+    id: 'kg-o-14',
+    company: '东方泵业',
+    city: '上海',
+    lat: 31.2,
+    lon: 121.5,
+    logoLabel: '东',
+    isHub: false,
+    logoUrl: LOGO_POOL[13],
+  },
+  {
+    id: 'kg-o-15',
+    company: '宏华线缆',
+    city: '无锡',
+    lat: 31.6,
+    lon: 120.3,
+    logoLabel: '宏',
+    isHub: false,
+    logoUrl: LOGO_POOL[14],
+  },
+  {
+    id: 'kg-o-16',
+    company: '新投能源',
+    city: '北京',
+    lat: 39.9,
+    lon: 116.4,
+    logoLabel: '投',
+    isHub: false,
+    logoUrl: LOGO_POOL[15],
+  },
+  {
+    id: 'kg-o-17',
+    company: '绥东粮库',
+    city: '绥滨',
+    lat: 47.3,
+    lon: 131.9,
+    logoLabel: '绥',
+    isHub: false,
+    logoUrl: LOGO_POOL[16],
+  },
+  {
+    id: 'kg-o-18',
+    company: '坤朋运输',
+    city: '哈尔滨',
+    lat: 45.8,
+    lon: 126.5,
+    logoLabel: '坤',
+    isHub: false,
+    logoUrl: LOGO_POOL[17],
+  },
+  {
+    id: 'kg-o-19',
+    company: '明泽生物',
+    city: '济南',
+    lat: 36.7,
+    lon: 117.0,
+    logoLabel: '明',
+    isHub: false,
+    logoUrl: LOGO_POOL[18],
+  },
+  {
+    id: 'kg-o-20',
+    company: '津达机械',
+    city: '洛阳',
+    lat: 34.6,
+    lon: 112.5,
+    logoLabel: '津',
+    isHub: false,
+    logoUrl: LOGO_POOL[19],
+  },
+]
+
 /** 固定种子选一套数据集组装完整的节点和边 */
 function buildRandomDataset(): {
   nodes: KnowledgeGraphNode[]
@@ -1117,7 +1323,13 @@ function buildRandomDataset(): {
     ...kgPopupData(i + 5),
   }))
 
-  const nodes: KnowledgeGraphNode[] = [hubNode, ...upstreamPool, ...downstreamNodes]
+  const outerNodes: KnowledgeGraphNode[] = OUTER_NODES.map((d, i) => ({
+    ...d,
+    isOuter: true,
+    ...kgPopupData(i + 40),
+  }))
+
+  const nodes: KnowledgeGraphNode[] = [hubNode, ...upstreamPool, ...downstreamNodes, ...outerNodes]
 
   const edges: KnowledgeGraphEdge[] = []
 
@@ -1127,6 +1339,11 @@ function buildRandomDataset(): {
 
   for (const dn of downstreamNodes) {
     edges.push({ from: hubNode.id, to: dn.id, type: 'downstream' })
+  }
+
+  for (const outer of outerNodes) {
+    const targetIdx = Math.floor(rng() * downstreamNodes.length)
+    edges.push({ from: downstreamNodes[targetIdx].id, to: outer.id, type: 'peer' })
   }
 
   const peerCount = Math.floor(downstreamNodes.length * 0.8)

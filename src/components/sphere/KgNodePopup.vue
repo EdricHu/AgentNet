@@ -73,7 +73,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 2.29;
+  line-height: 32px;
   color: rgba(255, 255, 255, 0.6);
 }
 
@@ -106,7 +106,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 28px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 42px;
   color: #ffffff;
   text-align: center;
   padding: 0 66px;
@@ -141,7 +141,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 1.57;
+  line-height: 22px;
   color: #c7c6c9;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
 }
@@ -164,7 +164,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 16px;
   font-weight: 400;
-  line-height: 2;
+  line-height: 32px;
   color: #ffffff;
 }
 
@@ -172,7 +172,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 24px;
   font-weight: 600;
-  line-height: 1.33;
+  line-height: 32px;
   color: #ffffff;
 }
 
@@ -200,7 +200,7 @@ const positionStyle = computed(() => ({
   font-family: 'PingFang SC', sans-serif;
   font-size: 13px;
   font-weight: 400;
-  line-height: 2.46;
+  line-height: 32px;
   text-transform: uppercase;
   color: #a7a6aa;
   white-space: nowrap;

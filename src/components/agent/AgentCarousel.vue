@@ -333,7 +333,7 @@ function scrollToAgent(agentId: string) {
   font-weight: 600;
   color: #fff;
   text-align: center;
-  line-height: 1.5;
+  line-height: 42px;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
   margin: 0;
 }
@@ -344,7 +344,7 @@ function scrollToAgent(agentId: string) {
   font-weight: 600;
   color: #fff;
   text-align: center;
-  line-height: 1.5;
+  line-height: 42px;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
   margin: 0 0 14px;
 }

@@ -1592,7 +1592,7 @@ onUnmounted(() => {
   top: 128px;
   font-family: 'Pixelify Sans', 'Courier New', monospace;
   font-size: 7px;
-  line-height: 2.28;
+  line-height: 16px;
   letter-spacing: 0.29em;
   color: rgba(96, 96, 96, 0.45);
   white-space: pre;

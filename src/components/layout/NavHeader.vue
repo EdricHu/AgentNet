@@ -159,7 +159,7 @@ const scrollTo = (id: string) => {
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.57;
+  line-height: 22px;
   cursor: pointer;
   transition: all 0.3s;
 

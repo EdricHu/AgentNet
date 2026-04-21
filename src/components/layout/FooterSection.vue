@@ -50,7 +50,7 @@
 .copyright {
   font-size: 12px;
   color: rgba(255, 255, 255, 1);
-  line-height: 1.83;
+  line-height: 22px;
 }
 
 .icp-link {

@@ -103,7 +103,7 @@ const abilities = [
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.57;
+  line-height: 22px;
   background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -114,7 +114,7 @@ const abilities = [
 .section-desc {
   font-size: 18px;
   color: #fff;
-  line-height: 2.33;
+  line-height: 42px;
   max-width: 800px;
   margin: 0 auto 64px;
 }
@@ -182,7 +182,7 @@ const abilities = [
   font-family: 'PingFang SC', sans-serif;
   font-size: 60px;
   font-weight: 500;
-  line-height: 0.7;
+  line-height: 60px;
   background: linear-gradient(180deg, #fff 0%, #948eff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -194,7 +194,7 @@ const abilities = [
   font-family: 'PingFang SC', sans-serif;
   font-size: 32px;
   font-weight: 600;
-  line-height: 1.31;
+  line-height: 42px;
   color: #fff;
   margin-bottom: 28px;
 }
@@ -204,7 +204,7 @@ const abilities = [
   font-size: 14px;
   font-weight: 300;
   color: #fff;
-  line-height: 2;
+  line-height: 28px;
   text-align: left;
 }
 </style>

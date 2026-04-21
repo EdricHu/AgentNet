@@ -16,6 +16,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import agentCgxy from '@/assets/images/agent/采购寻源.png'
+import agentCyws from '@/assets/images/agent/产业问数.png'
+import agentJgyc from '@/assets/images/agent/价格预测.png'
+import agentQydc from '@/assets/images/agent/企业洞察.png'
+import agentSjls from '@/assets/images/agent/商机猎手.png'
+import agentZcpp from '@/assets/images/agent/政策匹配.png'
 
 /** 图谱节点精简数据 */
 export interface KgNode {
@@ -24,9 +30,8 @@ export interface KgNode {
   logoLabel: string
   isHub: boolean
   isUpstream?: boolean
+  isOuter?: boolean
   logoUrl?: string
-  fixedNx?: number
-  fixedNy?: number
 }
 
 /** 图谱边精简数据 */
@@ -92,6 +97,15 @@ interface NodeRipple {
   b: number
 }
 
+const AGENT_NODES_DEF = [
+  { id: 'agent-cgxy', company: '采购寻源', logoLabel: '采', logoUrl: agentCgxy },
+  { id: 'agent-cyws', company: '产业问数', logoLabel: '产', logoUrl: agentCyws },
+  { id: 'agent-jgyc', company: '价格预测', logoLabel: '价', logoUrl: agentJgyc },
+  { id: 'agent-qydc', company: '企业洞察', logoLabel: '企', logoUrl: agentQydc },
+  { id: 'agent-sjls', company: '商机猎手', logoLabel: '商', logoUrl: agentSjls },
+  { id: 'agent-zcpp', company: '政策匹配', logoLabel: '政', logoUrl: agentZcpp },
+]
+
 let nodes: LayoutNode[] = []
 let edges: LayoutEdge[] = []
 let photons: Photon[] = []
@@ -99,6 +113,13 @@ let ripples: NodeRipple[] = []
 let animId = 0
 let dpr = 1
 let hoverNodeId: string | null = null
+
+let expandedNodeId: string | null = null
+let expandAnimProgress = 0
+let expandAnimStart = 0
+const EXPAND_DURATION = 600
+let savedPositions: Map<string, { nx: number; ny: number }> = new Map()
+let targetPositions: Map<string, { nx: number; ny: number }> = new Map()
 
 let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
@@ -190,7 +211,8 @@ function applyLayout() {
   layoutRng = seededRng(42)
   const hubNode = nodes.find((n) => n.isHub)
   const upstreamNodes = nodes.filter((n) => n.raw.isUpstream)
-  const downstreamNodes = nodes.filter((n) => !n.isHub && !n.raw.isUpstream)
+  const innerNodes = nodes.filter((n) => !n.isHub && !n.raw.isUpstream && !n.raw.isOuter)
+  const outerNodes = nodes.filter((n) => n.raw.isOuter)
 
   if (hubNode) {
     hubNode.nx = 0.5
@@ -204,21 +226,41 @@ function applyLayout() {
     upstreamNodes[i].ny = 0.5 + upRadius * Math.sin(a)
   }
 
-  const cols = Math.ceil(Math.sqrt(downstreamNodes.length * 1.2))
-  const rows = Math.ceil(downstreamNodes.length / cols)
-  for (let i = 0; i < downstreamNodes.length; i++) {
+  const cols = Math.ceil(Math.sqrt(innerNodes.length * 1.2))
+  const rows = Math.ceil(innerNodes.length / cols)
+  for (let i = 0; i < innerNodes.length; i++) {
     const col = i % cols
     const row = Math.floor(i / cols)
-    const cellW = 0.82 / cols
-    const cellH = 0.82 / rows
-    const cx = 0.09 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
-    const cy = 0.09 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.5
-    downstreamNodes[i].nx = Math.min(0.95, Math.max(0.05, cx))
-    downstreamNodes[i].ny = Math.min(0.95, Math.max(0.05, cy))
+    const cellW = 0.72 / cols
+    const cellH = 0.72 / rows
+    const cx = 0.14 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
+    const cy = 0.14 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.5
+    innerNodes[i].nx = Math.min(0.88, Math.max(0.12, cx))
+    innerNodes[i].ny = Math.min(0.88, Math.max(0.12, cy))
+  }
+
+  const halfOuter = Math.ceil(outerNodes.length / 2)
+  for (let i = 0; i < outerNodes.length; i++) {
+    const isLeft = i < halfOuter
+    const idx = isLeft ? i : i - halfOuter
+    const count = isLeft ? halfOuter : outerNodes.length - halfOuter
+    const ySpread = 0.8
+    const yStart = 0.1
+    const yStep = count > 1 ? ySpread / (count - 1) : 0
+    const baseY = yStart + idx * yStep
+    const jitterY = (layoutRng() - 0.5) * 0.06
+    const jitterX = layoutRng() * 0.04
+
+    if (isLeft) {
+      outerNodes[i].nx = 0.02 + jitterX
+    } else {
+      outerNodes[i].nx = 0.94 + jitterX
+    }
+    outerNodes[i].ny = Math.min(0.95, Math.max(0.05, baseY + jitterY))
   }
 
   for (const n of nodes) {
-    n.nx = Math.min(0.95, Math.max(0.05, n.nx))
+    n.nx = Math.min(0.97, Math.max(0.03, n.nx))
     n.ny = Math.min(0.95, Math.max(0.05, n.ny))
   }
 
@@ -418,7 +460,10 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   if (!from || !to) return
 
   const pts = getCurvePoints(from, to, edge.curveJitter)
-  const { r, g, b } = edgeColor(edge.type)
+  const isAgentEdge =
+    (edge.from === expandedNodeId && edge.to.startsWith('agent-')) ||
+    (edge.to === expandedNodeId && edge.from.startsWith('agent-'))
+  const { r, g, b } = isAgentEdge ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
 
   const dimFactor = hoverNodeId && edge.from !== hoverNodeId && edge.to !== hoverNodeId ? 0.3 : 1
   const baseAlpha = (edge.type === 'peer' ? 0.2 : 0.35) * dimFactor
@@ -532,16 +577,19 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
 
   if (node.logoImg && node.logoImg.complete && node.logoImg.naturalWidth > 0) {
     ctx.save()
+    ctx.globalAlpha = dimFactor
+    const imgW = node.logoImg.naturalWidth
+    const imgH = node.logoImg.naturalHeight
+    const drawArea = node.radius * 2 * 0.85
+    const scale = Math.min(drawArea / imgW, drawArea / imgH)
+    const dw = imgW * scale
+    const dh = imgH * scale
+    const clipR = Math.min(dw, dh) / 2
     ctx.beginPath()
-    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2)
+    ctx.arc(node.x, node.y, clipR, 0, Math.PI * 2)
     ctx.closePath()
     ctx.clip()
-    const isKeyNode = node.isHub || node.raw.isUpstream
-    ctx.globalAlpha = isKeyNode ? 1 : dimFactor
-    const logoScale = isKeyNode ? 1.45 : 1.35
-    const drawSize = node.radius * 2 * logoScale
-    const half = drawSize / 2
-    ctx.drawImage(node.logoImg, node.x - half, node.y - half, drawSize, drawSize)
+    ctx.drawImage(node.logoImg, node.x - dw / 2, node.y - dh / 2, dw, dh)
     ctx.globalAlpha = 1
     ctx.restore()
   } else {
@@ -680,6 +728,23 @@ function draw() {
   const ctx = canvasRef.value.getContext('2d')
   if (!ctx) return
 
+  if (expandedNodeId && expandAnimProgress < 1) {
+    const elapsed = performance.now() - expandAnimStart
+    expandAnimProgress = Math.min(1, elapsed / EXPAND_DURATION)
+    const ease = 1 - Math.pow(1 - expandAnimProgress, 3)
+
+    for (const n of nodes) {
+      const target = targetPositions.get(n.id)
+      const saved = savedPositions.get(n.id)
+      if (target) {
+        const from = saved || target
+        n.nx = from.nx + (target.nx - from.nx) * ease
+        n.ny = from.ny + (target.ny - from.ny) * ease
+      }
+    }
+    syncPixelCoords()
+  }
+
   const rect = canvasRef.value.getBoundingClientRect()
   const w = rect.width
   const h = rect.height
@@ -694,7 +759,17 @@ function draw() {
   ctx.fillRect(0, 0, w, h)
 
   for (let i = 0; i < edges.length; i++) {
+    if (expandedNodeId) {
+      const e = edges[i]
+      const isRelated =
+        e.from === expandedNodeId ||
+        e.to === expandedNodeId ||
+        e.from.startsWith('agent-') ||
+        e.to.startsWith('agent-')
+      ctx.globalAlpha = isRelated ? 1 : 0.15
+    }
     drawEdge(ctx, edges[i])
+    ctx.globalAlpha = 1
   }
 
   for (const p of photons) {
@@ -733,6 +808,12 @@ function draw() {
   for (let si = 0; si < sorted.length; si++) {
     const n = sorted[si]
     let alpha = 1
+
+    if (expandedNodeId) {
+      const isExpandedOrAgent = n.id === expandedNodeId || n.id.startsWith('agent-')
+      alpha = isExpandedOrAgent ? 1 : 0.25
+    }
+
     for (let sj = si + 1; sj < sorted.length; sj++) {
       const other = sorted[sj]
       const dx = n.x - other.x
@@ -769,6 +850,124 @@ function onPointerMove(ev: MouseEvent) {
   canvasRef.value.style.cursor = hit ? 'pointer' : ''
 }
 
+function expandNode(nodeId: string) {
+  if (expandedNodeId === nodeId) return
+  if (expandedNodeId) collapseExpanded()
+
+  const targetNode = nodes.find((n) => n.id === nodeId)
+  if (!targetNode) return
+
+  expandedNodeId = nodeId
+  savedPositions = new Map(nodes.map((n) => [n.id, { nx: n.nx, ny: n.ny }]))
+  targetPositions = new Map()
+
+  const cx = 0.5
+  const cy = 0.48
+  targetPositions.set(nodeId, { nx: cx, ny: cy })
+
+  const agentRadius = 0.15
+  const clearZone = agentRadius + 0.08
+
+  for (const n of nodes) {
+    if (n.id === nodeId) continue
+    const dx = n.nx - cx
+    const dy = n.ny - cy
+    const dist = Math.hypot(dx, dy) || 0.01
+    if (dist < clearZone) {
+      const pushDist = clearZone + 0.02
+      const angle = Math.atan2(dy, dx)
+      const newNx = Math.min(0.97, Math.max(0.03, cx + Math.cos(angle) * pushDist))
+      const newNy = Math.min(0.95, Math.max(0.05, cy + Math.sin(angle) * pushDist))
+      targetPositions.set(n.id, { nx: newNx, ny: newNy })
+    }
+  }
+
+  const agentLayoutNodes: LayoutNode[] = []
+  for (let i = 0; i < AGENT_NODES_DEF.length; i++) {
+    const def = AGENT_NODES_DEF[i]
+    const ang = (i / AGENT_NODES_DEF.length) * Math.PI * 2 - Math.PI / 2
+    const anx = cx + Math.cos(ang) * agentRadius
+    const any = cy + Math.sin(ang) * agentRadius
+    const ln: LayoutNode = {
+      id: def.id,
+      company: def.company,
+      isHub: false,
+      nx: cx,
+      ny: cy,
+      x: 0,
+      y: 0,
+      radius: 24,
+      tier: 'downstream',
+      logoLabel: def.logoLabel,
+      logoUrl: def.logoUrl,
+      raw: {
+        id: def.id,
+        company: def.company,
+        logoLabel: def.logoLabel,
+        isHub: false,
+        logoUrl: def.logoUrl,
+      },
+    }
+    agentLayoutNodes.push(ln)
+    targetPositions.set(def.id, { nx: anx, ny: any })
+  }
+
+  nodes.push(...agentLayoutNodes)
+  loadLogos()
+
+  for (const agentNode of agentLayoutNodes) {
+    edges.push({
+      from: nodeId,
+      to: agentNode.id,
+      type: 'downstream',
+      curveJitter: (Math.random() - 0.5) * 10,
+    })
+  }
+
+  const nonAgentNonExpanded = nodes.filter((n) => n.id !== nodeId && !n.id.startsWith('agent-'))
+  for (const agentNode of agentLayoutNodes) {
+    const count = 3 + Math.floor(Math.random() * 3)
+    const shuffled = [...nonAgentNonExpanded].sort(() => Math.random() - 0.5)
+    for (let c = 0; c < Math.min(count, shuffled.length); c++) {
+      edges.push({
+        from: agentNode.id,
+        to: shuffled[c].id,
+        type: 'peer',
+        curveJitter: (Math.random() - 0.5) * 15,
+      })
+    }
+  }
+
+  spawnPhotons()
+  expandAnimStart = performance.now()
+  expandAnimProgress = 0
+}
+
+function collapseExpanded() {
+  if (!expandedNodeId) return
+
+  nodes = nodes.filter((n) => !n.id.startsWith('agent-'))
+  edges = edges.filter((e) => !e.from.startsWith('agent-') && !e.to.startsWith('agent-'))
+  edges = edges.filter(
+    (e) => e.from !== expandedNodeId || !AGENT_NODES_DEF.some((a) => a.id === e.to),
+  )
+
+  for (const n of nodes) {
+    const saved = savedPositions.get(n.id)
+    if (saved) {
+      n.nx = saved.nx
+      n.ny = saved.ny
+    }
+  }
+  syncPixelCoords()
+
+  expandedNodeId = null
+  expandAnimProgress = 1
+  savedPositions.clear()
+  targetPositions.clear()
+  spawnPhotons()
+}
+
 function onPointerDown(ev: MouseEvent) {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
@@ -776,9 +975,19 @@ function onPointerDown(ev: MouseEvent) {
   const my = ev.clientY - rect.top
   const hit = hitTest(mx, my)
   if (hit) {
-    emit('nodeClick', hit.raw)
+    if (hit.id === 'kg-up-wlme') {
+      expandNode('kg-up-wlme')
+    } else if (hit.id.startsWith('agent-')) {
+      // agent nodes are info-only, no popup
+    } else {
+      emit('nodeClick', hit.raw)
+    }
   } else {
-    emit('backToGlobe')
+    if (expandedNodeId) {
+      collapseExpanded()
+    } else {
+      emit('backToGlobe')
+    }
   }
 }
 

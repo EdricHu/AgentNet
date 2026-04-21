@@ -10,8 +10,8 @@
         </div>
 
         <h2 class="cta-title">
-          无需复杂配置，快速接入首个<br />
-          商贸经纪人智能体互联网
+          无需复杂配置，快速接入<br />
+          全球首个产业智能体互联网
         </h2>
 
         <div class="cta-form">
@@ -34,7 +34,7 @@
             <div class="cta-blur-glow"></div>
             <div class="cta-purple-glow"></div>
             <button class="submit-btn" @click="handleSubmit">
-              <span>立即加入</span>
+              <span>立即启用</span>
               <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
           </div>

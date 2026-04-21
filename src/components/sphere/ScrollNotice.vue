@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../../config/agents'
+import { SCROLL_NOTICE_COMPANIES } from '../../config/scrollNoticeData'
 
 const props = defineProps({
   chinaMode: { type: Boolean, default: false },
@@ -33,26 +33,21 @@ interface AgentNotice {
   isTrade?: boolean
 }
 
-const companyNames = CLICK_KG_NODES.filter((n) => !n.isHub).map((n) => n.company)
-
-const globeNotices: AgentNotice[] = companyNames.slice(0, 8).map((name, i) => ({
+const globeNotices: AgentNotice[] = SCROLL_NOTICE_COMPANIES.slice(0, 40).map((name, i) => ({
   from: name,
   connector: '',
   to: '',
-  action: `成为产业智能体互联网第 ${4634 + i} 个节点`,
+  action: `成为产业智能体互联网第 ${3534 + i} 个节点`,
 }))
 
 const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
+const chinaPool = SCROLL_NOTICE_COMPANIES.slice(40)
 const chinaNotices: AgentNotice[] = (() => {
   const list: AgentNotice[] = []
-  const edgePool = CLICK_KG_EDGES.slice(0, 20)
-  const nodeMap = new Map(CLICK_KG_NODES.map((n) => [n.id, n.company]))
-  for (let i = 0; i < edgePool.length && list.length < 10; i++) {
-    const e = edgePool[i]
-    const fromName = nodeMap.get(e.from)
-    const toName = nodeMap.get(e.to)
-    if (!fromName || !toName) continue
-    const isTrade = i % 4 === 2
+  for (let i = 0; i < chinaPool.length - 1 && list.length < 30; i++) {
+    const fromName = chinaPool[i]
+    const toName = chinaPool[(i + 5) % chinaPool.length]
+    const isTrade = i % 5 === 3
     list.push({
       from: `${fromName}智能体`,
       connector: isTrade ? '与' : '->',

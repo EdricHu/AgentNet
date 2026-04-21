@@ -83,11 +83,11 @@ function onGlobeDisappeared() {
   showKnowledgeGraph.value = true
 }
 
-function onBackToGlobe() {
-  showKnowledgeGraph.value = false
-  selectedKgNode.value = null
-  meshSphereRef.value?.revertFromChina()
-}
+// function onBackToGlobe() {
+//   showKnowledgeGraph.value = false
+//   selectedKgNode.value = null
+//   meshSphereRef.value?.revertFromChina()
+// }
 
 function onHoverActive(active: boolean) {
   hoverActive.value = active

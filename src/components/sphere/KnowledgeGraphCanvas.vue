@@ -90,12 +90,12 @@ for (const e of KNOWLEDGE_GRAPH_EDGES) {
 }
 
 function getNodeRadius(n: KnowledgeGraphNode): number {
-  if (n.isHub) return 28
+  if (n.isHub) return 30
   if (n.isUpstream) {
-    if (n.id === 'kg-up-wlme') return 24
-    return 20
+    if (n.id === 'kg-up-wlme') return 32
+    return 24
   }
-  return 14
+  return 16
 }
 
 function buildGraph() {
@@ -178,20 +178,24 @@ function applyLayout() {
     hubNode.ny = 0.5
   }
 
-  const upRadius = 0.22
+  const upRadius = 0.28
   for (let i = 0; i < upstreamNodes.length; i++) {
     const a = (i / upstreamNodes.length) * Math.PI * 2 - Math.PI / 2
     upstreamNodes[i].nx = 0.5 + upRadius * Math.cos(a)
     upstreamNodes[i].ny = 0.5 + upRadius * Math.sin(a)
   }
 
+  const cols = Math.ceil(Math.sqrt(downstreamNodes.length * 1.2))
+  const rows = Math.ceil(downstreamNodes.length / cols)
   for (let i = 0; i < downstreamNodes.length; i++) {
-    const angle = (i / downstreamNodes.length) * Math.PI * 2 + Math.PI / 6
-    const ringIdx = i % 5
-    const baseRadius = ringIdx === 0 ? 0.38 : ringIdx === 1 ? 0.46 : 0.52
-    const jitter = 0.5 + layoutRng() * 0.5
-    downstreamNodes[i].nx = 0.5 + baseRadius * jitter * Math.cos(angle)
-    downstreamNodes[i].ny = 0.5 + baseRadius * jitter * Math.sin(angle)
+    const col = i % cols
+    const row = Math.floor(i / cols)
+    const cellW = 0.82 / cols
+    const cellH = 0.82 / rows
+    const cx = 0.09 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
+    const cy = 0.09 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.5
+    downstreamNodes[i].nx = Math.min(0.95, Math.max(0.05, cx))
+    downstreamNodes[i].ny = Math.min(0.95, Math.max(0.05, cy))
   }
 
   for (const n of nodes) {
@@ -275,8 +279,8 @@ function relaxLayout(iterations: number) {
 
     for (const n of nodes) {
       if (fixedIds.has(n.id)) continue
-      fx[n.id] += (0.5 - n.nx) * 0.006
-      fy[n.id] += (0.5 - n.ny) * 0.006
+      fx[n.id] += (0.5 - n.nx) * 0.001
+      fy[n.id] += (0.5 - n.ny) * 0.001
     }
 
     for (const n of nodes) {
@@ -515,7 +519,7 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
     ctx.clip()
     const isKeyNode = node.isHub || node.raw.isUpstream
     ctx.globalAlpha = isKeyNode ? 1 : dimFactor
-    const logoScale = isKeyNode ? 1.35 : 1.25
+    const logoScale = isKeyNode ? 1.45 : 1.35
     const drawSize = node.radius * 2 * logoScale
     const half = drawSize / 2
     ctx.drawImage(node.logoImg, node.x - half, node.y - half, drawSize, drawSize)

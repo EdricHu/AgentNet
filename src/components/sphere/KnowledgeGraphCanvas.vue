@@ -16,15 +16,18 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { KNOWLEDGE_GRAPH_NODES, KNOWLEDGE_GRAPH_EDGES } from '../../config/agents'
-import type { KnowledgeGraphNode, KgEdgeType } from '../../config/agents'
+import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../../config/agents'
+import type { KnowledgeGraphNode, KnowledgeGraphEdge, KgEdgeType } from '../../config/agents'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  dataNodes: { type: Array as () => KnowledgeGraphNode[], default: () => CLICK_KG_NODES },
+  dataEdges: { type: Array as () => KnowledgeGraphEdge[], default: () => CLICK_KG_EDGES },
 })
 
 const emit = defineEmits<{
   nodeClick: [node: KnowledgeGraphNode]
+  backToGlobe: []
 }>()
 
 const containerRef = ref<HTMLDivElement>()
@@ -81,13 +84,7 @@ let animId = 0
 let dpr = 1
 let hoverNodeId: string | null = null
 
-const nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
-for (const e of KNOWLEDGE_GRAPH_EDGES) {
-  if (e.type === 'upstream' || e.type === 'downstream') {
-    const nodeId = e.type === 'upstream' ? e.from : e.to
-    if (!nodeRoleMap.has(nodeId)) nodeRoleMap.set(nodeId, e.type)
-  }
-}
+let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
 function getNodeRadius(n: KnowledgeGraphNode): number {
   if (n.isHub) return 30
@@ -99,7 +96,15 @@ function getNodeRadius(n: KnowledgeGraphNode): number {
 }
 
 function buildGraph() {
-  nodes = KNOWLEDGE_GRAPH_NODES.map((n) => {
+  nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
+  for (const e of props.dataEdges) {
+    if (e.type === 'upstream' || e.type === 'downstream') {
+      const nodeId = e.type === 'upstream' ? e.from : e.to
+      if (!nodeRoleMap.has(nodeId)) nodeRoleMap.set(nodeId, e.type)
+    }
+  }
+
+  nodes = props.dataNodes.map((n) => {
     let tier: LayoutNode['tier'] = 'peer'
     if (n.isHub) tier = 'hub'
     else if (n.isUpstream) tier = 'upstream'
@@ -129,7 +134,7 @@ function buildGraph() {
 
   const seen = new Set<string>()
   edges = []
-  for (const e of KNOWLEDGE_GRAPH_EDGES) {
+  for (const e of props.dataEdges) {
     const key = [e.from, e.to].sort().join('|')
     if (seen.has(key)) continue
     seen.add(key)
@@ -335,7 +340,7 @@ function spawnPhotons() {
     photons.push({
       edgeIdx: i % edges.length,
       t: Math.random(),
-      speed: 0.004 + Math.random() * 0.006,
+      speed: 0.0015 + Math.random() * 0.0025,
       direction: Math.random() > 0.5 ? 1 : -1,
     })
   }
@@ -758,6 +763,8 @@ function onPointerDown(ev: MouseEvent) {
   const hit = hitTest(mx, my)
   if (hit) {
     emit('nodeClick', hit.raw)
+  } else {
+    emit('backToGlobe')
   }
 }
 

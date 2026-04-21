@@ -9,7 +9,11 @@
       @kg-node-click="onKgNodeClick"
       @globe-disappeared="onGlobeDisappeared"
     />
-    <KnowledgeGraphCanvas :visible="showKnowledgeGraph" @node-click="onKgNodeClick" />
+    <KnowledgeGraphCanvas
+      :visible="showKnowledgeGraph"
+      @node-click="onKgNodeClick"
+      @back-to-globe="onBackToGlobe"
+    />
     <main>
       <HeroSection :hidden="heroHidden" />
       <!-- <AgentCarousel v-if="showCarousel" /> -->
@@ -83,11 +87,11 @@ function onGlobeDisappeared() {
   showKnowledgeGraph.value = true
 }
 
-// function onBackToGlobe() {
-//   showKnowledgeGraph.value = false
-//   selectedKgNode.value = null
-//   meshSphereRef.value?.revertFromChina()
-// }
+function onBackToGlobe() {
+  showKnowledgeGraph.value = false
+  selectedKgNode.value = null
+  meshSphereRef.value?.revertFromChina()
+}
 
 function onHoverActive(active: boolean) {
   hoverActive.value = active

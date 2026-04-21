@@ -7,7 +7,7 @@
         <span class="badge-text">核心能力</span>
       </div>
 
-      <p class="section-desc">智能代管、寻源拓渠</p>
+      <p class="section-desc">代管企业，代跑交易</p>
 
       <!-- 三栏能力卡片 -->
       <div class="abilities-grid">
@@ -31,26 +31,25 @@ import coreAbilityIcon from '@/assets/images/core-ability-icon.svg'
 const abilities = [
   {
     num: '1',
-    title: '自主寻源与智能交易',
-    desc: `仅需语音告诉智能体供需偏好
-智能体自主寻找货源或渠道，智能协商砍价
-从寻源到交易全自动，协同成本趋近于零
-`,
+    title: '代找货源，代谈价格',
+    desc: `告诉智能体你要什么
+它自己找上下游，帮你砍价协商
+从找到买到搞定，全程自动，几乎不用操心`,
   },
   {
     num: '2',
-    title: '自主监控与自动运维',
-    desc: `7*24小时自动监测企业经营状态
-实时发现异常并上报
-自主调整监控，保障稳定运行
+    title: '代看运转，代报异常',
+    desc: `24小时帮你盯企业运营状态
+出问题马上告诉你
+自主监管监控，让生意稳稳当当
 `,
   },
   {
     num: '3',
-    title: '贴心交互与辅助决策',
-    desc: `站在管理者的角度，自然语言对话
-主动提供企业经营分析、预警与建议
-从指令到讨论，辅助企业主敏捷决策`,
+    title: '代出主意，代做参谋',
+    desc: `像自己人一样跟你聊天
+主动给你看数据、提风险、给建议
+不光听指令，还能跟你商量，帮你更快拍板`,
   },
 ]
 </script>
@@ -118,8 +117,11 @@ const abilities = [
 .section-desc {
   font-size: 42px;
   font-weight: 600;
-  color: #fff;
   line-height: 42px;
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   max-width: 800px;
   margin: 0 auto 64px;
 }

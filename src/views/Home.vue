@@ -16,7 +16,7 @@
       @node-click="onCanvasNodeClick"
       @back-to-globe="onBackToGlobe"
     />
-    <main>
+    <main :style="{ pointerEvents: showKnowledgeGraph ? 'none' : 'auto' }">
       <HeroSection :hidden="heroHidden" />
       <CoreAbility />
       <SceneSection />

@@ -168,6 +168,10 @@ onUnmounted(() => {
   opacity: 0;
   transform: translateY(-40px);
   pointer-events: none !important;
+
+  * {
+    pointer-events: none !important;
+  }
 }
 
 .content-inner {

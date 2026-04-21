@@ -236,11 +236,11 @@ function applyLayout() {
   for (let i = 0; i < innerNodes.length; i++) {
     const col = i % cols
     const row = Math.floor(i / cols)
-    const cellW = 0.72 / cols
+    const cellW = 0.78 / cols
     const cellH = 0.72 / rows
-    const cx = 0.14 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
+    const cx = 0.11 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
     const cy = 0.14 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.5
-    innerNodes[i].nx = Math.min(0.88, Math.max(0.12, cx))
+    innerNodes[i].nx = Math.min(0.92, Math.max(0.08, cx))
     innerNodes[i].ny = Math.min(0.88, Math.max(0.12, cy))
   }
 
@@ -257,15 +257,15 @@ function applyLayout() {
     const jitterX = layoutRng() * 0.04
 
     if (isLeft) {
-      outerNodes[i].nx = 0.02 + jitterX
+      outerNodes[i].nx = 0.0 + jitterX
     } else {
-      outerNodes[i].nx = 0.94 + jitterX
+      outerNodes[i].nx = 0.96 + jitterX
     }
     outerNodes[i].ny = Math.min(0.95, Math.max(0.05, baseY + jitterY))
   }
 
   for (const n of nodes) {
-    n.nx = Math.min(0.97, Math.max(0.03, n.nx))
+    n.nx = Math.min(0.99, Math.max(0.01, n.nx))
     n.ny = Math.min(0.95, Math.max(0.05, n.ny))
   }
 
@@ -384,7 +384,7 @@ function relaxLayout(iterations: number) {
 function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
-  const side = Math.min(rect.width * 0.92, rect.height * 0.92, 960)
+  const side = Math.min(rect.width * 0.98, rect.height * 0.92, 1100)
   const offsetX = (rect.width - side) * 0.5
   const offsetY = (rect.height - side) * 0.5
   for (const n of nodes) {
@@ -1243,7 +1243,7 @@ onUnmounted(() => {
 .kg-canvas-container {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 5;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1266,6 +1266,7 @@ onUnmounted(() => {
   bottom: 200px;
   z-index: 10;
   display: flex;
+  pointer-events: none;
 }
 
 .kg-cta-wrapper {

@@ -15,7 +15,7 @@
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { KNOWLEDGE_GRAPH_EDGES, KNOWLEDGE_GRAPH_NODES } from '../../config/agents'
 
-const CHINA_GEO_PATH = '/data/china_full.json'
+const CHINA_GEO_PATH = '/data/china_full.geojson'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -34,22 +34,23 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
  */
 const MAP_CFG = {
   canvasW: 660,
-  canvasH: 540,
-  minLon: 73.5,
-  maxLon: 135.1,
-  minLat: 17,
-  maxLat: 54,
-  scale: 1.15,
+  canvasH: 660,
+  minLon: 73,
+  maxLon: 136,
+  minLat: 2,
+  maxLat: 54.5,
+  scale: 1.35,
   offsetX: 0,
   offsetY: 0,
 }
 
 interface GeoJSONFeature {
   geometry: { type: string; coordinates: number[][][] | number[][][][] }
+  properties?: { name?: string }
 }
 
 let geoLoaded = false
-let borderPaths: number[][][] = []
+let borderPaths: { ring: number[][]; closed: boolean }[] = []
 
 interface FlowParticle {
   edgeIdx: number
@@ -197,6 +198,12 @@ function extractRings(feature: GeoJSONFeature): number[][][] {
   if (type === 'Polygon') {
     return [(coordinates as number[][][])[0]]
   }
+  if (type === 'MultiLineString') {
+    return coordinates as number[][][]
+  }
+  if (type === 'LineString') {
+    return [coordinates as unknown as number[][]]
+  }
   return []
 }
 
@@ -206,8 +213,10 @@ async function loadChinaGeo() {
   const data = await res.json()
   borderPaths = []
   for (const f of data.features as GeoJSONFeature[]) {
+    const geoType = f.geometry.type
+    const isLine = geoType === 'MultiLineString' || geoType === 'LineString'
     for (const ring of extractRings(f)) {
-      borderPaths.push(ring)
+      borderPaths.push({ ring, closed: !isLine })
     }
   }
   geoLoaded = true
@@ -304,7 +313,7 @@ function drawFrame() {
   ctx.strokeStyle = '#6c69b6'
   ctx.lineWidth = 1.2
   ctx.globalAlpha = 0.85
-  for (const ring of borderPaths) {
+  for (const { ring, closed } of borderPaths) {
     if (ring.length < 2) continue
     ctx.beginPath()
     const p0 = project(ring[0][0], ring[0][1], w, h)
@@ -313,7 +322,7 @@ function drawFrame() {
       const p = project(ring[i][0], ring[i][1], w, h)
       ctx.lineTo(p.x, p.y)
     }
-    ctx.closePath()
+    if (closed) ctx.closePath()
     ctx.stroke()
   }
   ctx.globalAlpha = 1

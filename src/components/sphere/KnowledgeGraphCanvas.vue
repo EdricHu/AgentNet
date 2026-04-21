@@ -424,11 +424,12 @@ function spawnPhotons() {
   }
   for (let i = 0; i < agentPeerEdgeIdxs.length; i++) {
     const edgeIdx = agentPeerEdgeIdxs[i]
-    for (let j = 0; j < 2; j++) {
+    const count = i % 5 === 0 ? 1 : 2
+    for (let j = 0; j < count; j++) {
       photons.push({
         edgeIdx,
         t: Math.random(),
-        speed: 0.003 + Math.random() * 0.0045,
+        speed: 0.0024 + Math.random() * 0.0036,
         direction: 1,
         bounce: false,
       })
@@ -659,7 +660,7 @@ function drawPhoton(ctx: CanvasRenderingContext2D, photon: Photon) {
     pos = bezierPoint(pts.start, pts.control, pts.end, photon.t)
   }
 
-  const { r, g, b } = isAgentEdge ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
+  const { r, g, b } = isAgentEdge || isAgentPeer ? { r: 109, g: 243, b: 255 } : edgeColor(edge.type)
 
   const isRelated = isAgentEdge || isAgentPeer
   const dimFactor = expandedNodeId && !isRelated ? 0.2 : 1
@@ -1160,7 +1161,10 @@ function collapseExpanded() {
 }
 
 function scrollToCta() {
-  document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
+  emit('backToGlobe')
+  setTimeout(() => {
+    document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
+  }, 900)
 }
 
 function onPointerDown(ev: MouseEvent) {

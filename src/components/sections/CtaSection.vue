@@ -127,27 +127,55 @@
               </svg>
             </div>
 
-            <h2 class="logged-title">你的产业节点已创建</h2>
+            <h2 class="logged-title">已为您创建采销经纪人智能体</h2>
 
             <p class="logged-desc">
-              {{
-                userStore.userInfo?.moerUserName || userStore.userInfo?.userName || '用户'
-              }}，已成功接入商贸经纪人智能体互联网，您的智能体在这里<br />
+              {{ displayName }}，已成功接入商贸经纪人智能体互联网，您的智能体在这里<br />
               可以自主询盘砍价、学习议价策略、整合采购方案
             </p>
 
-            <button class="logged-btn" @click="handleExperience">
-              <span>立即体验</span>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path
-                  d="M4 10H16M16 10L11 5M16 10L11 15"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
+            <div class="logged-actions">
+              <div class="action-card action-card--primary" @click="handleExperienceMoer('trade')">
+                <span class="action-recommend-badge">推荐体验</span>
+                <div class="action-info">
+                  <span class="action-title">体验企业经纪人智能体</span>
+                  <span class="action-subtitle"
+                    >进入后请在 <strong>右侧</strong> 唤醒采销数字子经纪人</span
+                  >
+                </div>
+                <div class="action-btn action-btn--blue">
+                  <span>进入万贸达</span>
+                  <svg width="16" height="10" viewBox="0 0 16 10" fill="none">
+                    <path
+                      d="M1 5H15M15 5L10 1M15 5L10 9"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="action-card action-card--secondary" @click="handleExperienceMoer('moer')">
+                <div class="action-info">
+                  <span class="action-title">探索更多产业AI智能体</span>
+                  <span class="action-subtitle">产业问数、报告创作、价格预测、企业洞察...</span>
+                </div>
+                <div class="action-btn action-btn--purple">
+                  <span>进入万联摩尔</span>
+                  <svg width="16" height="10" viewBox="0 0 16 10" fill="none">
+                    <path
+                      d="M1 5H15M15 5L10 1M15 5L10 9"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </template>
@@ -158,8 +186,15 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { sendSmsCode, generateTicket, createUserCompany, getCompanyInfo } from '../../api/user'
+import {
+  sendSmsCode,
+  generateTicket,
+  createUserCompany,
+  getCompanyInfo,
+  type CompanyInfoItem,
+} from '../../api/user'
 import { useUserStore } from '../../store/user'
+import { TOKEN_KEY } from '../../api/request'
 import ctaBadgeIcon from '@/assets/images/cta-badge-icon.svg'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
@@ -172,6 +207,7 @@ const verifyCode = ref('')
 const isSending = ref(false)
 const isSubmitting = ref(false)
 const countdown = ref(0)
+const displayName = ref('')
 
 let timer: ReturnType<typeof setInterval> | null = null
 
@@ -181,8 +217,34 @@ const syncLoggedIn = () => {
   isLoggedIn.value = userStore.isLoggedIn
 }
 
-onMounted(() => {
+async function loadUserInfo() {
+  try {
+    await userStore.fetchUserProfile()
+  } catch {
+    console.warn('[CtaSection] 获取用户信息失败')
+  }
+
+  try {
+    const companyRes = await getCompanyInfo()
+    const list: CompanyInfoItem[] = companyRes.model || []
+    if (list.length > 0 && list[0].companyName) {
+      displayName.value = list[0].companyName
+      return
+    }
+  } catch {
+    console.warn('[CtaSection] 查询公司信息失败')
+  }
+
+  const info = userStore.userInfo
+  displayName.value = info?.userName || info?.moerUserName || '用户'
+}
+
+onMounted(async () => {
   window.addEventListener('auth:logout', syncLoggedIn)
+
+  if (userStore.isLoggedIn) {
+    await loadUserInfo()
+  }
 })
 onUnmounted(() => {
   window.removeEventListener('auth:logout', syncLoggedIn)
@@ -245,12 +307,7 @@ const handleSubmit = async () => {
     ElMessage.success('登录成功')
     isLoggedIn.value = true
 
-    try {
-      const companyRes = await getCompanyInfo()
-      console.log('[CtaSection] 用户公司信息:', companyRes)
-    } catch {
-      console.warn('[CtaSection] 查询公司信息失败')
-    }
+    await loadUserInfo()
 
     phone.value = ''
     verifyCode.value = ''
@@ -262,12 +319,23 @@ const handleSubmit = async () => {
   }
 }
 
-const handleExperience = async () => {
+const handleExperienceMoer = async (type: 'trade' | 'moer') => {
   try {
-    const res = await generateTicket(0)
+    const sysType = type === 'trade' ? 0 : 1
+    const res = await generateTicket(sysType)
     const ticket = res.model.ticket
-    const tradeDomain = window.getConfig().TRADE_DOMAIN
-    window.open(`${tradeDomain}?externalTicket=${encodeURIComponent(ticket)}&sysType=0`, '_blank')
+    const token = localStorage.getItem(TOKEN_KEY) || ''
+    const domain =
+      type === 'trade'
+        ? window.getConfig().TRADE_DOMAIN
+        : type === 'moer'
+          ? window.getConfig().MOER_DOMAIN
+          : ''
+    const url = new URL(domain)
+    url.searchParams.set('externalTicket', ticket)
+    url.searchParams.set('sysType', String(sysType))
+    url.searchParams.set('token', token)
+    window.open(url.toString(), '_blank')
   } catch {
     ElMessage.error('获取跳转凭证失败，请重试')
   }
@@ -495,6 +563,7 @@ const handleExperience = async () => {
   margin-top: 14px;
   display: flex;
   justify-content: center;
+  width: 100%;
 }
 
 .cta-blur-glow {
@@ -532,13 +601,8 @@ const handleExperience = async () => {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  width: 294px;
+  width: 100%;
   height: 48px;
-
-  @include mobile {
-    width: 100%;
-    max-width: 327px;
-  }
   padding: 12px 24px;
   border-radius: 12px;
   border: 1px solid #fff;
@@ -568,114 +632,291 @@ const handleExperience = async () => {
 /* ===== 已登录卡片 ===== */
 .logged-card {
   position: relative;
-  width: 672px;
-  border-radius: 24px;
+  width: 720px;
+  max-width: 100%;
+  border-radius: 32px;
 
   @include mobile {
-    width: calc(100% - 32px);
-    max-width: 672px;
-    margin: 0 auto;
+    width: 100%;
+    border-radius: 24px;
   }
 }
 
 .logged-card-border {
   position: absolute;
   inset: 0;
-  border-radius: 24px;
-  padding: 1.5px;
+  border-radius: inherit;
+  padding: 2px;
   background: linear-gradient(
     45deg,
     rgba(49, 137, 255, 1) 0%,
     rgba(121, 255, 217, 1) 47%,
     rgba(179, 86, 243, 1) 100%
   );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
-  mask-composite: exclude;
   pointer-events: none;
+  z-index: 1;
 }
 
 .logged-card-inner {
+  position: relative;
   width: 100%;
-  border-radius: 24px;
-  background: linear-gradient(180deg, rgba(3, 0, 20, 1) 0%, rgba(20, 15, 50, 1) 100%);
-  padding: 60px 40px 48px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(42, 61, 124, 0.4) 100%);
+  backdrop-filter: blur(16px);
+  padding: 64px 0 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
 
   @include mobile {
-    padding: 40px 20px 36px;
+    padding: 32px 0 20px;
   }
 }
 
 .logged-check-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #c55aff 0%, #ff6b8a 100%);
+  width: 48px;
+  height: 48px;
+  border-radius: 52px;
+  background: linear-gradient(
+    143deg,
+    rgba(140, 125, 255, 1) 5%,
+    rgba(229, 81, 255, 1) 62%,
+    rgba(255, 103, 126, 1) 100%
+  );
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 32px;
-  box-shadow: 0 8px 32px rgba(197, 90, 255, 0.4);
+
+  @include mobile {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 20px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
 }
 
 .logged-title {
   font-family: 'PingFang SC', sans-serif;
-  font-size: 36px;
+  font-size: 24px;
   font-weight: 600;
-  line-height: 50px;
-  background: linear-gradient(90deg, #ead9fe 0%, #fff 53%, #cce8ff 100%);
+  line-height: 30px;
+  background: linear-gradient(
+    90deg,
+    rgba(185, 201, 255, 1) 0%,
+    #fff 55%,
+    rgba(243, 186, 255, 1) 100%
+  );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0 0 20px;
+  margin: 0 0 16px;
+  text-align: center;
 
   @include mobile {
-    font-size: 24px;
-    line-height: 34px;
-    text-align: center;
+    font-size: 20px;
+    line-height: 28px;
   }
 }
 
 .logged-desc {
   font-family: 'PingFang SC', sans-serif;
-  font-size: 14px;
-  line-height: 25px;
-  color: #a7a6aa;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 22px;
+  color: #fff;
   text-align: center;
-  margin: 0 0 40px;
+  margin: 0 0 32px;
+  max-width: 464px;
+  padding: 0 20px;
+
+  @include mobile {
+    font-size: 14px;
+    line-height: 22px;
+    margin: 0 0 24px;
+    padding: 0 16px;
+  }
 }
 
-.logged-btn {
+.logged-actions {
+  display: flex;
+  gap: 24px;
+  padding: 0 42px;
+  width: 100%;
+
+  @include mobile {
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 16px;
+  }
+}
+
+.action-card {
+  position: relative;
+  flex: 1;
+  border-radius: 16px;
+  padding: 12px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 140px;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  @include mobile {
+    height: auto;
+    padding: 24px 16px;
+    border-radius: 14px;
+    gap: 12px;
+  }
+}
+
+.action-card--primary {
+  background: linear-gradient(180deg, rgba(86, 83, 248, 1) 0%, rgba(107, 178, 255, 1) 100%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    padding: 1px;
+    background: linear-gradient(0deg, rgba(117, 117, 249, 0) 0%, rgba(194, 206, 255, 1) 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+
+    @include mobile {
+      border-radius: 14px;
+    }
+  }
+}
+
+.action-card--secondary {
+  background: linear-gradient(180deg, rgba(125, 70, 250, 1) 0%, rgba(174, 139, 255, 1) 100%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    padding: 1px;
+    background: linear-gradient(180deg, rgba(220, 194, 255, 1) 0%, rgba(189, 188, 255, 0) 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+
+    @include mobile {
+      border-radius: 14px;
+    }
+  }
+}
+
+.action-recommend-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 3px 8px;
+  border-radius: 0 14px;
+  background: linear-gradient(90deg, rgba(255, 232, 216, 1) 33%, rgba(228, 196, 255, 1) 100%);
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #361b8f;
+  letter-spacing: -0.02em;
+}
+
+.action-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.action-title {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+
+  @include mobile {
+    font-size: 16px;
+  }
+}
+
+.action-subtitle {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 300;
+  color: #fff;
+
+  strong {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  @include mobile {
+    font-size: 11px;
+  }
+}
+
+.action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  width: 294px;
-  height: 48px;
+  gap: 4px;
+  padding: 8px 24px;
+  border-radius: 8px;
+  background: #fff;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
 
   @include mobile {
-    width: 100%;
-    max-width: 327px;
+    padding: 6px 20px;
+    font-size: 16px;
   }
-  border-radius: 12px;
-  border: 1px solid rgba(121, 255, 217, 0.4);
-  background: transparent;
-  color: #fff;
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s;
+}
 
-  &:hover {
-    border-color: rgba(121, 255, 217, 0.7);
-    background: rgba(121, 255, 217, 0.06);
-    transform: translateY(-2px);
-  }
+.action-btn--blue {
+  color: #007aff;
+}
+
+.action-btn--purple {
+  color: #7d46fa;
 }
 </style>

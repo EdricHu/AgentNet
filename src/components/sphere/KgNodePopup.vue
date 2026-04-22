@@ -58,6 +58,7 @@ const positionStyle = computed(() => ({
   position: fixed;
   z-index: 30;
   width: 457px;
+  max-width: calc(100vw - 32px);
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(16, 4, 37, 1) 0%, rgba(15, 29, 73, 1) 100%);
   backdrop-filter: blur(32px);

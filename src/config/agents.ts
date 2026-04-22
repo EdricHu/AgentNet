@@ -297,6 +297,8 @@ export interface KnowledgeGraphNode {
   logoUrl?: string
   /** 是否为外围节点 */
   isOuter?: boolean
+  /** 是否为大号节点（半径翻倍） */
+  isLargeNode?: boolean
   /** 弹窗展示用字段 */
   agentType: string
   distanceLabel: string
@@ -390,6 +392,7 @@ const UPSTREAM_NODES: KnowledgeGraphNode[] = [
     logoLabel: '摩',
     isHub: false,
     isUpstream: true,
+    isLargeNode: true,
     logoUrl: companyLogo,
     ...kgPopupData(0),
   },

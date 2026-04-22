@@ -11,8 +11,9 @@
     />
     <KnowledgeGraphCanvas
       :visible="showKnowledgeGraph"
-      :data-nodes="clickKgNodes"
-      :data-edges="clickKgEdges"
+      :data-nodes="kgNodes"
+      :data-edges="kgEdges"
+      :key="dataVersion"
       @node-click="onCanvasNodeClick"
       @back-to-globe="onBackToGlobe"
     />
@@ -39,8 +40,8 @@ import ChinaKgPopup from '../components/sphere/ChinaKgPopup.vue'
 import KgNodePopup from '../components/sphere/KgNodePopup.vue'
 import KnowledgeGraphCanvas from '../components/sphere/KnowledgeGraphCanvas.vue'
 import type { KnowledgeGraphNode } from '../config/agents'
-import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../config/agents'
 import { getCurStat, type RecentNode } from '../api/user'
+import { useKnowledgeGraph } from '../composables/useKnowledgeGraph'
 
 const CoreAbility = defineAsyncComponent(() => import('../components/sections/CoreAbility.vue'))
 const SceneSection = defineAsyncComponent(() => import('../components/sections/SceneSection.vue'))
@@ -51,8 +52,15 @@ const CtaSection = defineAsyncComponent(() => import('../components/sections/Cta
 const FooterSection = defineAsyncComponent(() => import('../components/layout/FooterSection.vue'))
 const ScrollNotice = defineAsyncComponent(() => import('../components/sphere/ScrollNotice.vue'))
 
-const clickKgNodes = CLICK_KG_NODES
-const clickKgEdges = CLICK_KG_EDGES
+const {
+  kgNodes,
+  kgEdges,
+  selectedNode: selectedKgNode,
+  dataVersion,
+  loadGraphData,
+  deselectNode,
+  isManualUpstream,
+} = useKnowledgeGraph()
 
 const scrollProgress = ref(0)
 const heroHidden = ref(false)
@@ -61,7 +69,6 @@ const recentNodes = ref<RecentNode[]>([])
 const hoverActive = ref(false)
 const showKgPopup = ref(false)
 const showKnowledgeGraph = ref(false)
-const selectedKgNode = ref<KnowledgeGraphNode | null>(null)
 const meshSphereRef = ref<InstanceType<typeof MeshSphere> | null>(null)
 
 const KG_POPUP_POS = {
@@ -71,8 +78,10 @@ const KG_POPUP_POS = {
 
 function onChinaTransition(active: boolean) {
   heroHidden.value = active
-  if (!active) {
-    selectedKgNode.value = null
+  if (active) {
+    loadGraphData()
+  } else {
+    deselectNode()
     showKnowledgeGraph.value = false
   }
 }
@@ -83,7 +92,7 @@ function onGlobeDisappeared() {
 
 function onBackToGlobe() {
   showKnowledgeGraph.value = false
-  selectedKgNode.value = null
+  deselectNode()
   meshSphereRef.value?.revertFromChina()
 }
 
@@ -96,14 +105,14 @@ function onKgNodeClick(node: KnowledgeGraphNode) {
   selectedKgNode.value = selectedKgNode.value?.id === node.id ? null : node
 }
 
-function onCanvasNodeClick(node: { id: string; company: string }) {
-  if (selectedKgNode.value?.id === node.id) {
-    selectedKgNode.value = null
-    return
-  }
-  const fullNode = clickKgNodes.find((n) => n.id === node.id)
-  if (fullNode) {
-    selectedKgNode.value = fullNode
+function onCanvasNodeClick(node: {
+  id: string
+  company: string
+  drillDown?: boolean
+  logoUrl?: string
+}) {
+  if (node.drillDown && !isManualUpstream(node.id)) {
+    loadGraphData(node.id, node.logoUrl)
   }
 }
 
@@ -129,7 +138,7 @@ async function fetchCurStat() {
       recentNodes.value = res.model.recentNodes || []
     }
   } catch {
-    // 接口失败时保留上次数据或使用组件内默认值
+    // 接口失败时保留上次数据
   }
 }
 
@@ -162,6 +171,8 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .home-page {
   position: relative;
+  width: 100%;
+  max-width: 100vw;
   overflow-x: hidden;
 }
 

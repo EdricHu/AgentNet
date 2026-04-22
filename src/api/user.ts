@@ -82,9 +82,21 @@ export const createUserCompany = (mobile: string, companyName: string) => {
   })
 }
 
+export interface CompanyInfoItem {
+  id: number
+  creatorId: string
+  createTime: string
+  lastUpdaterId: string
+  lastUpdateTime: string
+  userId: string
+  mobile: string
+  companyCode: string
+  companyName: string
+}
+
 /** 查询用户公司信息 */
 export const getCompanyInfo = () => {
-  return request.post<unknown, BaseResponse<unknown>>(`${AGENTNET_PREFIX}/companyInfo`)
+  return request.post<unknown, BaseResponse<CompanyInfoItem[]>>(`${AGENTNET_PREFIX}/companyInfo`)
 }
 
 export interface RecentNode {

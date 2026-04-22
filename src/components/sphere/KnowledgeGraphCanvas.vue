@@ -31,6 +31,7 @@ export interface KgNode {
   isHub: boolean
   isUpstream?: boolean
   isOuter?: boolean
+  isLargeNode?: boolean
   logoUrl?: string
 }
 
@@ -49,7 +50,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-  nodeClick: [node: KgNode]
+  nodeClick: [node: KgNode & { drillDown?: boolean }]
   backToGlobe: []
 }>()
 
@@ -128,12 +129,15 @@ let agentTargetPositions: Map<string, { nx: number; ny: number }> = new Map()
 
 let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
+function isFixedUpstream(id: string): boolean {
+  return id.startsWith('manual-up-') || id.startsWith('kg-up-')
+}
+
 function getNodeRadius(n: KgNode): number {
+  if (n.isLargeNode) return 48
+  if (isFixedUpstream(n.id) && n.isUpstream) return 32
   if (n.isHub) return 30
-  if (n.isUpstream) {
-    if (n.id === 'kg-up-wlme') return 32
-    return 24
-  }
+  if (n.isUpstream) return 24
   return 16
 }
 
@@ -236,12 +240,12 @@ function applyLayout() {
   for (let i = 0; i < innerNodes.length; i++) {
     const col = i % cols
     const row = Math.floor(i / cols)
-    const cellW = 0.78 / cols
-    const cellH = 0.72 / rows
-    const cx = 0.11 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.5
-    const cy = 0.14 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.5
-    innerNodes[i].nx = Math.min(0.92, Math.max(0.08, cx))
-    innerNodes[i].ny = Math.min(0.88, Math.max(0.12, cy))
+    const cellW = 0.88 / cols
+    const cellH = 0.84 / rows
+    const cx = 0.06 + col * cellW + cellW / 2 + (layoutRng() - 0.5) * cellW * 0.4
+    const cy = 0.08 + row * cellH + cellH / 2 + (layoutRng() - 0.5) * cellH * 0.4
+    innerNodes[i].nx = Math.min(0.96, Math.max(0.04, cx))
+    innerNodes[i].ny = Math.min(0.96, Math.max(0.04, cy))
   }
 
   const halfOuter = Math.ceil(outerNodes.length / 2)
@@ -265,11 +269,11 @@ function applyLayout() {
   }
 
   for (const n of nodes) {
-    n.nx = Math.min(0.99, Math.max(0.01, n.nx))
-    n.ny = Math.min(0.95, Math.max(0.05, n.ny))
+    n.nx = Math.min(0.98, Math.max(0.02, n.nx))
+    n.ny = Math.min(0.98, Math.max(0.02, n.ny))
   }
 
-  relaxLayout(100)
+  relaxLayout(200)
 }
 
 function relaxLayout(iterations: number) {
@@ -281,7 +285,14 @@ function relaxLayout(iterations: number) {
     if (n.raw.isUpstream) fixedIds.add(n.id)
   }
 
-  const minSep = 0.2
+  const radiusMap = new Map(nodes.map((n) => [n.id, n.radius]))
+  const refSide = 1000
+
+  function getMinSep(a: LayoutNode, b: LayoutNode): number {
+    const rA = (radiusMap.get(a.id) || 16) / refSide
+    const rB = (radiusMap.get(b.id) || 16) / refSide
+    return (rA + rB) * 3.5 + 0.03
+  }
 
   for (let iter = 0; iter < iterations; iter++) {
     const fx: Record<string, number> = {}
@@ -306,11 +317,12 @@ function relaxLayout(iterations: number) {
           d = 0.01
         }
 
-        if (d < minSep) {
-          const push = (0.002 * (minSep - d)) / d
+        const sep = getMinSep(a, b)
+        if (d < sep) {
+          const push = (0.005 * (sep - d)) / d
           const ux = dx / d
           const uy = dy / d
-          const perpScale = 0.3 * (1 - d / minSep)
+          const perpScale = 0.3 * (1 - d / sep)
           const px = -uy * perpScale * ((i + j) % 2 === 0 ? 1 : -1)
           const py = ux * perpScale * ((i + j) % 2 === 0 ? 1 : -1)
           fx[a.id] -= (ux + px) * push
@@ -345,16 +357,16 @@ function relaxLayout(iterations: number) {
 
     for (const n of nodes) {
       if (fixedIds.has(n.id)) continue
-      fx[n.id] += (0.5 - n.nx) * 0.001
-      fy[n.id] += (0.5 - n.ny) * 0.001
+      fx[n.id] += (0.5 - n.nx) * 0.0002
+      fy[n.id] += (0.5 - n.ny) * 0.0002
     }
 
     for (const n of nodes) {
       if (fixedIds.has(n.id)) continue
       n.nx += fx[n.id]
       n.ny += fy[n.id]
-      n.nx = Math.min(0.95, Math.max(0.05, n.nx))
-      n.ny = Math.min(0.95, Math.max(0.05, n.ny))
+      n.nx = Math.min(0.98, Math.max(0.02, n.nx))
+      n.ny = Math.min(0.98, Math.max(0.02, n.ny))
     }
   }
 
@@ -365,17 +377,18 @@ function relaxLayout(iterations: number) {
       const dx = nodes[j].nx - nodes[i].nx
       const dy = nodes[j].ny - nodes[i].ny
       const d = Math.hypot(dx, dy)
-      if (d < minSep) {
+      const sep = getMinSep(nodes[i], nodes[j])
+      if (d < sep) {
         const angle = Math.atan2(dy, dx) + (Math.PI / 4) * ((i + j) % 2 === 0 ? 1 : -1)
-        const moveD = (minSep - d) / 2 + 0.005
+        const moveD = (sep - d) / 2 + 0.005
         nodes[i].nx -= Math.cos(angle) * moveD
         nodes[i].ny -= Math.sin(angle) * moveD
         nodes[j].nx += Math.cos(angle) * moveD
         nodes[j].ny += Math.sin(angle) * moveD
-        nodes[i].nx = Math.min(0.95, Math.max(0.05, nodes[i].nx))
-        nodes[i].ny = Math.min(0.95, Math.max(0.05, nodes[i].ny))
-        nodes[j].nx = Math.min(0.95, Math.max(0.05, nodes[j].nx))
-        nodes[j].ny = Math.min(0.95, Math.max(0.05, nodes[j].ny))
+        nodes[i].nx = Math.min(0.98, Math.max(0.02, nodes[i].nx))
+        nodes[i].ny = Math.min(0.98, Math.max(0.02, nodes[i].ny))
+        nodes[j].nx = Math.min(0.98, Math.max(0.02, nodes[j].nx))
+        nodes[j].ny = Math.min(0.98, Math.max(0.02, nodes[j].ny))
       }
     }
   }
@@ -697,18 +710,22 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
   const dimFactor = overlapAlpha
 
   if (node.isHub || node.raw.isUpstream) {
+    const isManualUp = node.id.startsWith('manual-up-') || node.id.startsWith('kg-up-')
     const pulse = (Math.sin(now / 600) + 1) * 0.5
     const glowScale = node.isHub ? 1 : 0.6
     const glowR = node.radius + (12 + pulse * 6) * glowScale
     const glow = ctx.createRadialGradient(node.x, node.y, node.radius, node.x, node.y, glowR)
-    if (node.isHub) {
+    if (isManualUp) {
+      glow.addColorStop(0, `rgba(140, 246, 255, ${0.65 * dimFactor})`)
+      glow.addColorStop(0.5, `rgba(140, 246, 255, ${0.45 * dimFactor})`)
+    } else if (node.isHub) {
       glow.addColorStop(0, `rgba(108, 105, 182, ${0.4 * dimFactor})`)
       glow.addColorStop(0.5, `rgba(44, 98, 230, ${0.15 * dimFactor})`)
     } else {
       glow.addColorStop(0, `rgba(224, 190, 255, ${0.35 * dimFactor})`)
       glow.addColorStop(0.5, `rgba(168, 85, 247, ${0.12 * dimFactor})`)
     }
-    glow.addColorStop(1, 'rgba(44, 98, 230, 0)')
+    glow.addColorStop(1, isManualUp ? 'rgba(140, 246, 255, 0)' : 'rgba(44, 98, 230, 0)')
     ctx.beginPath()
     ctx.fillStyle = glow
     ctx.arc(node.x, node.y, glowR, 0, Math.PI * 2)
@@ -716,8 +733,10 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
 
     const ringR = node.radius + (4 + pulse * 3) * glowScale
     ctx.beginPath()
-    ctx.strokeStyle = `rgba(180, 210, 255, ${(0.3 + pulse * 0.2) * dimFactor})`
-    ctx.lineWidth = node.isHub ? 1.5 : 1
+    ctx.strokeStyle = isManualUp
+      ? `rgba(140, 246, 255, ${(0.4 + pulse * 0.2) * dimFactor})`
+      : `rgba(180, 210, 255, ${(0.3 + pulse * 0.2) * dimFactor})`
+    ctx.lineWidth = isManualUp ? 2.5 : node.isHub ? 1.5 : 1
     ctx.arc(node.x, node.y, ringR, 0, Math.PI * 2)
     ctx.stroke()
   }
@@ -725,17 +744,15 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
   if (node.logoImg && node.logoImg.complete && node.logoImg.naturalWidth > 0) {
     ctx.save()
     ctx.globalAlpha = dimFactor
-    const imgW = node.logoImg.naturalWidth
-    const imgH = node.logoImg.naturalHeight
-    const drawArea = node.radius * 2 * 0.85
-    const scale = Math.min(drawArea / imgW, drawArea / imgH)
-    const dw = imgW * scale
-    const dh = imgH * scale
-    const clipR = Math.min(dw, dh) / 2
     ctx.beginPath()
-    ctx.arc(node.x, node.y, clipR, 0, Math.PI * 2)
+    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2)
     ctx.closePath()
     ctx.clip()
+    const imgW = node.logoImg.naturalWidth
+    const imgH = node.logoImg.naturalHeight
+    const scale = Math.max((node.radius * 2) / imgW, (node.radius * 2) / imgH)
+    const dw = imgW * scale
+    const dh = imgH * scale
     ctx.drawImage(node.logoImg, node.x - dw / 2, node.y - dh / 2, dw, dh)
     ctx.globalAlpha = 1
     ctx.restore()
@@ -778,13 +795,6 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
     ctx.textBaseline = 'middle'
     ctx.fillText(node.logoLabel, node.x, node.y)
   }
-
-  ctx.beginPath()
-  const borderAlpha = (node.isHub || node.raw.isUpstream ? 0.5 : 0.3) * dimFactor
-  ctx.strokeStyle = `rgba(255, 255, 255, ${borderAlpha})`
-  ctx.lineWidth = node.isHub ? 2.5 : node.raw.isUpstream ? 2 : 1.5
-  ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2)
-  ctx.stroke()
 
   const isAgent = node.id.startsWith('agent-')
   if (!isAgent) {
@@ -1177,12 +1187,12 @@ function onPointerDown(ev: MouseEvent) {
   const my = ev.clientY - rect.top
   const hit = hitTest(mx, my)
   if (hit) {
-    if (hit.id === 'kg-up-wlme') {
-      expandNode('kg-up-wlme')
+    if (hit.raw.isLargeNode) {
+      expandNode(hit.id)
     } else if (hit.id.startsWith('agent-')) {
       // agent nodes are info-only, no popup
     } else {
-      emit('nodeClick', hit.raw)
+      emit('nodeClick', { ...hit.raw, drillDown: true })
     }
   } else {
     if (expandedNodeId) {

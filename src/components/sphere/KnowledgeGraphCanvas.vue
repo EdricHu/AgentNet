@@ -384,9 +384,10 @@ function relaxLayout(iterations: number) {
 function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
-  const sideBase = Math.min(rect.width * 0.98, rect.height * 0.92, 1100)
-  const sideX = sideBase + 60
-  const sideY = sideBase
+  const isMobile = rect.width < 768
+  const sideBase = Math.min(rect.width * (isMobile ? 0.92 : 0.98), rect.height * 0.92, 1100)
+  const sideX = isMobile ? sideBase : sideBase + 60
+  const sideY = isMobile ? sideBase * (rect.height / rect.width) * 0.85 : sideBase
   const offsetX = (rect.width - sideX) * 0.5
   const offsetY = (rect.height - sideY) * 0.5
   for (const n of nodes) {
@@ -1269,6 +1270,11 @@ onUnmounted(() => {
   z-index: 10;
   display: flex;
   pointer-events: none;
+
+  @include mobile {
+    left: 24px;
+    bottom: 120px;
+  }
 }
 
 .kg-cta-wrapper {

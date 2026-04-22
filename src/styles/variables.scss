@@ -9,3 +9,11 @@ $border-light: rgba(255, 255, 255, 0.1);
 $border-accent: rgba(255, 255, 255, 0.2);
 $content-width: 1200px;
 $nav-height: 72px;
+
+$mobile-breakpoint: 768px;
+
+@mixin mobile {
+  @media (max-width: #{$mobile-breakpoint}) {
+    @content;
+  }
+}

@@ -27,6 +27,13 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          additionalData: `@use "@/styles/variables" as *;\n`,
+        },
+      },
+    },
     build: {
       cssMinify: 'esbuild',
       rolldownOptions: {

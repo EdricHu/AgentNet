@@ -1,5 +1,5 @@
 <template>
-  <header class="nav-header" :class="{ scrolled: isScrolled }">
+  <header class="nav-header" :class="{ scrolled: isScrolled, 'menu-open': isMenuOpen }">
     <div class="nav-container">
       <div class="logo" @click="scrollTo('hero')">
         <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
@@ -19,12 +19,43 @@
       <button class="cta-btn" @click="scrollTo('cta')">
         <span>立即体验</span>
       </button>
+      <button
+        type="button"
+        class="nav-menu-toggle"
+        :aria-expanded="isMenuOpen"
+        aria-label="打开菜单"
+        @click="toggleMenu"
+      >
+        <span class="nav-menu-toggle__bar" />
+        <span class="nav-menu-toggle__bar" />
+        <span class="nav-menu-toggle__bar" />
+      </button>
+    </div>
+    <div
+      v-show="isMenuOpen"
+      class="nav-mobile-backdrop"
+      aria-hidden="true"
+      @click="closeMenu"
+    />
+    <div class="nav-mobile-panel" :class="{ 'nav-mobile-panel--open': isMenuOpen }">
+      <nav class="nav-mobile-links">
+        <a
+          v-for="item in navItems"
+          :key="`m-${item.id}`"
+          class="nav-mobile-link"
+          :class="{ active: activeSection === item.id }"
+          @click="scrollTo(item.id)"
+        >
+          {{ item.label }}
+        </a>
+      </nav>
+      <button type="button" class="nav-mobile-cta" @click="scrollTo('cta')">立即体验</button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import logoSvg from '@/assets/images/logo.svg'
 
 const navItems = [
@@ -36,6 +67,7 @@ const navItems = [
 
 const isScrolled = ref(false)
 const activeSection = ref('hero')
+const isMenuOpen = ref(false)
 
 const sectionIds = navItems.map((item) => item.id)
 
@@ -56,10 +88,26 @@ const handleScroll = () => {
   updateActiveSection()
 }
 
+function toggleMenu() {
+  isMenuOpen.value = !isMenuOpen.value
+}
+
+function closeMenu() {
+  isMenuOpen.value = false
+}
+
+watch(isMenuOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
 onMounted(() => window.addEventListener('scroll', handleScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', handleScroll))
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+  document.body.style.overflow = ''
+})
 
 const scrollTo = (id: string) => {
+  closeMenu()
   const el = document.getElementById(id)
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -87,6 +135,18 @@ const scrollTo = (id: string) => {
     backdrop-filter: blur(60px);
     -webkit-backdrop-filter: blur(60px);
   }
+
+  &.menu-open {
+    .nav-menu-toggle__bar:nth-child(1) {
+      transform: translateY(8px) rotate(45deg);
+    }
+    .nav-menu-toggle__bar:nth-child(2) {
+      opacity: 0;
+    }
+    .nav-menu-toggle__bar:nth-child(3) {
+      transform: translateY(-8px) rotate(-45deg);
+    }
+  }
 }
 
 .nav-container {
@@ -97,6 +157,10 @@ const scrollTo = (id: string) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
+  @include mobile {
+    padding: 0 16px;
+  }
 }
 
 .logo {
@@ -104,6 +168,7 @@ const scrollTo = (id: string) => {
   align-items: center;
   gap: 12px;
   cursor: pointer;
+  z-index: 1002;
 
   .logo-icon {
     width: 26px;
@@ -124,6 +189,10 @@ const scrollTo = (id: string) => {
   display: flex;
   align-items: center;
   gap: 32px;
+
+  @include mobile {
+    display: none;
+  }
 }
 
 .nav-link {
@@ -167,6 +236,130 @@ const scrollTo = (id: string) => {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.4);
     color: #fff;
+  }
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.nav-menu-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 1002;
+  -webkit-tap-highlight-color: transparent;
+
+  @include mobile {
+    display: flex;
+  }
+}
+
+.nav-menu-toggle__bar {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: #fff;
+  border-radius: 1px;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.nav-mobile-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  top: 72px;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1000;
+
+  @include mobile {
+    display: block;
+  }
+}
+
+.nav-mobile-panel {
+  display: none;
+  position: fixed;
+  top: 72px;
+  left: 0;
+  right: 0;
+  padding: 24px 16px 32px;
+  background: rgba(3, 0, 20, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  z-index: 1001;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+
+  @include mobile {
+    display: block;
+  }
+
+  &--open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.nav-mobile-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-mobile-link {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 14px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover,
+  &.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  &.active {
+    font-weight: 500;
+  }
+}
+
+.nav-mobile-cta {
+  margin-top: 20px;
+  width: 100%;
+  height: 44px;
+  border-radius: 32px;
+  border: 1px solid rgba(217, 217, 217, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
   }
 }
 </style>

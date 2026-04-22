@@ -7,7 +7,7 @@
         <span class="badge-text">核心能力</span>
       </div>
 
-      <p class="section-desc">代管企业，代跑交易</p>
+      <p class="section-desc">全网撮合，高效执行</p>
 
       <!-- 三栏能力卡片 -->
       <div class="abilities-grid">
@@ -31,25 +31,24 @@ import coreAbilityIcon from '@/assets/images/core-ability-icon.svg'
 const abilities = [
   {
     num: '1',
-    title: '找货源，代谈价格',
-    desc: `告诉智能体你要什么
-它自己找上下游，帮你砍价协商
-从找到买到搞定，全程自动，几乎不用操心`,
+    title: '货品寻源，价格磋商',
+    desc: `向智能体阐述您的需求
+它会全网寻找上下游，全力协助您进行价格磋商
+全程代管，省力省心`,
   },
   {
     num: '2',
-    title: '看运转，代报异常',
-    desc: `24小时帮你盯企业运营状态
-出问题马上告诉你
-自主监管监控，让生意稳稳当当
-`,
+    title: '运营监控，风险预警',
+    desc: `24小时监控企业运营状态
+一旦风险超标，即刻触发预警机制
+全天监控，安全合规`,
   },
   {
     num: '3',
-    title: '出主意，代做参谋',
-    desc: `像自己人一样跟你聊天
-主动给你看数据、提风险、给建议
-不光听指令，还能跟你商量，帮你更快拍板`,
+    title: '系统研判，成交撮合',
+    desc: `全产业视角，多维度体系
+结合宏观环境、行业趋势和竞争对手分析，
+为您提供成交概率更高的专业建议`,
   },
 ]
 </script>
@@ -58,6 +57,10 @@ const abilities = [
 .core-ability-section {
   position: relative;
   padding: 120px 40px;
+
+  @include mobile {
+    padding: 60px 16px;
+  }
 }
 
 .section-container {
@@ -78,6 +81,7 @@ const abilities = [
   // 渐变边框需要用 outline + 伪元素实现（border-image 不支持 border-radius）
   position: relative;
   margin-bottom: 32px;
+  backdrop-filter: blur(28px);
 
   &::before {
     content: '';
@@ -124,12 +128,23 @@ const abilities = [
   background-clip: text;
   max-width: 800px;
   margin: 0 auto 64px;
+
+  @include mobile {
+    font-size: 28px;
+    line-height: 36px;
+    margin-bottom: 40px;
+  }
 }
 
 .abilities-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 21px;
+
+  @include mobile {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
 }
 
 // 卡片：渐变边框 + backdrop-filter + 内部紫色光晕
@@ -140,6 +155,11 @@ const abilities = [
   overflow: hidden;
   backdrop-filter: blur(48px);
   transition: transform 0.3s;
+
+  @include mobile {
+    height: auto;
+    min-height: 0;
+  }
 
   // 渐变边框
   &::before {
@@ -183,6 +203,10 @@ const abilities = [
   z-index: 1;
   padding: 54px 42px 40px;
   text-align: left;
+
+  @include mobile {
+    padding: 32px 24px 28px;
+  }
 }
 
 .ability-num {
@@ -204,6 +228,12 @@ const abilities = [
   line-height: 42px;
   color: #fff;
   margin-bottom: 28px;
+
+  @include mobile {
+    font-size: 22px;
+    line-height: 32px;
+    margin-bottom: 16px;
+  }
 }
 
 .ability-desc {

@@ -138,6 +138,12 @@ onUnmounted(() => {
   height: 100vh;
   min-height: 800px;
   max-height: 960px;
+
+  @include mobile {
+    min-height: 100dvh;
+    max-height: none;
+    height: 100dvh;
+  }
   user-select: none;
   pointer-events: none;
   overflow: hidden;
@@ -162,6 +168,14 @@ onUnmounted(() => {
   transition:
     opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+
+  @include mobile {
+    left: 24px;
+    right: 24px;
+    top: auto;
+    bottom: 38%;
+    justify-content: flex-start;
+  }
 }
 
 .hero-content--hidden {
@@ -191,6 +205,11 @@ onUnmounted(() => {
   font-size: 56px;
   font-weight: 600;
   line-height: 80px;
+
+  @include mobile {
+    font-size: 32px;
+    line-height: 44px;
+  }
   background: linear-gradient(
     90deg,
     rgba(234, 217, 254, 1) 6%,
@@ -291,6 +310,12 @@ onUnmounted(() => {
   color: #ffffff;
   text-align: center;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+
+  @include mobile {
+    font-size: 15px;
+    line-height: 26px;
+    text-align: left;
+  }
 }
 
 .hero-stats__count {

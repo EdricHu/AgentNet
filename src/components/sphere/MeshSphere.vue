@@ -1343,8 +1343,10 @@ function init() {
   const h = container.clientHeight
 
   scene = new THREE.Scene()
-  camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100)
-  camera.position.set(0, 0.5, 10)
+  const isMobile = w < 768
+  const fov = isMobile ? 55 : 45
+  camera = new THREE.PerspectiveCamera(fov, w / h, 0.1, 100)
+  camera.position.set(0, isMobile ? 0.2 : 0.5, 10)
   camera.lookAt(0, 0, 0)
 
   renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
@@ -1520,6 +1522,9 @@ function handleResize() {
   if (!containerRef.value) return
   const w = containerRef.value.clientWidth
   const h = containerRef.value.clientHeight
+  const isMobile = w < 768
+  camera.fov = isMobile ? 55 : 45
+  camera.position.y = isMobile ? 0.2 : 0.5
   camera.aspect = w / h
   camera.updateProjectionMatrix()
   renderer.setSize(w, h)
@@ -1599,6 +1604,10 @@ onUnmounted(() => {
   pointer-events: none;
   z-index: 5;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 1);
+
+  @include mobile {
+    display: none;
+  }
 }
 
 .sphere-overlay {

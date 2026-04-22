@@ -123,6 +123,13 @@ onUnmounted(() => {
   overflow: hidden;
   z-index: 20;
   pointer-events: none;
+
+  @include mobile {
+    left: 16px;
+    width: calc(100vw - 32px);
+    max-width: 321px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .scroll-track {

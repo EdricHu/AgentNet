@@ -14,7 +14,7 @@
         </svg>
       </div>
       <p class="copyright">
-        Copyright © 2026 万联易达科技有限公司
+        Copyright © 2026 北京万联智链科技有限公司
         <a
           href="https://beian.miit.gov.cn/"
           target="_blank"
@@ -35,6 +35,10 @@
   position: relative;
   z-index: 2;
   padding: 40px 40px 32px;
+
+  @include mobile {
+    padding: 40px 16px 32px;
+  }
 }
 
 .footer-container {

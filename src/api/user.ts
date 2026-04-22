@@ -72,6 +72,21 @@ export const logout = () => {
   })
 }
 
+const AGENTNET_PREFIX = '/gateway/aim-platform/v1/agentnet'
+
+/** 创建用户公司信息 */
+export const createUserCompany = (mobile: string, companyName: string) => {
+  return request.post<unknown, BaseResponse<null>>(`${AGENTNET_PREFIX}/user/create`, {
+    mobile,
+    companyName,
+  })
+}
+
+/** 查询用户公司信息 */
+export const getCompanyInfo = () => {
+  return request.post<unknown, BaseResponse<unknown>>(`${AGENTNET_PREFIX}/companyInfo`)
+}
+
 export interface TicketResult {
   ticket: string
 }

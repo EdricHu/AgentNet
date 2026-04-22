@@ -50,18 +50,23 @@ import benefitIcon3 from '@/assets/images/benefit-icon-3.svg'
 const benefits = [
   {
     icon: benefitIcon1,
-    title: '一个全能经纪人',
-    desc: '以前靠人工，一名采购员一天最多触达 10 家供应商；现在依托 AI 采销经纪人，单日自主触达 100+ 供应商，自动多轮询价、比价、促单。',
+    title: '触达企业更多',
+    desc: `传统模式：纯靠人工，一名采购员一天最多触达10家供应商
+AI采销经纪人模式：单日自主触达100+供应商，自动多轮询价、比价、促单`,
   },
   {
     icon: benefitIcon2,
-    title: '一个高效经纪人',
-    desc: '传统采销依赖人工反复询价、比价和跟进，效率低；现在，多智能体协同自动完成触达、询价、比对与决策支持，突破关键瓶颈。',
+    title: '决策效率更高',
+    desc: `传统模式：采销依赖人工反复询价、比价和跟进，效率低
+AI采销经纪人模式：多智能体协同自动完成触达、询价、比对与决策支持，突破关键瓶颈`,
   },
   {
     icon: benefitIcon3,
-    title: '一个可信经纪人',
-    desc: '以前人工沟通撮合，容易出现吃回扣、暗箱操作；现在智能体按预设策略开展结构化对话、全程留痕、数据可追溯。',
+    title: '寻租空间更小',
+    desc:  `传统模式：人工沟通撮合，存在利益寻租空间
+    
+AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可追溯
+`,
   },
 ]
 </script>
@@ -70,6 +75,10 @@ const benefits = [
 .benefit-section {
   position: relative;
   padding: 120px 40px;
+
+  @include mobile {
+    padding: 60px 16px;
+  }
 }
 
 .section-container {
@@ -88,6 +97,7 @@ const benefits = [
   background: rgba(205, 150, 217, 0.09);
   position: relative;
   margin-bottom: 32px;
+  backdrop-filter: blur(28px);
 
   &::before {
     content: '';
@@ -133,6 +143,12 @@ const benefits = [
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+
+  @include mobile {
+    font-size: 28px;
+    line-height: 36px;
+    margin-bottom: 40px;
+  }
 }
 
 .benefits-wrapper {
@@ -168,12 +184,20 @@ const benefits = [
     left: 960px;
     top: 121px;
   }
+
+  @include mobile {
+    display: none;
+  }
 }
 
 .benefits-row {
   display: flex;
   position: relative;
   z-index: 1;
+
+  @include mobile {
+    flex-direction: column;
+  }
 }
 
 .benefit-card {
@@ -187,6 +211,11 @@ const benefits = [
 
   &:hover {
     background: linear-gradient(180deg, rgba(3, 0, 20, 1) 50%, rgba(52, 33, 90, 1) 100%);
+  }
+
+  @include mobile {
+    padding: 48px 24px;
+    gap: 32px;
   }
 }
 
@@ -231,6 +260,10 @@ const benefits = [
   flex-shrink: 0;
   height: 204px;
   align-self: center;
+
+  @include mobile {
+    display: none;
+  }
 }
 
 .card-text {
@@ -255,7 +288,8 @@ const benefits = [
     font-weight: 400;
     color: #a7a6aa;
     line-height: 32px;
-    text-align: center;
+    text-align: left;
+    white-space: pre-line;
   }
 }
 </style>

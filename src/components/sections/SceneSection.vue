@@ -106,6 +106,10 @@ const scenes = [
 .scene-section {
   position: relative;
   padding: 120px 40px;
+
+  @include mobile {
+    padding: 60px 16px;
+  }
 }
 
 .section-container {
@@ -125,6 +129,7 @@ const scenes = [
   background: rgba(205, 150, 217, 0.09);
   position: relative;
   margin-bottom: 32px;
+  backdrop-filter: blur(28px);
 
   &::before {
     content: '';
@@ -170,6 +175,12 @@ const scenes = [
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+
+  @include mobile {
+    font-size: 28px;
+    line-height: 36px;
+    margin-bottom: 40px;
+  }
 }
 
 .scenes-list {
@@ -202,6 +213,13 @@ const scenes = [
 
   &:hover {
     transform: translateY(-4px);
+  }
+
+  @include mobile {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 }
 
@@ -240,6 +258,15 @@ const scenes = [
   width: 72px;
   height: 72px;
   z-index: 2;
+
+  @include mobile {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 8px;
+  }
 }
 
 .scene-icon {
@@ -255,6 +282,11 @@ const scenes = [
   height: 100%;
   display: flex;
   flex-direction: column;
+
+  @include mobile {
+    padding: 24px 16px 28px;
+    height: auto;
+  }
 }
 
 .scene-name {
@@ -265,6 +297,14 @@ const scenes = [
   line-height: 42px;
   margin-left: 66px;
   margin-bottom: 31px;
+
+  @include mobile {
+    margin-left: 0;
+    margin-bottom: 20px;
+    font-size: 22px;
+    line-height: 32px;
+    padding-left: 0;
+  }
 }
 
 // 意图/响应 双栏布局
@@ -273,6 +313,11 @@ const scenes = [
   align-items: flex-start;
   gap: 0;
   flex: 1;
+
+  @include mobile {
+    flex-direction: column;
+    gap: 24px;
+  }
 }
 
 .flow-col {
@@ -284,11 +329,20 @@ const scenes = [
 .flow-left {
   width: 380px;
   flex-shrink: 0;
+
+  @include mobile {
+    width: 100%;
+  }
 }
 
 .flow-right {
   flex: 1;
   margin-left: 16px;
+
+  @include mobile {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 
 .flow-header {
@@ -319,6 +373,10 @@ const scenes = [
     font-weight: 500;
     color: #fff;
     width: 340px;
+
+    @include mobile {
+      width: 100%;
+    }
   }
 
   &.response {
@@ -335,6 +393,10 @@ const scenes = [
   flex-shrink: 0;
   align-self: flex-start;
   margin-top: 12px;
+
+  @include mobile {
+    display: none;
+  }
 
   .divider-line {
     display: block;

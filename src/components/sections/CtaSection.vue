@@ -1,6 +1,5 @@
 <template>
   <section id="cta" class="cta-section">
-    <div class="cta-glow"></div>
     <div class="section-container">
       <template v-if="!isLoggedIn">
         <!-- 未登录：表单 -->

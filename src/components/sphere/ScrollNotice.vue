@@ -20,9 +20,11 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { SCROLL_NOTICE_COMPANIES } from '../../config/scrollNoticeData'
+import type { RecentNode } from '@/api/user'
 
 const props = defineProps({
   chinaMode: { type: Boolean, default: false },
+  recentNodes: { type: Array as () => RecentNode[], default: () => [] },
 })
 
 interface AgentNotice {
@@ -35,19 +37,32 @@ interface AgentNotice {
 
 const companies = SCROLL_NOTICE_COMPANIES
 
-const globeNotices: AgentNotice[] = companies.map((name, i) => ({
+const fallbackGlobeNotices: AgentNotice[] = companies.map((name, i) => ({
   from: name,
   connector: '',
   to: '',
   action: `成为产业智能体互联网第 ${3534 + i} 个节点`,
 }))
 
+const globeQueue = ref<AgentNotice[]>([...fallbackGlobeNotices])
+const seenNodeIndexes = new Set<number>()
+
+function toGlobeNotice(node: RecentNode): AgentNotice {
+  return {
+    from: node.companyName,
+    connector: '',
+    to: '',
+    action: `成为产业智能体互联网第 ${node.nodeIndex} 个节点`,
+  }
+}
+
 const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
-const chinaNotices: AgentNotice[] = (() => {
+
+function buildChinaNotices(src: string[]): AgentNotice[] {
   const list: AgentNotice[] = []
-  for (let i = 0; i < companies.length - 1 && list.length < 30; i++) {
-    const fromName = companies[i]
-    const toName = companies[(i + 5) % companies.length]
+  for (let i = 0; i < src.length - 1 && list.length < 30; i++) {
+    const fromName = src[i]
+    const toName = src[(i + 5) % src.length]
     const isTrade = i % 5 === 3
     list.push({
       from: `${fromName}智能体`,
@@ -58,9 +73,11 @@ const chinaNotices: AgentNotice[] = (() => {
     })
   }
   return list
-})()
+}
 
-const notices = computed(() => (props.chinaMode ? chinaNotices : globeNotices))
+const chinaQueue = ref<AgentNotice[]>(buildChinaNotices(companies))
+
+const notices = computed(() => (props.chinaMode ? chinaQueue.value : globeQueue.value))
 
 const offset = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
@@ -83,6 +100,32 @@ const displayItems = computed(() => {
 const trackStyle = ref({ transform: 'translateY(0)', transition: 'none' })
 
 watch(
+  () => props.recentNodes,
+  (nodes) => {
+    if (!nodes || nodes.length === 0) return
+
+    if (seenNodeIndexes.size === 0) {
+      globeQueue.value = nodes.map(toGlobeNotice)
+      nodes.forEach((n) => seenNodeIndexes.add(n.nodeIndex))
+      const names = nodes.map((n) => n.companyName)
+      chinaQueue.value = buildChinaNotices(names)
+      offset.value = offset.value % Math.max(globeQueue.value.length, 1)
+      return
+    }
+
+    const newNodes = nodes.filter((n) => !seenNodeIndexes.has(n.nodeIndex))
+    if (newNodes.length > 0) {
+      newNodes.forEach((n) => {
+        seenNodeIndexes.add(n.nodeIndex)
+        globeQueue.value.push(toGlobeNotice(n))
+      })
+      const allNames = nodes.map((n) => n.companyName)
+      chinaQueue.value = buildChinaNotices(allNames)
+    }
+  },
+)
+
+watch(
   () => props.chinaMode,
   () => {
     offset.value = 0
@@ -91,7 +134,7 @@ watch(
 )
 
 function scrollUp() {
-  if (isTransitioning || notices.value.length <= VISIBLE_COUNT) return
+  if (isTransitioning || notices.value.length < 2) return
   isTransitioning = true
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
@@ -125,10 +168,12 @@ onUnmounted(() => {
   pointer-events: none;
 
   @include mobile {
+    position: absolute;
     left: 16px;
+    bottom: auto;
+    top: calc(100dvh - 96px - 16px - env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 32px);
     max-width: 321px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 

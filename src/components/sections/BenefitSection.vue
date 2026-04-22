@@ -63,8 +63,8 @@ AI采销经纪人模式：多智能体协同自动完成触达、询价、比对
   {
     icon: benefitIcon3,
     title: '寻租空间更小',
-    desc:  `传统模式：人工沟通撮合，存在利益寻租空间
-    
+    desc: `传统模式：人工沟通撮合，存在利益寻租空间
+
 AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可追溯
 `,
   },
@@ -159,6 +159,14 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
   overflow: hidden;
   background: rgba(3, 0, 20, 0.5);
   backdrop-filter: blur(32px);
+
+  @include mobile {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    overflow: visible;
+  }
 }
 
 // 紫色模糊光斑装饰
@@ -198,6 +206,7 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
 
   @include mobile {
     flex-direction: column;
+    gap: 16px;
   }
 }
 
@@ -215,8 +224,16 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
   }
 
   @include mobile {
-    padding: 48px 24px;
-    gap: 32px;
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    grid-template-rows: auto auto;
+    gap: 0 24px;
+    align-items: center;
+    padding: 24px 36px;
+    border-radius: 24px;
+    border: 1px solid #373448;
+    background: rgba(3, 0, 20, 0.5);
+    backdrop-filter: blur(32px);
   }
 }
 
@@ -230,8 +247,16 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
   justify-content: center;
   overflow: hidden;
   position: relative;
+  flex-shrink: 0;
 
-  // 渐变边框
+  @include mobile {
+    width: 60px;
+    height: 60px;
+    border-radius: 17px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
   &::before {
     content: '';
     position: absolute;
@@ -248,6 +273,10 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
       linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     pointer-events: none;
+
+    @include mobile {
+      border-radius: 17px;
+    }
   }
 
   img {
@@ -274,6 +303,10 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
   gap: 16px;
   max-width: 302px;
 
+  @include mobile {
+    display: contents;
+  }
+
   h3 {
     font-family: 'PingFang SC', sans-serif;
     font-size: 28px;
@@ -281,6 +314,13 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
     color: #fff;
     line-height: 42px;
     text-align: center;
+
+    @include mobile {
+      font-size: 22px;
+      grid-column: 2;
+      grid-row: 1;
+      text-align: left;
+    }
   }
 
   p {
@@ -291,6 +331,14 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
     line-height: 32px;
     text-align: left;
     white-space: pre-line;
+
+    @include mobile {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      color: #e0e0e3;
+      line-height: 24px;
+      margin-top: 24px;
+    }
   }
 }
 </style>

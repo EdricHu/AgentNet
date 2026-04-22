@@ -17,7 +17,12 @@
           <div class="card-content">
             <div class="ability-num">{{ item.num }}</div>
             <h3 class="ability-title">{{ item.title }}</h3>
-            <p class="ability-desc">{{ item.desc }}</p>
+            <div class="ability-desc">
+              <div v-for="(line, li) in item.desc.split('\n')" :key="li" class="desc-line">
+                <span class="desc-dot"></span>
+                <span>{{ line }}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -143,8 +148,8 @@ const abilities = [
   gap: 21px;
 
   @include mobile {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 }
 
@@ -152,14 +157,14 @@ const abilities = [
 .ability-card {
   position: relative;
   border-radius: 24px;
-  height: 348px;
   overflow: hidden;
   backdrop-filter: blur(48px);
   transition: transform 0.3s;
 
   @include mobile {
-    height: 280px;
-    border-radius: 16px;
+    height: auto;
+    min-height: 194px;
+    border-radius: 24px;
   }
 
   &::before {
@@ -180,7 +185,7 @@ const abilities = [
     pointer-events: none;
 
     @include mobile {
-      border-radius: 16px;
+      border-radius: 24px;
     }
   }
 
@@ -209,7 +214,12 @@ const abilities = [
   text-align: left;
 
   @include mobile {
-    padding: 20px 12px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0 16px;
+    padding: 24px 24px 20px;
   }
 }
 
@@ -225,9 +235,11 @@ const abilities = [
   margin-bottom: 40px;
 
   @include mobile {
-    font-size: 40px;
-    line-height: 40px;
-    margin-bottom: 20px;
+    font-size: 42px;
+    line-height: 44px;
+    margin-bottom: 0;
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 
@@ -240,9 +252,11 @@ const abilities = [
   margin-bottom: 28px;
 
   @include mobile {
-    font-size: 16px;
-    line-height: 24px;
-    margin-bottom: 10px;
+    font-size: 22px;
+    line-height: 42px;
+    margin-bottom: 0;
+    grid-column: 2;
+    grid-row: 1;
   }
 }
 
@@ -253,11 +267,28 @@ const abilities = [
   color: #fff;
   line-height: 28px;
   text-align: left;
-  white-space: pre-line;
 
   @include mobile {
-    font-size: 11px;
-    line-height: 18px;
+    font-size: 14px;
+    line-height: 28px;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 16px;
   }
+}
+
+.desc-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.desc-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  margin-top: 11px;
+  flex-shrink: 0;
 }
 </style>

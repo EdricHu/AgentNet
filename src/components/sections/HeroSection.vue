@@ -23,7 +23,7 @@
             height="42"
             viewBox="0 0 42 42"
             fill="none"
-            class="hero-decor-svg"
+            class="hero-decor-svg hero-decor-svg--left"
           >
             <path
               d="M25.4119 33.9694C28.1916 34.1322 29.4755 35.4824 29.0755 36.4624C28.6722 37.4428 25.8388 39.9041 21.0761 40.5616C16.317 41.2193 11.6045 40.9191 9.80636 40.9191C8.01174 40.9191 5.88749 40.6766 6.98311 39.7858C9.53097 37.8157 12.4274 36.2914 15.537 35.2847C19.7149 33.9662 22.6357 33.8002 25.4119 33.9662V33.9694ZM35.307 22.2342C35.1187 23.377 33.8718 26.2885 30.2754 28.4976C27.4185 30.2598 24.1583 31.5209 20.6863 32.1976C18.1083 32.7146 15.6716 33.4201 16.4782 31.9836C17.2848 30.5471 20.014 26.9812 23.9599 24.4752C27.9059 21.9692 29.9864 21.6723 31.7409 21.3211C33.4987 20.97 35.4952 21.0977 35.307 22.2374V22.2342ZM34.097 10.4224C35.5456 10.4224 35.4481 11.6929 35.0616 12.7847C34.6717 13.8701 33.0147 17.1104 30.1544 19.0833C28.2453 20.3953 25.8287 21.535 22.9046 22.4991C23.5566 18.9715 24.9548 16.1974 27.0992 14.1798C30.3124 11.1502 32.6483 10.4255 34.097 10.4255V10.4224ZM27.6 1.01761C28.0665 0.974766 28.534 1.08888 28.9209 1.34004C29.0981 1.45333 29.2481 1.60092 29.3611 1.77312C29.474 1.94531 29.5474 2.13825 29.5763 2.33926L29.6368 2.9011C29.7981 4.70799 29.5024 6.52129 28.773 8.2324C27.6639 10.8182 25.9968 12.8709 23.7785 14.3777C23.3415 12.9986 23.0693 11.8557 22.9718 10.9427C22.8239 9.57 22.8239 8.33135 23.7785 5.19963C24.202 3.80775 25.1229 2.54995 26.5345 1.42624C26.8378 1.1904 27.2094 1.04788 27.6 1.01761Z"
@@ -65,10 +65,11 @@ import ctaArrow from '@/assets/images/cta-arrow.svg'
 
 const props = defineProps({
   hidden: { type: Boolean, default: false },
+  totalCompanyCount: { type: Number, default: 0 },
 })
 
-const totalAgents = 3523
-const MAX_COUNT = 4986
+const totalAgents = ref(3523)
+const MAX_COUNT_OFFSET = 1500
 const BUMP_INTERVAL = 3000
 const displayCount = ref(0)
 const isPumping = ref(false)
@@ -100,9 +101,10 @@ function animateCount(target: number, duration = 2000) {
 function startBumpCycle() {
   stopBumpCycle()
   bumpTimer = setTimeout(function bump() {
-    if (displayCount.value >= MAX_COUNT) return
+    const maxCount = totalAgents.value + MAX_COUNT_OFFSET
+    if (displayCount.value >= maxCount) return
     const increment = Math.floor(Math.random() * 8) + 2
-    const next = Math.min(Math.max(displayCount.value, totalAgents) + increment, MAX_COUNT)
+    const next = Math.min(Math.max(displayCount.value, totalAgents.value) + increment, maxCount)
     isPumping.value = true
     animateCount(next, 600)
     setTimeout(() => {
@@ -133,7 +135,7 @@ watch(
         countTimer = null
       }
       displayCount.value = 0
-      animateCount(totalAgents)
+      animateCount(totalAgents.value)
       startBumpCycle()
     } else if (newVal) {
       stopBumpCycle()
@@ -145,9 +147,26 @@ watch(
   },
 )
 
+watch(
+  () => props.totalCompanyCount,
+  (val, oldVal) => {
+    if (val > 0 && val !== oldVal) {
+      totalAgents.value = val
+      if (displayCount.value < val) {
+        stopBumpCycle()
+        animateCount(val, 1200)
+        startBumpCycle()
+      }
+    }
+  },
+)
+
 onMounted(() => {
+  if (props.totalCompanyCount > 0) {
+    totalAgents.value = props.totalCompanyCount
+  }
   displayCount.value = 0
-  animateCount(totalAgents)
+  animateCount(totalAgents.value)
   startBumpCycle()
 })
 
@@ -199,7 +218,7 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     top: auto;
-    bottom: 18%;
+    bottom: 20%;
     justify-content: center;
     text-align: center;
   }
@@ -239,7 +258,7 @@ onUnmounted(() => {
 
   @include mobile {
     font-size: 36px;
-    line-height: 44px;
+    line-height: 48px;
   }
   background: linear-gradient(
     90deg,
@@ -263,10 +282,22 @@ onUnmounted(() => {
   }
 }
 
+.hero-decor-svg--left {
+  margin-left: -10px;
+
+  @include mobile {
+    margin-left: -6px;
+  }
+}
+
 .hero-cta-area {
   display: flex;
   justify-content: center;
   margin-top: 14px;
+
+  @include mobile {
+    margin-top: 20px;
+  }
 }
 
 .cta-wrapper {

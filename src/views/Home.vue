@@ -17,14 +17,14 @@
       @back-to-globe="onBackToGlobe"
     />
     <main :style="{ pointerEvents: showKnowledgeGraph ? 'none' : 'auto' }">
-      <HeroSection :hidden="heroHidden" />
+      <HeroSection :hidden="heroHidden" :total-company-count="totalCompanyCount" />
       <CoreAbility />
       <SceneSection />
       <BenefitSection />
       <CtaSection />
     </main>
     <FooterSection />
-    <ScrollNotice :china-mode="heroHidden" />
+    <ScrollNotice :china-mode="heroHidden" :recent-nodes="recentNodes" />
     <ChinaKgPopup :visible="showKgPopup" />
     <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
   </div>
@@ -40,6 +40,7 @@ import KgNodePopup from '../components/sphere/KgNodePopup.vue'
 import KnowledgeGraphCanvas from '../components/sphere/KnowledgeGraphCanvas.vue'
 import type { KnowledgeGraphNode } from '../config/agents'
 import { CLICK_KG_NODES, CLICK_KG_EDGES } from '../config/agents'
+import { getCurStat, type RecentNode } from '../api/user'
 
 const CoreAbility = defineAsyncComponent(() => import('../components/sections/CoreAbility.vue'))
 const SceneSection = defineAsyncComponent(() => import('../components/sections/SceneSection.vue'))
@@ -55,6 +56,8 @@ const clickKgEdges = CLICK_KG_EDGES
 
 const scrollProgress = ref(0)
 const heroHidden = ref(false)
+const totalCompanyCount = ref(0)
+const recentNodes = ref<RecentNode[]>([])
 const hoverActive = ref(false)
 const showKgPopup = ref(false)
 const showKnowledgeGraph = ref(false)
@@ -115,11 +118,44 @@ const handleScroll = () => {
   scrollProgress.value = Math.min(1, window.scrollY / heroHeight)
 }
 
-onMounted(() => {
+const POLL_INTERVAL = 5000
+let pollTimer: ReturnType<typeof setTimeout> | null = null
+
+async function fetchCurStat() {
+  try {
+    const res = await getCurStat()
+    if (res.succeed && res.model) {
+      totalCompanyCount.value = res.model.totalCompanyCount
+      recentNodes.value = res.model.recentNodes || []
+    }
+  } catch {
+    // 接口失败时保留上次数据或使用组件内默认值
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setTimeout(async function poll() {
+    await fetchCurStat()
+    pollTimer = setTimeout(poll, POLL_INTERVAL)
+  }, POLL_INTERVAL)
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
+
+onMounted(async () => {
   window.addEventListener('scroll', handleScroll, { passive: true })
+  await fetchCurStat()
+  startPolling()
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  stopPolling()
 })
 </script>
 

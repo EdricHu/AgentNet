@@ -58,7 +58,6 @@
 }
 
 .icp-link {
-  color: #68676b;
   text-decoration: none;
   transition: color 0.3s;
 }

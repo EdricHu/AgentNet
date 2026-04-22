@@ -87,6 +87,21 @@ export const getCompanyInfo = () => {
   return request.post<unknown, BaseResponse<unknown>>(`${AGENTNET_PREFIX}/companyInfo`)
 }
 
+export interface RecentNode {
+  companyName: string
+  nodeIndex: number
+}
+
+export interface CurStatResult {
+  totalCompanyCount: number
+  recentNodes: RecentNode[]
+}
+
+/** 获取当前统计信息（企业总数 + 最新节点） */
+export const getCurStat = () => {
+  return request.post<unknown, BaseResponse<CurStatResult>>(`${AGENTNET_PREFIX}/curStat`)
+}
+
 export interface TicketResult {
   ticket: string
 }

@@ -31,14 +31,14 @@ import coreAbilityIcon from '@/assets/images/core-ability-icon.svg'
 const abilities = [
   {
     num: '1',
-    title: '代找货源，代谈价格',
+    title: '找货源，代谈价格',
     desc: `告诉智能体你要什么
 它自己找上下游，帮你砍价协商
 从找到买到搞定，全程自动，几乎不用操心`,
   },
   {
     num: '2',
-    title: '代看运转，代报异常',
+    title: '看运转，代报异常',
     desc: `24小时帮你盯企业运营状态
 出问题马上告诉你
 自主监管监控，让生意稳稳当当
@@ -46,7 +46,7 @@ const abilities = [
   },
   {
     num: '3',
-    title: '代出主意，代做参谋',
+    title: '出主意，代做参谋',
     desc: `像自己人一样跟你聊天
 主动给你看数据、提风险、给建议
 不光听指令，还能跟你商量，帮你更快拍板`,

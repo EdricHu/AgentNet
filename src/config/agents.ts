@@ -407,7 +407,7 @@ const UPSTREAM_NODES: KnowledgeGraphNode[] = [
   },
   {
     id: 'kg-up-wlr',
-    company: '万联融',
+    company: '万连融',
     city: '武汉',
     lat: 30.3,
     lon: 114.6,

@@ -1344,9 +1344,9 @@ function init() {
 
   scene = new THREE.Scene()
   const isMobile = w < 768
-  const fov = isMobile ? 55 : 45
+  const fov = isMobile ? 72 : 45
   camera = new THREE.PerspectiveCamera(fov, w / h, 0.1, 100)
-  camera.position.set(0, isMobile ? 0.2 : 0.5, 10)
+  camera.position.set(0, isMobile ? 0 : 0.5, 10)
   camera.lookAt(0, 0, 0)
 
   renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
@@ -1430,7 +1430,8 @@ function animate() {
     mainGroup.rotation.y = lerpNum(rotYStart, rotYTarget, e)
     mainGroup.rotation.z = lerpNum(rotZStart, rotZTarget, e)
     mainGroup.position.y = lerpNum(posYStart, posYTarget, e)
-    const targetX = 2.5 * (1 - currentProgress)
+    const isMobileRevert = window.innerWidth < 768
+    const targetX = isMobileRevert ? 0 : 2.5 * (1 - currentProgress)
     mainGroup.position.x = lerpNum(0, targetX, e)
     if (transitionProgress >= 1) {
       sphereMode = 'globe'
@@ -1448,9 +1449,12 @@ function animate() {
   } else if (sphereMode === 'china') {
     // globe is hidden, knowledge graph is shown via separate component
   } else {
-    // globe 模式：正常旋转 + 偏移
-    const offsetX = 2.5 * (1 - currentProgress)
+    const isMobileView = window.innerWidth < 768
+    const offsetX = isMobileView ? 0 : 2.5 * (1 - currentProgress)
     mainGroup.position.x = offsetX
+    if (isMobileView) {
+      mainGroup.position.y = 1.5
+    }
     mainGroup.rotation.y += 0.002
   }
 
@@ -1523,8 +1527,8 @@ function handleResize() {
   const w = containerRef.value.clientWidth
   const h = containerRef.value.clientHeight
   const isMobile = w < 768
-  camera.fov = isMobile ? 55 : 45
-  camera.position.y = isMobile ? 0.2 : 0.5
+  camera.fov = isMobile ? 72 : 45
+  camera.position.y = isMobile ? 0 : 0.5
   camera.aspect = w / h
   camera.updateProjectionMatrix()
   renderer.setSize(w, h)
@@ -1565,6 +1569,7 @@ onUnmounted(() => {
   inset: 0;
   z-index: 0;
   background: #030014;
+  overflow: hidden;
 }
 
 .bg-glow-tr {

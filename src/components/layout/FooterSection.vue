@@ -53,12 +53,12 @@
 
 .copyright {
   font-size: 12px;
-  color: rgba(255, 255, 255, 1);
+  color: #e0e0e3;
   line-height: 22px;
 }
 
 .icp-link {
-  color: rgba(255, 255, 255, 1);
+  color: #68676b;
   text-decoration: none;
   transition: color 0.3s;
 }

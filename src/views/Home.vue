@@ -126,6 +126,7 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .home-page {
   position: relative;
+  overflow-x: hidden;
 }
 
 .back-to-globe-btn {

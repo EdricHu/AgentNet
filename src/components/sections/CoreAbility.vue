@@ -57,6 +57,7 @@ const abilities = [
 .core-ability-section {
   position: relative;
   padding: 120px 40px;
+  overflow: hidden;
 
   @include mobile {
     padding: 60px 16px;
@@ -132,7 +133,7 @@ const abilities = [
   @include mobile {
     font-size: 28px;
     line-height: 36px;
-    margin-bottom: 40px;
+    margin-bottom: 48px;
   }
 }
 
@@ -142,8 +143,8 @@ const abilities = [
   gap: 21px;
 
   @include mobile {
-    grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
   }
 }
 
@@ -157,11 +158,10 @@ const abilities = [
   transition: transform 0.3s;
 
   @include mobile {
-    height: auto;
-    min-height: 0;
+    height: 280px;
+    border-radius: 16px;
   }
 
-  // 渐变边框
   &::before {
     content: '';
     position: absolute;
@@ -178,6 +178,10 @@ const abilities = [
       linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     pointer-events: none;
+
+    @include mobile {
+      border-radius: 16px;
+    }
   }
 
   &:hover {
@@ -205,7 +209,7 @@ const abilities = [
   text-align: left;
 
   @include mobile {
-    padding: 32px 24px 28px;
+    padding: 20px 12px 16px;
   }
 }
 
@@ -219,6 +223,12 @@ const abilities = [
   -webkit-text-fill-color: transparent;
   background-clip: text;
   margin-bottom: 40px;
+
+  @include mobile {
+    font-size: 40px;
+    line-height: 40px;
+    margin-bottom: 20px;
+  }
 }
 
 .ability-title {
@@ -230,9 +240,9 @@ const abilities = [
   margin-bottom: 28px;
 
   @include mobile {
-    font-size: 22px;
-    line-height: 32px;
-    margin-bottom: 16px;
+    font-size: 16px;
+    line-height: 24px;
+    margin-bottom: 10px;
   }
 }
 
@@ -244,5 +254,10 @@ const abilities = [
   line-height: 28px;
   text-align: left;
   white-space: pre-line;
+
+  @include mobile {
+    font-size: 11px;
+    line-height: 18px;
+  }
 }
 </style>

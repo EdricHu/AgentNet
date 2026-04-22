@@ -279,6 +279,7 @@ const handleExperience = async () => {
 .cta-section {
   position: relative;
   padding: 120px 40px;
+  overflow: hidden;
 
   @include mobile {
     padding: 60px 16px;
@@ -384,8 +385,8 @@ const handleExperience = async () => {
 
   @include mobile {
     width: 100%;
-    max-width: 294px;
-    padding: 0 8px;
+    max-width: 327px;
+    padding: 0;
     box-sizing: border-box;
   }
 }
@@ -537,7 +538,7 @@ const handleExperience = async () => {
 
   @include mobile {
     width: 100%;
-    max-width: 294px;
+    max-width: 327px;
   }
   padding: 12px 24px;
   border-radius: 12px;
@@ -660,7 +661,7 @@ const handleExperience = async () => {
 
   @include mobile {
     width: 100%;
-    max-width: 294px;
+    max-width: 327px;
   }
   border-radius: 12px;
   border: 1px solid rgba(121, 255, 217, 0.4);

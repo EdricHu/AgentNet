@@ -75,6 +75,7 @@ AI采销经纪人模式：按照预设策略推进谈判流程、全程数据可
 .benefit-section {
   position: relative;
   padding: 120px 40px;
+  overflow: hidden;
 
   @include mobile {
     padding: 60px 16px;

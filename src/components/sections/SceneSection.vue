@@ -106,6 +106,7 @@ const scenes = [
 .scene-section {
   position: relative;
   padding: 120px 40px;
+  overflow: hidden;
 
   @include mobile {
     padding: 60px 16px;
@@ -216,10 +217,7 @@ const scenes = [
   }
 
   @include mobile {
-    height: auto;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
   }
 }
 
@@ -260,12 +258,10 @@ const scenes = [
   z-index: 2;
 
   @include mobile {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: 56px;
-    height: 56px;
-    margin-bottom: 8px;
+    left: 16px;
+    top: 24px;
+    width: 48px;
+    height: 48px;
   }
 }
 
@@ -284,8 +280,8 @@ const scenes = [
   flex-direction: column;
 
   @include mobile {
-    padding: 24px 16px 28px;
-    height: auto;
+    padding: 24px 16px;
+    height: 100%;
   }
 }
 
@@ -299,10 +295,10 @@ const scenes = [
   margin-bottom: 31px;
 
   @include mobile {
-    margin-left: 0;
-    margin-bottom: 20px;
-    font-size: 22px;
-    line-height: 32px;
+    margin-left: 44px;
+    margin-bottom: 16px;
+    font-size: 20px;
+    line-height: 28px;
     padding-left: 0;
   }
 }
@@ -315,8 +311,8 @@ const scenes = [
   flex: 1;
 
   @include mobile {
-    flex-direction: column;
-    gap: 24px;
+    flex-direction: row;
+    gap: 0;
   }
 }
 
@@ -331,7 +327,8 @@ const scenes = [
   flex-shrink: 0;
 
   @include mobile {
-    width: 100%;
+    width: 50%;
+    flex-shrink: 0;
   }
 }
 
@@ -340,8 +337,7 @@ const scenes = [
   margin-left: 16px;
 
   @include mobile {
-    margin-left: 0;
-    width: 100%;
+    margin-left: 8px;
   }
 }
 
@@ -354,6 +350,11 @@ const scenes = [
 .flow-badge-icon {
   width: 24px;
   height: 24px;
+
+  @include mobile {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .flow-label {
@@ -362,6 +363,11 @@ const scenes = [
   font-weight: 600;
   color: #fff;
   line-height: 24px;
+
+  @include mobile {
+    font-size: 13px;
+    line-height: 18px;
+  }
 }
 
 .flow-text {
@@ -375,13 +381,20 @@ const scenes = [
     width: 340px;
 
     @include mobile {
-      width: 100%;
+      width: 80%;
+      font-size: 13px;
+      line-height: 22px;
     }
   }
 
   &.response {
     font-weight: 400;
     color: #a7a6aa;
+
+    @include mobile {
+      font-size: 13px;
+      line-height: 22px;
+    }
   }
 }
 
@@ -395,13 +408,20 @@ const scenes = [
   margin-top: 12px;
 
   @include mobile {
-    display: none;
+    display: block;
+    left: 73px;
+    width: 131px;
+    top: 64px;
   }
 
   .divider-line {
     display: block;
     width: 100%;
     height: 3px;
+
+    @include mobile {
+      height: 2px;
+    }
   }
 
   .divider-glow {

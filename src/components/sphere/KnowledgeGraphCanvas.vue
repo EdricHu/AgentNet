@@ -23,15 +23,22 @@
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
-/** 图谱节点精简数据 */
+// ─── 数据接口定义 ───────────────────────────────────────────
+
+/** 图谱节点精简数据（由父组件传入） */
 export interface KgNode {
   id: string
   company: string
   logoLabel: string
+  /** 是否为中心枢纽节点 */
   isHub: boolean
+  /** 是否为上游固定节点（如 万联摩尔） */
   isUpstream?: boolean
+  /** 是否为最外圈节点 */
   isOuter?: boolean
+  /** 大节点标记（如 万联摩尔），半径更大 */
   isLargeNode?: boolean
+  /** 节点 logo 图片地址 */
   logoUrl?: string
 }
 
@@ -40,8 +47,11 @@ export type KgEdgeType = 'upstream' | 'downstream' | 'peer'
 export interface KgEdge {
   from: string
   to: string
+  /** 边类型：上游 / 下游 / 同级 */
   type?: KgEdgeType
 }
+
+// ─── Props & Emits ──────────────────────────────────────────
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -57,14 +67,22 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLDivElement>()
 const canvasRef = ref<HTMLCanvasElement>()
 
+// ─── 内部布局数据结构 ────────────────────────────────────────
+
+/** 布局节点：在 Canvas 上实际绘制时使用的完整信息 */
 interface LayoutNode {
   id: string
   company: string
   isHub: boolean
+  /** 归一化坐标 x（0~1） */
   nx: number
+  /** 归一化坐标 y（0~1） */
   ny: number
+  /** 像素坐标 x（由 syncPixelCoords 计算） */
   x: number
+  /** 像素坐标 y */
   y: number
+  /** 节点圆半径（像素） */
   radius: number
   tier: 'hub' | 'upstream' | 'downstream' | 'peer'
   logoLabel: string
@@ -73,31 +91,43 @@ interface LayoutNode {
   raw: KgNode
 }
 
+/** 布局边：包含曲线偏移抖动量 */
 interface LayoutEdge {
   from: string
   to: string
   type: KgEdgeType
+  /** 曲线弯曲随机偏移，避免边重叠 */
   curveJitter: number
 }
 
+/** 光子：沿边运动的粒子动画 */
 interface Photon {
+  /** 所在边的索引 */
   edgeIdx: number
+  /** 当前位置（0~1 参数） */
   t: number
+  /** 运动速度 */
   speed: number
+  /** 运动方向 */
   direction: 1 | -1
+  /** 到达端点后是否折返 */
   bounce: boolean
 }
 
+/** 节点涟漪：光子到达节点时触发的扩散波纹 */
 interface NodeRipple {
   nodeId: string
   x: number
   y: number
   baseRadius: number
+  /** 动画进度 0~1 */
   progress: number
   r: number
   g: number
   b: number
 }
+
+// ─── Agent 子节点定义（点击大节点后展开的环形子节点） ──────────
 
 const AGENT_NODES_DEF = [
   { id: 'agent-yf', company: '研发', logoLabel: '研发', colors: ['#C562FF', '#537BFF'] },
@@ -108,6 +138,8 @@ const AGENT_NODES_DEF = [
   { id: 'agent-gl', company: '管理', logoLabel: '管理', colors: ['#53FFFF', '#6762FF'] },
 ]
 
+// ─── 运行时状态变量 ─────────────────────────────────────────
+
 let nodes: LayoutNode[] = []
 let edges: LayoutEdge[] = []
 let photons: Photon[] = []
@@ -116,10 +148,15 @@ let animId = 0
 let dpr = 1
 let hoverNodeId: string | null = null
 
+// ─── 展开动画相关（点击大节点后展开 Agent 环） ─────────────────
+
 let expandedNodeId: string | null = null
 let expandAnimStart = 0
+/** 第一阶段：周围节点让位动画时长(ms) */
 const PHASE1_DUR = 500
+/** 第二阶段：Agent 节点逐个出现时长(ms) */
 const PHASE2_DUR = 600
+/** 第三阶段：Agent↔普通节点连线渐显时长(ms) */
 const PHASE3_DUR = 500
 const TOTAL_EXPAND_DUR = PHASE1_DUR + PHASE2_DUR + PHASE3_DUR
 let expandElapsed = 0
@@ -129,10 +166,12 @@ let agentTargetPositions: Map<string, { nx: number; ny: number }> = new Map()
 
 let nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
 
+/** 判断是否为手动/接口配置的上游固定节点 */
 function isFixedUpstream(id: string): boolean {
   return id.startsWith('manual-up-') || id.startsWith('kg-up-')
 }
 
+/** 根据节点类型返回不同半径（像素），决定节点大小 */
 function getNodeRadius(n: KgNode): number {
   if (n.isLargeNode) return 48
   if (isFixedUpstream(n.id) && n.isUpstream) return 32
@@ -141,6 +180,7 @@ function getNodeRadius(n: KgNode): number {
   return 16
 }
 
+/** 根据 props 数据构建内部节点和边的数组 */
 function buildGraph() {
   nodeRoleMap = new Map<string, 'upstream' | 'downstream'>()
   for (const e of props.dataEdges) {
@@ -193,6 +233,7 @@ function buildGraph() {
   loadLogos()
 }
 
+/** 为有 logoUrl 的节点创建 Image 对象，异步加载图片 */
 function loadLogos() {
   for (const n of nodes) {
     if (n.logoUrl) {
@@ -204,6 +245,7 @@ function loadLogos() {
   }
 }
 
+/** 可复现的伪随机数生成器（相同 seed 得到相同布局） */
 function seededRng(seed: number) {
   let s = seed | 0
   return () => {
@@ -216,6 +258,14 @@ function seededRng(seed: number) {
 
 let layoutRng = seededRng(42)
 
+/**
+ * 初始布局：把节点分配到归一化坐标系（0~1）中
+ * - hub 居中(0.5, 0.5)
+ * - upstream 围绕 hub 均匀分布
+ * - inner 节点网格化排列
+ * - outer 节点分列左右两侧
+ * 最后用 relaxLayout 做斥力松弛消除重叠
+ */
 function applyLayout() {
   layoutRng = seededRng(42)
   const hubNode = nodes.find((n) => n.isHub)
@@ -276,6 +326,7 @@ function applyLayout() {
   relaxLayout(200)
 }
 
+/** 力导向松弛迭代：节点间斥力 + 边弹簧力 + 向心力，消除节点重叠 */
 function relaxLayout(iterations: number) {
   const hubNode = nodes.find((n) => n.isHub)
   const hubId = hubNode?.id
@@ -394,6 +445,7 @@ function relaxLayout(iterations: number) {
   }
 }
 
+/** 将归一化坐标（nx, ny）转换为实际像素坐标（x, y），适配 Canvas 尺寸 */
 function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
@@ -409,6 +461,7 @@ function syncPixelCoords() {
   }
 }
 
+/** 初始化光子粒子：沿每条边生成若干沿线运动的光点 */
 function spawnPhotons() {
   photons = []
   ripples = []
@@ -453,10 +506,12 @@ function spawnPhotons() {
   }
 }
 
+/** 按 ID 查找节点 */
 function nodeById(id: string): LayoutNode | undefined {
   return nodes.find((n) => n.id === id)
 }
 
+/** 计算两节点间贝塞尔曲线的起点、控制点、终点（带曲线偏移） */
 function getCurvePoints(
   from: LayoutNode,
   to: LayoutNode,
@@ -486,6 +541,7 @@ function getCurvePoints(
   }
 }
 
+/** 二次贝塞尔曲线上的点插值（用于光子定位） */
 function bezierPoint(
   s: { x: number; y: number },
   c: { x: number; y: number },
@@ -499,12 +555,14 @@ function bezierPoint(
   }
 }
 
+/** 根据边类型返回颜色 RGB：上游紫色、下游蓝色、同级深蓝 */
 function edgeColor(type: KgEdgeType): { r: number; g: number; b: number } {
   if (type === 'upstream') return { r: 224, g: 190, b: 255 }
   if (type === 'downstream') return { r: 113, g: 160, b: 247 }
   return { r: 68, g: 118, b: 206 }
 }
 
+/** 绘制一条边（三层：外发光 → 中层 → 核心线 + 箭头） */
 function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   const from = nodeById(edge.from)
   const to = nodeById(edge.to)
@@ -647,6 +705,7 @@ function drawEdge(ctx: CanvasRenderingContext2D, edge: LayoutEdge) {
   ctx.restore()
 }
 
+/** 绘制单个光子粒子（外圈发光 + 白色核心） */
 function drawPhoton(ctx: CanvasRenderingContext2D, photon: Photon) {
   const edge = edges[photon.edgeIdx]
   if (!edge) return
@@ -706,21 +765,91 @@ function drawPhoton(ctx: CanvasRenderingContext2D, photon: Photon) {
   ctx.restore()
 }
 
+/**
+ * 绘制呼吸光晕（仅用于中心节点和万联摩尔节点）
+ *
+ * 效果说明：
+ *   - 径向渐变柔光：从 logo 边缘向外扩散，呼吸时脉动
+ *   - 紧贴 logo 的光环线：与其他上游节点风格一致
+ *
+ * 手动调整指南：
+ *   - 呼吸速度：修改 now / 2000 中的 2000，值越大越慢（毫秒为单位，2000 = 4秒一个周期）
+ *   - 柔光扩散宽度：修改 glowWidth 中的两个数字，第一个是最小宽度，第二个是呼吸额外宽度
+ *   - 柔光亮度：修改 ga0/ga1 中的数字（0~1），越大越亮
+ *   - 光环线粗细：修改 ctx.lineWidth
+ *   - 光环线亮度：修改 ringAlpha 中的数字
+ *   - 颜色：修改所有 rgba(153,147,255,...) 中的 RGB 值（当前为 #9993FF）
+ */
+function drawBreathingHalo(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  baseRadius: number,
+  now: number,
+  dimFactor: number,
+) {
+  // breath 值在 0~1 之间周期性变化，驱动呼吸动画
+  // now / 2000 → 4秒一个完整呼吸周期，改小加快、改大减慢
+  const breath = (Math.sin(now / 200) + 1) * 0.5
+
+  // ── 大范围扩散呼吸柔光（从 logo 边缘向外大面积渐变） ──
+  // spread 控制扩散距离，随呼吸在 baseRadius*0.8 ~ baseRadius*1.3 之间脉动
+  const spread = baseRadius * 0.8 + breath * baseRadius * 0.5
+  const outerR = baseRadius + spread
+  // 渐变从 logo 边缘(baseRadius)开始，到 outerR 完全透明
+  const halo = ctx.createRadialGradient(x, y, baseRadius, x, y, outerR)
+  // a0/a1/a2 分别控制内中外三段的不透明度
+  const a0 = (0.55 + breath * 0.25) * dimFactor
+  const a1 = (0.3 + breath * 0.15) * dimFactor
+  const a2 = (0.1 + breath * 0.08) * dimFactor
+  halo.addColorStop(0, `rgba(153,147,255,${a0})`)
+  halo.addColorStop(0.35, `rgba(153,147,255,${a1})`)
+  halo.addColorStop(0.7, `rgba(153,147,255,${a2})`)
+  halo.addColorStop(1, 'rgba(153,147,255,0)')
+  ctx.beginPath()
+  ctx.fillStyle = halo
+  ctx.arc(x, y, outerR, 0, Math.PI * 2)
+  ctx.fill()
+
+  // ── 紧贴 logo 的光环线（与普通上游节点的光环风格一致） ──
+  // ringR 比 logo 半径略大几像素，呼吸时微微脉动
+  const ringR = baseRadius + 3 + breath * 2
+  const ringAlpha = (0.4 + breath * 0.3) * dimFactor
+  ctx.beginPath()
+  ctx.strokeStyle = `rgba(153,147,255,${ringAlpha})`
+  ctx.lineWidth = 2
+  ctx.arc(x, y, ringR, 0, Math.PI * 2)
+  ctx.stroke()
+}
+
+/**
+ * 绘制单个节点（含光效 → logo/渐变圆 → 文字标签）
+ *
+ * 绘制顺序（后绘制的在上层）：
+ *   1. 光晕/发光效果（呼吸光晕 或 普通上游脉冲光）
+ *   2. logo 图片（有图）或渐变圆底（无图）
+ *   3. 节点下方文字标签
+ */
 function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, overlapAlpha = 1) {
   const dimFactor = overlapAlpha
 
-  if (node.isHub || node.raw.isUpstream) {
+  // ── 呼吸光晕：仅中心节点(isHub)和万联摩尔(isLargeNode)使用 ──
+  const needsBreathingHalo = node.isHub || node.raw.isLargeNode
+  if (needsBreathingHalo) {
+    drawBreathingHalo(ctx, node.x, node.y, node.radius, now, dimFactor)
+  }
+
+  // ── 普通上游节点的脉冲发光（非呼吸节点才走这个分支） ──
+  if (!needsBreathingHalo && (node.isHub || node.raw.isUpstream)) {
     const isManualUp = node.id.startsWith('manual-up-') || node.id.startsWith('kg-up-')
     const pulse = (Math.sin(now / 600) + 1) * 0.5
-    const glowScale = node.isHub ? 1 : 0.6
+    const glowScale = 0.6
+    // 发光范围：从 logo 边缘向外扩散
     const glowR = node.radius + (12 + pulse * 6) * glowScale
     const glow = ctx.createRadialGradient(node.x, node.y, node.radius, node.x, node.y, glowR)
     if (isManualUp) {
       glow.addColorStop(0, `rgba(140, 246, 255, ${0.65 * dimFactor})`)
       glow.addColorStop(0.5, `rgba(140, 246, 255, ${0.45 * dimFactor})`)
-    } else if (node.isHub) {
-      glow.addColorStop(0, `rgba(108, 105, 182, ${0.4 * dimFactor})`)
-      glow.addColorStop(0.5, `rgba(44, 98, 230, ${0.15 * dimFactor})`)
     } else {
       glow.addColorStop(0, `rgba(224, 190, 255, ${0.35 * dimFactor})`)
       glow.addColorStop(0.5, `rgba(168, 85, 247, ${0.12 * dimFactor})`)
@@ -731,12 +860,13 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
     ctx.arc(node.x, node.y, glowR, 0, Math.PI * 2)
     ctx.fill()
 
+    // 紧贴 logo 的光环线（所有上游节点都有）
     const ringR = node.radius + (4 + pulse * 3) * glowScale
     ctx.beginPath()
     ctx.strokeStyle = isManualUp
       ? `rgba(140, 246, 255, ${(0.4 + pulse * 0.2) * dimFactor})`
       : `rgba(180, 210, 255, ${(0.3 + pulse * 0.2) * dimFactor})`
-    ctx.lineWidth = isManualUp ? 2.5 : node.isHub ? 1.5 : 1
+    ctx.lineWidth = isManualUp ? 2.5 : 1
     ctx.arc(node.x, node.y, ringR, 0, Math.PI * 2)
     ctx.stroke()
   }
@@ -822,6 +952,7 @@ function drawNode(ctx: CanvasRenderingContext2D, node: LayoutNode, now: number, 
   }
 }
 
+/** 光子到达端点时生成涟漪波纹 */
 function spawnRippleForPhoton(photon: Photon, end: 'from' | 'to') {
   const edge = edges[photon.edgeIdx]
   if (!edge) return
@@ -842,6 +973,7 @@ function spawnRippleForPhoton(photon: Photon, end: 'from' | 'to') {
   })
 }
 
+/** 绘制涟漪波纹（从节点边缘向外扩散并淡出） */
 function drawRipple(ctx: CanvasRenderingContext2D, ripple: NodeRipple) {
   const p = ripple.progress
   const eased = 1 - Math.pow(1 - p, 3)
@@ -883,6 +1015,10 @@ function drawRipple(ctx: CanvasRenderingContext2D, ripple: NodeRipple) {
   ctx.restore()
 }
 
+/**
+ * 主绘制循环（每帧调用 requestAnimationFrame）
+ * 绘制顺序：背景 → 边 → 光子 → 涟漪 → 节点（按层级排序，重要节点最后绘制在最上层）
+ */
 function draw() {
   animId = requestAnimationFrame(draw)
 
@@ -1032,6 +1168,7 @@ function draw() {
   }
 }
 
+/** 点击/悬停命中测试：检查坐标(mx,my)是否落在某个节点上 */
 function hitTest(mx: number, my: number): LayoutNode | null {
   for (let i = nodes.length - 1; i >= 0; i--) {
     const n = nodes[i]
@@ -1054,6 +1191,7 @@ function onPointerMove(ev: MouseEvent) {
   canvasRef.value.style.cursor = hit ? 'pointer' : ''
 }
 
+/** 展开大节点：周围节点让位 → Agent 子节点依次出现 → 连线渐显 */
 function expandNode(nodeId: string) {
   if (expandedNodeId === nodeId) return
   if (expandedNodeId) collapseExpanded()
@@ -1147,6 +1285,7 @@ function expandNode(nodeId: string) {
   expandElapsed = 0
 }
 
+/** 收起展开状态：移除 Agent 节点和相关边，恢复原始布局 */
 function collapseExpanded() {
   if (!expandedNodeId) return
 
@@ -1203,6 +1342,7 @@ function onPointerDown(ev: MouseEvent) {
   }
 }
 
+/** 根据容器尺寸和设备像素比调整 Canvas 大小 */
 function resizeCanvas() {
   if (!canvasRef.value || !containerRef.value) return
   const rect = containerRef.value.getBoundingClientRect()
@@ -1216,6 +1356,7 @@ function resizeCanvas() {
   syncPixelCoords()
 }
 
+/** 初始化整个图谱：构建数据 → 布局 → 缩放 → 生成光子 → 启动绘制 */
 function initGraph() {
   buildGraph()
   applyLayout()

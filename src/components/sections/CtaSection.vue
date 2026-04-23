@@ -319,12 +319,10 @@ const handleSubmit = async () => {
   }
 }
 
-function isWeChatBrowser(): boolean {
-  return /MicroMessenger/i.test(navigator.userAgent)
-}
-
 function navigateTo(url: string) {
-  if (isWeChatBrowser()) {
+  const isMobile =
+    'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768
+  if (isMobile) {
     window.location.href = url
   } else {
     window.open(url, '_blank')
@@ -334,7 +332,8 @@ function navigateTo(url: string) {
 const handleGoTrade = async () => {
   try {
     const res = await generateTicket(0)
-    const ticket = res.model.ticket
+    const ticket = res.model?.ticket
+    if (!ticket) throw new Error('ticket 为空')
     const token = localStorage.getItem(TOKEN_KEY) || ''
     const url = new URL(window.getConfig().TRADE_DOMAIN)
     url.searchParams.set('externalTicket', ticket)
@@ -349,7 +348,8 @@ const handleGoTrade = async () => {
 const handleGoMoer = async () => {
   try {
     const res = await generateTicket(0)
-    const ticket = res.model.ticket
+    const ticket = res.model?.ticket
+    if (!ticket) throw new Error('ticket 为空')
     const token = localStorage.getItem(TOKEN_KEY) || ''
     const url = new URL(window.getConfig().MOER_DOMAIN)
     url.searchParams.set('ticket', ticket)

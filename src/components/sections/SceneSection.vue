@@ -60,10 +60,10 @@
 import sceneBadgeIcon from '@/assets/images/scene-badge-icon.svg'
 import iconTask from '@/assets/images/icon-task.svg'
 import iconPublish from '@/assets/images/icon-publish.svg'
-import sceneIcon1 from '@/assets/images/scene-icon-1.svg'
-import sceneIcon2 from '@/assets/images/scene-icon-2.svg'
-import sceneIcon3 from '@/assets/images/scene-icon-3.svg'
-import sceneIcon4 from '@/assets/images/scene-icon-4.svg'
+import sceneIcon1 from '@/assets/images/scene-icon-1.png'
+import sceneIcon2 from '@/assets/images/scene-icon-2.png'
+import sceneIcon3 from '@/assets/images/scene-icon-3.png'
+import sceneIcon4 from '@/assets/images/scene-icon-4.png'
 import cairdLine from '@/assets/images/caird-line.svg'
 import flowingGlow from '@/assets/images/flowing.svg'
 
@@ -258,7 +258,7 @@ const scenes = [
   will-change: transform;
 
   @include mobile {
-    left: 10px;
+    left: 2px;
     top: 18px;
     width: 56px;
     height: 56px;

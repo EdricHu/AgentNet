@@ -283,10 +283,10 @@ onUnmounted(() => {
 }
 
 .hero-decor-svg--left {
-  margin-left: -10px;
+  margin-left: -4px;
 
   @include mobile {
-    margin-left: -6px;
+    margin-left: -2px;
   }
 }
 

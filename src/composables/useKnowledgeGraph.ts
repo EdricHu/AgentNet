@@ -242,11 +242,18 @@ export function useKnowledgeGraph() {
           type: 'upstream' as const,
         }))
 
+        const fillEdgeEndpoints = (edges: typeof edgeInfo.incoming) =>
+          edges.map((e) => ({
+            ...e,
+            from: e.from || hubId,
+            to: e.to || hubId,
+          }))
+
         kgNodes.value = [...MANUAL_UPSTREAM_NODES, ...apiNodes]
         kgEdges.value = [
           ...manualEdges,
           ...edgeInfo.incoming,
-          ...edgeInfo.outgoing,
+          ...fillEdgeEndpoints(edgeInfo.outgoing),
           ...edgeInfo.amongCompanions,
         ]
 

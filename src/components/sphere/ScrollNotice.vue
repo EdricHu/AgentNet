@@ -2,8 +2,8 @@
   <div class="scroll-notice">
     <div class="scroll-track" :style="trackStyle">
       <div
-        v-for="(item, idx) in displayItems"
-        :key="`${item.from}-${item.to}-${idx}`"
+        v-for="(item, idx) in visibleSlice"
+        :key="item._uid"
         class="notice-item"
         :class="{ bright: idx === 0, trade: item.isTrade }"
       >
@@ -19,7 +19,6 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { SCROLL_NOTICE_COMPANIES } from '../../config/scrollNoticeData'
 import type { RecentNode } from '@/api/user'
 
 const props = defineProps({
@@ -28,6 +27,7 @@ const props = defineProps({
 })
 
 interface AgentNotice {
+  _uid: number
   from: string
   connector: string
   to: string
@@ -35,20 +35,17 @@ interface AgentNotice {
   isTrade?: boolean
 }
 
-const companies = SCROLL_NOTICE_COMPANIES
+const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
+const VISIBLE_COUNT = 5
+const ITEM_HEIGHT = 48
+const SCROLL_INTERVAL = 1500
+const RENDER_COUNT = VISIBLE_COUNT + 1
 
-const fallbackGlobeNotices: AgentNotice[] = companies.map((name, i) => ({
-  from: name,
-  connector: '',
-  to: '',
-  action: `成为产业智能体互联网第 ${3534 + i} 个节点`,
-}))
-
-const globeQueue = ref<AgentNotice[]>([...fallbackGlobeNotices])
-const seenNodeIndexes = new Set<number>()
+let uidCounter = 0
 
 function toGlobeNotice(node: RecentNode): AgentNotice {
   return {
+    _uid: uidCounter++,
     from: node.companyName,
     connector: '',
     to: '',
@@ -56,15 +53,15 @@ function toGlobeNotice(node: RecentNode): AgentNotice {
   }
 }
 
-const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
-
-function buildChinaNotices(src: string[]): AgentNotice[] {
+function buildChinaNotices(names: string[]): AgentNotice[] {
+  if (names.length < 2) return []
   const list: AgentNotice[] = []
-  for (let i = 0; i < src.length - 1 && list.length < 30; i++) {
-    const fromName = src[i]
-    const toName = src[(i + 5) % src.length]
+  for (let i = 0; i < names.length - 1 && list.length < 30; i++) {
+    const fromName = names[i]
+    const toName = names[(i + 5) % names.length]
     const isTrade = i % 5 === 3
     list.push({
+      _uid: uidCounter++,
       from: `${fromName}智能体`,
       connector: isTrade ? '与' : '->',
       to: `${toName}智能体`,
@@ -75,84 +72,92 @@ function buildChinaNotices(src: string[]): AgentNotice[] {
   return list
 }
 
-const chinaQueue = ref<AgentNotice[]>(buildChinaNotices(companies))
+const globeRing = ref<AgentNotice[]>([])
+const chinaRing = ref<AgentNotice[]>([])
 
-const notices = computed(() => (props.chinaMode ? chinaQueue.value : globeQueue.value))
+const ring = computed(() => (props.chinaMode ? chinaRing.value : globeRing.value))
 
-const offset = ref(0)
-let timer: ReturnType<typeof setInterval> | null = null
-let isTransitioning = false
-
-const VISIBLE_COUNT = 5
-const ITEM_HEIGHT = 48
-
-const displayItems = computed(() => {
-  const list = notices.value
-  if (list.length === 0) return []
-  const items: AgentNotice[] = []
-  const total = list.length
-  for (let i = 0; i < VISIBLE_COUNT + 1; i++) {
-    items.push(list[(offset.value + i) % total])
-  }
-  return items
-})
+const visibleSlice = computed(() => ring.value.slice(0, RENDER_COUNT))
 
 const trackStyle = ref({ transform: 'translateY(0)', transition: 'none' })
+let scrollTimer: ReturnType<typeof setInterval> | null = null
+let isTransitioning = false
+
+function ensureMinLength(arr: AgentNotice[]): AgentNotice[] {
+  if (arr.length === 0) return arr
+  if (arr.length >= RENDER_COUNT) return arr
+  const result: AgentNotice[] = []
+  while (result.length < RENDER_COUNT) {
+    for (const item of arr) {
+      result.push({ ...item, _uid: uidCounter++ })
+      if (result.length >= RENDER_COUNT) break
+    }
+  }
+  return result
+}
+
+function feedGlobe(notices: AgentNotice[]) {
+  const expanded = ensureMinLength(notices)
+  if (globeRing.value.length === 0) {
+    globeRing.value = expanded
+  } else {
+    globeRing.value.push(...expanded)
+  }
+}
+
+function feedChina(notices: AgentNotice[]) {
+  const expanded = ensureMinLength(notices)
+  if (chinaRing.value.length === 0) {
+    chinaRing.value = expanded
+  } else {
+    chinaRing.value.push(...expanded)
+  }
+}
 
 watch(
   () => props.recentNodes,
   (nodes) => {
     if (!nodes || nodes.length === 0) return
-
-    if (seenNodeIndexes.size === 0) {
-      globeQueue.value = nodes.map(toGlobeNotice)
-      nodes.forEach((n) => seenNodeIndexes.add(n.nodeIndex))
-      const names = nodes.map((n) => n.companyName)
-      chinaQueue.value = buildChinaNotices(names)
-      offset.value = offset.value % Math.max(globeQueue.value.length, 1)
-      return
-    }
-
-    const newNodes = nodes.filter((n) => !seenNodeIndexes.has(n.nodeIndex))
-    if (newNodes.length > 0) {
-      newNodes.forEach((n) => {
-        seenNodeIndexes.add(n.nodeIndex)
-        globeQueue.value.push(toGlobeNotice(n))
-      })
-      const allNames = nodes.map((n) => n.companyName)
-      chinaQueue.value = buildChinaNotices(allNames)
-    }
+    feedGlobe(nodes.map(toGlobeNotice))
+    feedChina(buildChinaNotices(nodes.map((n) => n.companyName)))
   },
+  { immediate: true },
 )
 
 watch(
   () => props.chinaMode,
   () => {
-    offset.value = 0
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
   },
 )
 
 function scrollUp() {
-  if (isTransitioning || notices.value.length < 2) return
+  const r = props.chinaMode ? chinaRing : globeRing
+  if (isTransitioning || r.value.length < 2) return
+
   isTransitioning = true
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
     transition: 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   }
+
   setTimeout(() => {
-    offset.value = (offset.value + 1) % notices.value.length
+    const consumed = r.value.shift()!
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
     isTransitioning = false
+
+    if (r.value.length <= RENDER_COUNT) {
+      r.value.push({ ...consumed, _uid: uidCounter++ })
+    }
   }, 400)
 }
 
 onMounted(() => {
-  timer = setInterval(scrollUp, 1500)
+  scrollTimer = setInterval(scrollUp, SCROLL_INTERVAL)
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (scrollTimer) clearInterval(scrollTimer)
 })
 </script>
 

@@ -7,7 +7,10 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
-  overscroll-behavior-y: none;
+
+  @media (max-width: 768px) {
+    overscroll-behavior-y: none;
+  }
 }
 
 body {
@@ -25,7 +28,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  touch-action: manipulation;
+
+  @media (max-width: 768px) {
+    overscroll-behavior-y: none;
+  }
 }
 
 #app {

@@ -135,7 +135,7 @@
             </p>
 
             <div class="logged-actions">
-              <div class="action-card action-card--primary" @click="handleExperienceMoer('trade')">
+              <div class="action-card action-card--primary" @click="handleGoTrade">
                 <span class="action-recommend-badge">推荐体验</span>
                 <div class="action-info">
                   <span class="action-title">体验企业经纪人智能体</span>
@@ -157,7 +157,7 @@
                 </div>
               </div>
 
-              <div class="action-card action-card--secondary" @click="handleExperienceMoer('moer')">
+              <div class="action-card action-card--secondary" @click="handleGoMoer">
                 <div class="action-info">
                   <span class="action-title">探索更多产业AI智能体</span>
                   <span class="action-subtitle">产业问数、报告创作、价格预测、企业洞察...</span>
@@ -319,23 +319,43 @@ const handleSubmit = async () => {
   }
 }
 
-const handleExperienceMoer = async (type: 'trade' | 'moer') => {
+function isWeChatBrowser(): boolean {
+  return /MicroMessenger/i.test(navigator.userAgent)
+}
+
+function navigateTo(url: string) {
+  if (isWeChatBrowser()) {
+    window.location.href = url
+  } else {
+    window.open(url, '_blank')
+  }
+}
+
+const handleGoTrade = async () => {
   try {
-    const sysType = type === 'trade' ? 0 : 1
-    const res = await generateTicket(sysType)
+    const res = await generateTicket(0)
     const ticket = res.model.ticket
     const token = localStorage.getItem(TOKEN_KEY) || ''
-    const domain =
-      type === 'trade'
-        ? window.getConfig().TRADE_DOMAIN
-        : type === 'moer'
-          ? window.getConfig().MOER_DOMAIN
-          : ''
-    const url = new URL(domain)
+    const url = new URL(window.getConfig().TRADE_DOMAIN)
     url.searchParams.set('externalTicket', ticket)
-    url.searchParams.set('sysType', String(sysType))
+    url.searchParams.set('sysType', '0')
     url.searchParams.set('token', token)
-    window.open(url.toString(), '_blank')
+    navigateTo(url.toString())
+  } catch {
+    ElMessage.error('获取跳转凭证失败，请重试')
+  }
+}
+
+const handleGoMoer = async () => {
+  try {
+    const res = await generateTicket(1)
+    const ticket = res.model.ticket
+    const token = localStorage.getItem(TOKEN_KEY) || ''
+    const url = new URL(window.getConfig().MOER_DOMAIN)
+    url.searchParams.set('ticket', ticket)
+    url.searchParams.set('sysType', '0')
+    url.searchParams.set('token', token)
+    navigateTo(url.toString())
   } catch {
     ElMessage.error('获取跳转凭证失败，请重试')
   }

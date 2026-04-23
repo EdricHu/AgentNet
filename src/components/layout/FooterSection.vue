@@ -37,7 +37,7 @@
   padding: 40px 40px 32px;
 
   @include mobile {
-    padding: 40px 16px 32px;
+    padding: 40px 16px calc(32px + env(safe-area-inset-bottom, 0px));
   }
 }
 

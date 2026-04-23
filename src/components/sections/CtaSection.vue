@@ -530,7 +530,8 @@ const handleGoMoer = async () => {
     padding: 0 16px;
     border-radius: 12px;
     border: 1px solid #8f8ea0;
-    background: oklch(0.1 0.06 285.06 / 0.4);
+    background: oklch(0.1 0.06 285.06 / 0.1);
+    backdrop-filter: blur(48px);
     color: #fff;
     font-family: 'PingFang SC', sans-serif;
     font-size: 14px;
@@ -550,7 +551,7 @@ const handleGoMoer = async () => {
 
 .code-btn {
   height: 48px;
-  min-width: 102px;
+  min-width: 110px;
   padding: 0 16px;
   border-radius: 12px;
   border: 1px solid #8f8ea0;
@@ -569,7 +570,7 @@ const handleGoMoer = async () => {
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    color: #fff;
   }
 }
 

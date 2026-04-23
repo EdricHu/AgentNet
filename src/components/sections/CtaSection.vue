@@ -334,7 +334,6 @@ const handleGoTrade = async () => {
     const res = await generateTicket(0)
     const ticket = res.model?.ticket
     if (!ticket) throw new Error('ticket 为空')
-    const token = localStorage.getItem(TOKEN_KEY) || ''
     const url = new URL(window.getConfig().TRADE_DOMAIN)
     url.searchParams.set('externalTicket', ticket)
     url.searchParams.set('sysType', '0')
@@ -349,7 +348,6 @@ const handleGoMoer = async () => {
     const res = await generateTicket(0)
     const ticket = res.model?.ticket
     if (!ticket) throw new Error('ticket 为空')
-    const token = localStorage.getItem(TOKEN_KEY) || ''
     const url = new URL(window.getConfig().MOER_DOMAIN)
     url.searchParams.set('ticket', ticket)
     url.searchParams.set('sysType', '0')

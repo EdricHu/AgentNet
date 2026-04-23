@@ -68,9 +68,8 @@ const props = defineProps({
   totalCompanyCount: { type: Number, default: 0 },
 })
 
-const totalAgents = ref(3523)
-const MAX_COUNT_OFFSET = 1500
-const BUMP_INTERVAL = 3000
+const totalAgents = ref(0)
+const BUMP_INTERVAL = 2000
 const displayCount = ref(0)
 const isPumping = ref(false)
 let countTimer: ReturnType<typeof requestAnimationFrame> | null = null
@@ -81,6 +80,7 @@ function animateCount(target: number, duration = 2000) {
     cancelAnimationFrame(countTimer)
     countTimer = null
   }
+  const clamped = Math.min(target, totalAgents.value)
   const start = performance.now()
   const from = displayCount.value
 
@@ -88,7 +88,7 @@ function animateCount(target: number, duration = 2000) {
     const elapsed = now - start
     const progress = Math.min(elapsed / duration, 1)
     const eased = progress === 1 ? 1 : 1 - Math.pow(2, -3 * progress)
-    displayCount.value = Math.max(0, Math.round(from + (target - from) * eased))
+    displayCount.value = Math.max(0, Math.round(from + (clamped - from) * eased))
     if (progress < 1) {
       countTimer = requestAnimationFrame(tick)
     } else {
@@ -101,10 +101,13 @@ function animateCount(target: number, duration = 2000) {
 function startBumpCycle() {
   stopBumpCycle()
   bumpTimer = setTimeout(function bump() {
-    const maxCount = totalAgents.value + MAX_COUNT_OFFSET
-    if (displayCount.value >= maxCount) return
-    const increment = Math.floor(Math.random() * 8) + 2
-    const next = Math.min(Math.max(displayCount.value, totalAgents.value) + increment, maxCount)
+    const gap = totalAgents.value - displayCount.value
+    if (gap <= 0) {
+      bumpTimer = setTimeout(bump, BUMP_INTERVAL)
+      return
+    }
+    const increment = Math.min(gap, Math.floor(Math.random() * 3) + 1)
+    const next = displayCount.value + increment
     isPumping.value = true
     animateCount(next, 600)
     setTimeout(() => {
@@ -151,12 +154,11 @@ watch(
   () => props.totalCompanyCount,
   (val, oldVal) => {
     if (val > 0 && val !== oldVal) {
+      const isFirst = totalAgents.value === 0
       totalAgents.value = val
-      if (displayCount.value < val) {
-        stopBumpCycle()
-        animateCount(val, 1200)
-        startBumpCycle()
-      }
+      stopBumpCycle()
+      animateCount(val, isFirst ? 2000 : 1200)
+      startBumpCycle()
     }
   },
 )
@@ -164,10 +166,9 @@ watch(
 onMounted(() => {
   if (props.totalCompanyCount > 0) {
     totalAgents.value = props.totalCompanyCount
+    animateCount(totalAgents.value)
+    startBumpCycle()
   }
-  displayCount.value = 0
-  animateCount(totalAgents.value)
-  startBumpCycle()
 })
 
 onUnmounted(() => {

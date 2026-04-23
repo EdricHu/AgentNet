@@ -36,13 +36,12 @@ interface AgentNotice {
 }
 
 const ACTIONS = ['发出采购需求消息', '发出询价消息', '发出报价消息', '发出协同消息']
-const VISIBLE_COUNT = 5
 const ITEM_HEIGHT = 48
-const BASE_INTERVAL = 1000
-const FAST_INTERVAL = 600
-const RENDER_COUNT = VISIBLE_COUNT + 1
+const SCROLL_INTERVAL = 1200
+const RENDER_COUNT = 6
 
 let uidCounter = 0
+let maxGlobeIdx = -1
 
 interface GlobeNotice extends AgentNotice {
   nodeIndex: number
@@ -78,50 +77,30 @@ function buildChinaNotices(names: string[]): AgentNotice[] {
   return list
 }
 
-const globeRing = ref<GlobeNotice[]>([])
-const chinaRing = ref<AgentNotice[]>([])
+const globeQueue = ref<GlobeNotice[]>([])
+const chinaQueue = ref<AgentNotice[]>([])
 
-const ring = computed<AgentNotice[]>(() => (props.chinaMode ? chinaRing.value : globeRing.value))
-
-const visibleSlice = computed(() => ring.value.slice(0, RENDER_COUNT))
+const queue = computed<AgentNotice[]>(() => (props.chinaMode ? chinaQueue.value : globeQueue.value))
+const visibleSlice = computed(() => queue.value.slice(0, RENDER_COUNT))
 
 const trackStyle = ref({ transform: 'translateY(0)', transition: 'none' })
 let scrollTimeout: ReturnType<typeof setTimeout> | null = null
 let isTransitioning = false
 
-function ensureMinLength<T extends AgentNotice>(arr: T[]): T[] {
-  if (arr.length === 0) return arr
-  if (arr.length >= RENDER_COUNT) return arr
-  const result: T[] = []
-  while (result.length < RENDER_COUNT) {
-    for (const item of arr) {
-      result.push({ ...item, _uid: uidCounter++ } as T)
-      if (result.length >= RENDER_COUNT) break
-    }
-  }
-  return result
-}
-
 function feedGlobe(notices: GlobeNotice[]) {
   const sorted = [...notices].sort((a, b) => a.nodeIndex - b.nodeIndex)
-  if (globeRing.value.length === 0) {
-    globeRing.value = sorted
-    return
-  }
-  const maxIdx = Math.max(...globeRing.value.map((n) => n.nodeIndex))
-  const fresh = sorted.filter((n) => n.nodeIndex > maxIdx)
+  const fresh = sorted.filter((n) => n.nodeIndex > maxGlobeIdx)
   if (fresh.length > 0) {
-    globeRing.value.push(...fresh)
+    maxGlobeIdx = fresh[fresh.length - 1].nodeIndex
+    globeQueue.value.push(...fresh)
+    tryScroll()
   }
 }
 
 function feedChina(notices: AgentNotice[]) {
-  const expanded = ensureMinLength(notices)
-  if (chinaRing.value.length === 0) {
-    chinaRing.value = expanded
-  } else {
-    chinaRing.value.push(...expanded)
-  }
+  if (notices.length === 0) return
+  chinaQueue.value.push(...notices)
+  tryScroll()
 }
 
 watch(
@@ -141,49 +120,45 @@ watch(
   },
 )
 
-function getScrollInterval(): number {
-  const r = props.chinaMode ? chinaRing : globeRing
-  const backlog = r.value.length - RENDER_COUNT
-  if (backlog > 20) return FAST_INTERVAL
-  if (backlog > 10) return 900
-  return BASE_INTERVAL
-}
-
-function scheduleNextScroll() {
-  if (scrollTimeout) clearTimeout(scrollTimeout)
-  scrollTimeout = setTimeout(scrollUp, getScrollInterval())
+function tryScroll() {
+  if (scrollTimeout || isTransitioning) return
+  const q = props.chinaMode ? chinaQueue : globeQueue
+  if (q.value.length < 2) return
+  scrollTimeout = setTimeout(scrollUp, SCROLL_INTERVAL)
 }
 
 function scrollUp() {
-  const r = props.chinaMode ? chinaRing : globeRing
-  if (isTransitioning || r.value.length < 2) {
-    scheduleNextScroll()
-    return
-  }
+  scrollTimeout = null
+  const q = props.chinaMode ? chinaQueue : globeQueue
+
+  if (isTransitioning || q.value.length < 2) return
 
   isTransitioning = true
-  const interval = getScrollInterval()
-  const transitionDuration = Math.min(350, interval * 0.4)
-
   trackStyle.value = {
     transform: `translateY(-${ITEM_HEIGHT}px)`,
-    transition: `transform ${transitionDuration}ms cubic-bezier(0.25, 0.46, 0.45, 0.94)`,
+    transition: 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   }
 
   setTimeout(() => {
-    r.value.shift()
+    q.value.shift()
     trackStyle.value = { transform: 'translateY(0)', transition: 'none' }
     isTransitioning = false
-    scheduleNextScroll()
-  }, transitionDuration + 50)
+
+    if (q.value.length >= 2) {
+      scrollTimeout = setTimeout(scrollUp, SCROLL_INTERVAL)
+    }
+  }, 400)
 }
 
 onMounted(() => {
-  scheduleNextScroll()
+  tryScroll()
 })
 
 onUnmounted(() => {
-  if (scrollTimeout) clearTimeout(scrollTimeout)
+  if (scrollTimeout) {
+    clearTimeout(scrollTimeout)
+    scrollTimeout = null
+  }
 })
 </script>
 

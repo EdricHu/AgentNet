@@ -127,11 +127,11 @@
               </svg>
             </div>
 
-            <h2 class="logged-title">已为您创建采销经纪人智能体</h2>
+            <h2 class="logged-title">已为您创建企业经纪人智能体</h2>
 
             <p class="logged-desc">
               {{ displayName }}，已成功接入商贸经纪人智能体协同应用平台，您的智能体在这里<br />
-              可以自主询盘砍价、学习议价策略、整合采购方案
+              可以自主询盘砍价、智能支持决策、整合采购方案
             </p>
 
             <div class="logged-actions">
@@ -140,7 +140,7 @@
                 <div class="action-info">
                   <span class="action-title">体验企业经纪人智能体</span>
                   <span class="action-subtitle"
-                    >进入后请在 <strong>右侧</strong> 唤醒采销数字子经纪人</span
+                    >进入后请在 <strong>右侧</strong> 唤醒采销数字经纪人</span
                   >
                 </div>
                 <div class="action-btn action-btn--blue">
@@ -759,7 +759,6 @@ const handleGoMoer = async () => {
   color: #fff;
   text-align: center;
   margin: 0 0 32px;
-  max-width: 464px;
   padding: 0 20px;
 
   @include mobile {

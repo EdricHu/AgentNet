@@ -101,7 +101,9 @@ function onChinaTransition(active: boolean) {
 }
 
 function onGlobeDisappeared() {
-  showKnowledgeGraph.value = true
+  if (kgNodes.value.length > 0) {
+    showKnowledgeGraph.value = true
+  }
 }
 
 let pendingScrollToCta = false
@@ -157,7 +159,9 @@ let pollTimer: ReturnType<typeof setTimeout> | null = null
 
 async function fetchCurStat() {
   try {
-    const res = await getCurStat()
+    const res = await getCurStat({
+      lastTotal: totalCompanyCount.value,
+    })
     if (res.succeed && res.model) {
       totalCompanyCount.value = res.model.totalCompanyCount
       recentNodes.value = res.model.recentNodes || []

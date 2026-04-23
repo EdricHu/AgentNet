@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { getNodeInfo, type NodeInfoItem } from '@/api/knowledgeGraph'
 import type { KnowledgeGraphNode, KnowledgeGraphEdge } from '@/config/agents'
-import { CLICK_KG_NODES, CLICK_KG_EDGES } from '@/config/agents'
 
 import agentIcon2 from '@/assets/images/agent/icon2.png'
 import agentIcon3 from '@/assets/images/agent/icon3.png'
@@ -192,8 +191,8 @@ function convertNodeInfoToKgData(
 }
 
 export function useKnowledgeGraph() {
-  const kgNodes = ref<KnowledgeGraphNode[]>(CLICK_KG_NODES)
-  const kgEdges = ref<KnowledgeGraphEdge[]>(CLICK_KG_EDGES)
+  const kgNodes = ref<KnowledgeGraphNode[]>([])
+  const kgEdges = ref<KnowledgeGraphEdge[]>([])
   const selectedNode = ref<KnowledgeGraphNode | null>(null)
   const dataVersion = ref(0)
   const loading = ref(false)

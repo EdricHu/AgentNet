@@ -110,8 +110,8 @@ export interface CurStatResult {
 }
 
 /** 获取当前统计信息（企业总数 + 最新节点） */
-export const getCurStat = () => {
-  return request.post<unknown, BaseResponse<CurStatResult>>(`${AGENTNET_PREFIX}/curStat`)
+export const getCurStat = (params: any) => {
+  return request.post<unknown, BaseResponse<CurStatResult>>(`${AGENTNET_PREFIX}/curStat`, params)
 }
 
 export interface TicketResult {

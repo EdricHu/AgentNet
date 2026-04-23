@@ -338,7 +338,6 @@ const handleGoTrade = async () => {
     const url = new URL(window.getConfig().TRADE_DOMAIN)
     url.searchParams.set('externalTicket', ticket)
     url.searchParams.set('sysType', '0')
-    url.searchParams.set('token', token)
     navigateTo(url.toString())
   } catch {
     ElMessage.error('获取跳转凭证失败，请重试')
@@ -354,7 +353,6 @@ const handleGoMoer = async () => {
     const url = new URL(window.getConfig().MOER_DOMAIN)
     url.searchParams.set('ticket', ticket)
     url.searchParams.set('sysType', '0')
-    url.searchParams.set('token', token)
     navigateTo(url.toString())
   } catch {
     ElMessage.error('获取跳转凭证失败，请重试')

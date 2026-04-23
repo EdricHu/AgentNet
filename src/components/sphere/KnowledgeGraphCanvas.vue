@@ -1144,6 +1144,8 @@ function draw() {
     if (b.id === hoverNodeId) return -1
     if (a.isHub) return 1
     if (b.isHub) return -1
+    if (a.raw.isLargeNode && !b.raw.isLargeNode) return 1
+    if (!a.raw.isLargeNode && b.raw.isLargeNode) return -1
     if (a.raw.isUpstream && !b.raw.isUpstream) return 1
     if (!a.raw.isUpstream && b.raw.isUpstream) return -1
     return 0

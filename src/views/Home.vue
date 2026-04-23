@@ -1,6 +1,6 @@
 <template>
   <div class="home-page">
-    <NavHeader />
+    <NavHeader @nav-scroll-to="onNavScrollTo" />
     <MeshSphere
       ref="meshSphereRef"
       :scroll-progress="scrollProgress"
@@ -84,6 +84,8 @@ const KG_POPUP_POS = {
   left: 60,
 }
 
+let pendingScrollTarget: string | null = null
+
 function onChinaTransition(active: boolean) {
   heroHidden.value = active
   if (active) {
@@ -91,10 +93,11 @@ function onChinaTransition(active: boolean) {
   } else {
     deselectNode()
     showKnowledgeGraph.value = false
-    if (pendingScrollToCta) {
-      pendingScrollToCta = false
+    if (pendingScrollTarget) {
+      const targetId = pendingScrollTarget
+      pendingScrollTarget = null
       setTimeout(() => {
-        document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' })
       }, 600)
     }
   }
@@ -106,8 +109,6 @@ function onGlobeDisappeared() {
   }
 }
 
-let pendingScrollToCta = false
-
 function onBackToGlobe() {
   showKnowledgeGraph.value = false
   deselectNode()
@@ -115,8 +116,17 @@ function onBackToGlobe() {
 }
 
 function onScrollToCta() {
-  pendingScrollToCta = true
+  pendingScrollTarget = 'cta'
   onBackToGlobe()
+}
+
+function onNavScrollTo(sectionId: string) {
+  if (showKnowledgeGraph.value || heroHidden.value) {
+    pendingScrollTarget = sectionId === 'hero' ? null : sectionId
+    onBackToGlobe()
+  } else {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 function onHoverActive(active: boolean) {

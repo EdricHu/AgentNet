@@ -106,12 +106,11 @@ onUnmounted(() => {
   document.body.style.overflow = ''
 })
 
+const emit = defineEmits<{ navScrollTo: [sectionId: string] }>()
+
 const scrollTo = (id: string) => {
   closeMenu()
-  const el = document.getElementById(id)
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  emit('navScrollTo', id)
 }
 </script>
 

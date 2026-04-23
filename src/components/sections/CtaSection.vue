@@ -534,7 +534,7 @@ const handleGoMoer = async () => {
     padding: 0 16px;
     border-radius: 12px;
     border: 1px solid #8f8ea0;
-    background: #030014;
+    background: oklch(0.1 0.06 285.06 / 0.4);
     color: #fff;
     font-family: 'PingFang SC', sans-serif;
     font-size: 14px;

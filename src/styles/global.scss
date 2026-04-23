@@ -7,9 +7,10 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  background: #030014;
 
   @media (max-width: 768px) {
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
   }
 }
 
@@ -30,7 +31,16 @@ body {
   text-size-adjust: 100%;
 
   @media (max-width: 768px) {
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
+  }
+}
+
+#app::after {
+  content: '';
+  display: block;
+
+  @media (max-width: 768px) {
+    height: env(safe-area-inset-bottom, 0px);
   }
 }
 

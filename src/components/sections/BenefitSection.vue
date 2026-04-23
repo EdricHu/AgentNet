@@ -156,8 +156,7 @@ const benefits = [
   border-radius: 24px;
   border: 1px solid #373448;
   overflow: hidden;
-  background: rgba(3, 0, 20, 0.5);
-  backdrop-filter: blur(32px);
+  backdrop-filter: blur(48px);
 
   @include mobile {
     border: none;

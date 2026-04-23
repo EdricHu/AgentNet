@@ -48,7 +48,7 @@ export const sendSmsCode = (phone: string) => {
 /** 手机号验证码登录 */
 export const loginByPhone = (phone: string, code: string) => {
   return request.post<unknown, BaseResponse<LoginResult>>(
-    `${GATEWAY_PREFIX}/user/c/login/by-telephone`,
+    `${GATEWAY_PREFIX}/user/c/login/by-telephone?channel=iagentnet`,
     {
       telephone: phone,
       smsVerificationCode: code,

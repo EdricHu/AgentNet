@@ -196,8 +196,7 @@ const scenes = [
   width: 100%;
   height: 340px;
   border-radius: 24px;
-  background: rgba(58, 54, 82, 0.4);
-  backdrop-filter: blur(60px);
+  backdrop-filter: blur(48px);
   overflow: hidden;
   text-align: left;
   transition: transform 0.3s;
@@ -207,7 +206,6 @@ const scenes = [
     position: absolute;
     inset: 0;
     border-radius: 24px;
-    background: #19162c;
     opacity: 0.6;
     z-index: 0;
   }
@@ -217,6 +215,7 @@ const scenes = [
   }
 
   @include mobile {
+    height: auto;
     min-height: 0;
   }
 }
@@ -256,12 +255,13 @@ const scenes = [
   width: 72px;
   height: 72px;
   z-index: 2;
+  will-change: transform;
 
   @include mobile {
-    left: 6px;
-    top: 22px;
-    width: 48px;
-    height: 48px;
+    left: 10px;
+    top: 18px;
+    width: 56px;
+    height: 56px;
   }
 }
 
@@ -281,7 +281,7 @@ const scenes = [
 
   @include mobile {
     padding: 24px 16px;
-    height: 100%;
+    height: auto;
   }
 }
 

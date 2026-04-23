@@ -175,11 +175,11 @@ function isFixedUpstream(id: string): boolean {
 /** 根据节点类型返回不同半径（像素），决定节点大小；手机端整体缩小 */
 function getNodeRadius(n: KgNode): number {
   const mobile = window.innerWidth < 768
-  if (n.isLargeNode) return mobile ? 32 : 48
-  if (isFixedUpstream(n.id) && n.isUpstream) return mobile ? 22 : 32
-  if (n.isHub) return mobile ? 22 : 30
-  if (n.isUpstream) return mobile ? 17 : 24
-  return mobile ? 11 : 16
+  if (n.isLargeNode) return mobile ? 36 : 48
+  if (isFixedUpstream(n.id) && n.isUpstream) return mobile ? 26 : 32
+  if (n.isHub) return mobile ? 26 : 30
+  if (n.isUpstream) return mobile ? 20 : 24
+  return mobile ? 13 : 16
 }
 
 /** 根据 props 数据构建内部节点和边的数组 */
@@ -452,9 +452,9 @@ function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
   const isMobile = rect.width < 768
-  const sideBase = Math.min(rect.width * (isMobile ? 0.88 : 0.98), rect.height * 0.92, 1100)
+  const sideBase = Math.min(rect.width * (isMobile ? 0.92 : 0.98), rect.height * 0.92, 1100)
   const sideX = isMobile ? sideBase : sideBase + 60
-  const sideY = isMobile ? sideBase * (rect.height / rect.width) * 0.78 : sideBase
+  const sideY = isMobile ? sideBase * (rect.height / rect.width) * 0.82 : sideBase
   const offsetX = (rect.width - sideX) * 0.5
   const offsetY = (rect.height - sideY) * 0.5
   for (const n of nodes) {
@@ -1215,8 +1215,8 @@ function expandNode(nodeId: string) {
   const cy = 0.48
   targetPositions.set(nodeId, { nx: cx, ny: cy })
 
-  const agentRadius = 0.15
-  const clearZone = agentRadius + 0.08
+  const agentRadius = 0.22
+  const clearZone = agentRadius + 0.1
 
   for (const n of nodes) {
     if (n.id === nodeId) continue
@@ -1246,7 +1246,7 @@ function expandNode(nodeId: string) {
       ny: cy,
       x: 0,
       y: 0,
-      radius: 24,
+      radius: window.innerWidth < 768 ? 20 : 24,
       tier: 'downstream',
       logoLabel: def.logoLabel,
       raw: {
@@ -1449,7 +1449,7 @@ onUnmounted(() => {
   @include mobile {
     left: 0;
     right: 0;
-    bottom: 120px;
+    bottom: 60px;
     justify-content: center;
   }
 }

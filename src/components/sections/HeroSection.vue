@@ -258,13 +258,8 @@ onUnmounted(() => {
   line-height: 80px;
 
   @include mobile {
-    font-size: 36px;
-    line-height: 48px;
-
-    @media (max-width: 374px) {
-      font-size: 28px;
-      line-height: 38px;
-    }
+    font-size: min(36px, 8.5vw);
+    line-height: 1.35;
   }
   background: linear-gradient(
     90deg,
@@ -283,8 +278,8 @@ onUnmounted(() => {
   vertical-align: middle;
 
   @include mobile {
-    width: 28px;
-    height: 28px;
+    width: min(28px, 6.5vw);
+    height: min(28px, 6.5vw);
   }
 }
 

@@ -62,6 +62,7 @@ const props = defineProps({
 const emit = defineEmits<{
   nodeClick: [node: KgNode & { drillDown?: boolean }]
   backToGlobe: []
+  scrollToCta: []
 }>()
 
 const containerRef = ref<HTMLDivElement>()
@@ -171,13 +172,14 @@ function isFixedUpstream(id: string): boolean {
   return id.startsWith('manual-up-') || id.startsWith('kg-up-')
 }
 
-/** 根据节点类型返回不同半径（像素），决定节点大小 */
+/** 根据节点类型返回不同半径（像素），决定节点大小；手机端整体缩小 */
 function getNodeRadius(n: KgNode): number {
-  if (n.isLargeNode) return 48
-  if (isFixedUpstream(n.id) && n.isUpstream) return 32
-  if (n.isHub) return 30
-  if (n.isUpstream) return 24
-  return 16
+  const mobile = window.innerWidth < 768
+  if (n.isLargeNode) return mobile ? 32 : 48
+  if (isFixedUpstream(n.id) && n.isUpstream) return mobile ? 22 : 32
+  if (n.isHub) return mobile ? 22 : 30
+  if (n.isUpstream) return mobile ? 17 : 24
+  return mobile ? 11 : 16
 }
 
 /** 根据 props 数据构建内部节点和边的数组 */
@@ -445,17 +447,20 @@ function relaxLayout(iterations: number) {
   }
 }
 
-/** 将归一化坐标（nx, ny）转换为实际像素坐标（x, y），适配 Canvas 尺寸 */
+/** 将归一化坐标（nx, ny）转换为实际像素坐标（x, y），适配 Canvas 尺寸；同时刷新节点半径 */
 function syncPixelCoords() {
   if (!canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
   const isMobile = rect.width < 768
-  const sideBase = Math.min(rect.width * (isMobile ? 0.92 : 0.98), rect.height * 0.92, 1100)
+  const sideBase = Math.min(rect.width * (isMobile ? 0.88 : 0.98), rect.height * 0.92, 1100)
   const sideX = isMobile ? sideBase : sideBase + 60
-  const sideY = isMobile ? sideBase * (rect.height / rect.width) * 0.85 : sideBase
+  const sideY = isMobile ? sideBase * (rect.height / rect.width) * 0.78 : sideBase
   const offsetX = (rect.width - sideX) * 0.5
   const offsetY = (rect.height - sideY) * 0.5
   for (const n of nodes) {
+    if (!n.id.startsWith('agent-')) {
+      n.radius = getNodeRadius(n.raw)
+    }
     n.x = offsetX + n.nx * sideX
     n.y = offsetY + n.ny * sideY
   }
@@ -1313,10 +1318,7 @@ function collapseExpanded() {
 }
 
 function scrollToCta() {
-  emit('backToGlobe')
-  setTimeout(() => {
-    document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
-  }, 900)
+  emit('scrollToCta')
 }
 
 function onPointerDown(ev: MouseEvent) {
@@ -1378,11 +1380,29 @@ watch(
   },
 )
 
+let touchStartY = 0
+let touchStartTime = 0
+
+function onTouchStart(ev: TouchEvent) {
+  touchStartY = ev.touches[0].clientY
+  touchStartTime = Date.now()
+}
+
+function onTouchEnd(ev: TouchEvent) {
+  const dy = ev.changedTouches[0].clientY - touchStartY
+  const dt = Date.now() - touchStartTime
+  if (dy < -60 && dt < 500) {
+    emit('backToGlobe')
+  }
+}
+
 onMounted(() => {
   initGraph()
   window.addEventListener('resize', resizeCanvas)
   canvasRef.value?.addEventListener('pointermove', onPointerMove)
   canvasRef.value?.addEventListener('pointerdown', onPointerDown)
+  canvasRef.value?.addEventListener('touchstart', onTouchStart, { passive: true })
+  canvasRef.value?.addEventListener('touchend', onTouchEnd, { passive: true })
 })
 
 onUnmounted(() => {
@@ -1390,6 +1410,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', resizeCanvas)
   canvasRef.value?.removeEventListener('pointermove', onPointerMove)
   canvasRef.value?.removeEventListener('pointerdown', onPointerDown)
+  canvasRef.value?.removeEventListener('touchstart', onTouchStart)
+  canvasRef.value?.removeEventListener('touchend', onTouchEnd)
 })
 </script>
 
@@ -1423,8 +1445,10 @@ onUnmounted(() => {
   pointer-events: none;
 
   @include mobile {
-    left: 24px;
+    left: 0;
+    right: 0;
     bottom: 120px;
+    justify-content: center;
   }
 }
 

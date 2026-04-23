@@ -259,6 +259,11 @@ onUnmounted(() => {
   @include mobile {
     font-size: 36px;
     line-height: 48px;
+
+    @media (max-width: 374px) {
+      font-size: 28px;
+      line-height: 38px;
+    }
   }
   background: linear-gradient(
     90deg,

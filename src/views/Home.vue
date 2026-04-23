@@ -16,6 +16,7 @@
       :key="dataVersion"
       @node-click="onCanvasNodeClick"
       @back-to-globe="onBackToGlobe"
+      @scroll-to-cta="onScrollToCta"
     />
     <main :style="{ pointerEvents: showKnowledgeGraph ? 'none' : 'auto' }">
       <HeroSection :hidden="heroHidden" :total-company-count="totalCompanyCount" />
@@ -25,14 +26,18 @@
       <CtaSection />
     </main>
     <FooterSection />
-    <ScrollNotice :china-mode="heroHidden" :recent-nodes="recentNodes" />
+    <ScrollNotice
+      v-show="!(isMobile && showKnowledgeGraph)"
+      :china-mode="heroHidden"
+      :recent-nodes="recentNodes"
+    />
     <ChinaKgPopup :visible="showKgPopup" />
     <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import NavHeader from '../components/layout/NavHeader.vue'
 import HeroSection from '../components/sections/HeroSection.vue'
 import MeshSphere from '../components/sphere/MeshSphere.vue'
@@ -62,6 +67,9 @@ const {
   isManualUpstream,
 } = useKnowledgeGraph()
 
+const windowWidth = ref(window.innerWidth)
+const isMobile = computed(() => windowWidth.value < 768)
+
 const scrollProgress = ref(0)
 const heroHidden = ref(false)
 const totalCompanyCount = ref(0)
@@ -83,6 +91,12 @@ function onChinaTransition(active: boolean) {
   } else {
     deselectNode()
     showKnowledgeGraph.value = false
+    if (pendingScrollToCta) {
+      pendingScrollToCta = false
+      setTimeout(() => {
+        document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
+      }, 600)
+    }
   }
 }
 
@@ -90,10 +104,17 @@ function onGlobeDisappeared() {
   showKnowledgeGraph.value = true
 }
 
+let pendingScrollToCta = false
+
 function onBackToGlobe() {
   showKnowledgeGraph.value = false
   deselectNode()
   meshSphereRef.value?.revertFromChina()
+}
+
+function onScrollToCta() {
+  pendingScrollToCta = true
+  onBackToGlobe()
 }
 
 function onHoverActive(active: boolean) {
@@ -125,6 +146,10 @@ watch([scrollProgress, heroHidden], () => {
 const handleScroll = () => {
   const heroHeight = window.innerHeight
   scrollProgress.value = Math.min(1, window.scrollY / heroHeight)
+}
+
+const handleResize = () => {
+  windowWidth.value = window.innerWidth
 }
 
 const POLL_INTERVAL = 5000
@@ -159,11 +184,13 @@ function stopPolling() {
 
 onMounted(async () => {
   window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('resize', handleResize, { passive: true })
   await fetchCurStat()
   startPolling()
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('resize', handleResize)
   stopPolling()
 })
 </script>

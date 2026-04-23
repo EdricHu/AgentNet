@@ -348,7 +348,7 @@ const handleGoTrade = async () => {
 
 const handleGoMoer = async () => {
   try {
-    const res = await generateTicket(1)
+    const res = await generateTicket(0)
     const ticket = res.model.ticket
     const token = localStorage.getItem(TOKEN_KEY) || ''
     const url = new URL(window.getConfig().MOER_DOMAIN)

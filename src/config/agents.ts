@@ -375,7 +375,7 @@ function kgPopupData(idx: number) {
   return {
     agentType: AGENT_TYPES[typeIdx],
     distanceLabel: `全国·产业枢纽·距您${dist[idx % dist.length]}km`,
-    statusText: `已接入产业智能体协同应用平台，正在与 ${peerCount} 个上下游智能体 实时协同交互`,
+    statusText: `已接入产业智能体互联网，正在与 ${peerCount} 个上下游智能体 实时协同交互`,
     stats: STAT_GROUPS[typeIdx],
     features: FEATURE_GROUPS[typeIdx],
   }
@@ -1848,7 +1848,7 @@ export const AGENTS_CONFIG = COMPANY_NAMES.map((company, idx) => {
     size: 38 + (idx % 6) * 3,
     iconBg: ICON_BACKGROUNDS[typeIdx],
     iconSvg: CARD_ICONS[typeIdx],
-    statusText: `已接入产业智能体协同应用平台，正在与 ${peerCount} 个上下游智能体 实时协同交互`,
+    statusText: `已接入产业智能体互联网，正在与 ${peerCount} 个上下游智能体 实时协同交互`,
     stats: STAT_GROUPS[typeIdx],
     features: FEATURE_GROUPS[typeIdx],
   }

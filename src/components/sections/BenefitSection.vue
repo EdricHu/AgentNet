@@ -7,7 +7,7 @@
         <span class="badge-text">获得权益</span>
       </div>
 
-      <h2 class="section-title">接入产业智能体协同应用平台，您将获得</h2>
+      <h2 class="section-title">接入产业智能体互联网，您将获得</h2>
 
       <!-- 三栏权益卡片：共用一个边框容器 -->
       <div class="benefits-wrapper">

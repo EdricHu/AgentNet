@@ -53,7 +53,7 @@ function toGlobeNotice(node: RecentNode): GlobeNotice {
     from: node.companyName,
     connector: '',
     to: '',
-    action: `成为产业智能体协同应用平台第 ${node.nodeIndex} 个节点`,
+    action: `成为产业智能体互联网第 ${node.nodeIndex} 个节点`,
     nodeIndex: node.nodeIndex,
   }
 }

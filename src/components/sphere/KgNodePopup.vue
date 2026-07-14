@@ -157,7 +157,7 @@
           type="button"
           class="kg-drawer__chat-btn"
           :disabled="!knowledge || loading"
-          @click="chatVisible = true"
+          @click="openChat"
         >
           立即对话
         </button>
@@ -177,6 +177,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import type { KnowledgeGraphNode } from '../../config/agents'
 import { getNodeKnowledge, type NodeKnowledge } from '../../api/knowledgeGraph'
 import { lockPageScroll, unlockPageScroll } from '../../utils/pageScrollLock'
@@ -188,7 +189,10 @@ import iconHonor from '@/assets/images/kg-drawer/icon-honor.svg'
 import iconDown from '@/assets/images/kg-drawer/icon-down.svg'
 import iconUp from '@/assets/images/kg-drawer/icon-up.svg'
 
+const MOBILE_BREAKPOINT = 768
 const COLLAPSED_COUNT = 3
+
+const router = useRouter()
 
 const props = defineProps<{
   node: KnowledgeGraphNode | null
@@ -208,6 +212,25 @@ const productsExpanded = ref(false)
 const casesExpanded = ref(false)
 const honorsExpanded = ref(false)
 let fetchSeq = 0
+
+function openChat() {
+  const id = knowledge.value?.id ?? props.node?.dbId ?? null
+  if (id == null) return
+
+  const query = {
+    nodeId: String(id),
+    name: knowledge.value?.name || props.node?.company || '',
+    region: knowledge.value?.region || '',
+    nodeType: 'company',
+  }
+
+  if (window.innerWidth <= MOBILE_BREAKPOINT) {
+    router.push({ name: 'KgChat', query })
+    return
+  }
+
+  chatVisible.value = true
+}
 
 const logoFallback = computed(() => {
   const text = knowledge.value?.name || props.node?.company || props.node?.logoLabel || ''

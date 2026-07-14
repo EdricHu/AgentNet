@@ -37,6 +37,8 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'Home' })
+
 import { ref, computed, watch, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import NavHeader from '../components/layout/NavHeader.vue'
 import HeroSection from '../components/sections/HeroSection.vue'

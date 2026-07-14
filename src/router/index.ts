@@ -8,6 +8,12 @@ const router = createRouter({
       name: 'Home',
       component: () => import('../views/Home.vue'),
     },
+    {
+      path: '/kg-chat',
+      name: 'KgChat',
+      component: () => import('../views/KgChat.vue'),
+      meta: { title: '企业知识问答' },
+    },
   ],
   scrollBehavior(to) {
     if (to.hash) {

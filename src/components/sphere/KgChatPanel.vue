@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     class="kg-chat-panel"
     :class="`kg-chat-panel--${variant}`"
     role="dialog"
@@ -74,6 +75,7 @@
           :disabled="sending"
           @keydown="onInputKeydown"
           @input="autoResize"
+          @focus="onInputFocus"
         />
         <div class="kg-chat-panel__input-actions">
           <button
@@ -158,6 +160,7 @@ const messages = ref<ChatMessage[]>([])
 const draft = ref('')
 const sending = ref(false)
 const sessionId = ref('')
+const rootRef = ref<HTMLDivElement>()
 const listRef = ref<HTMLDivElement>()
 const inputRef = ref<HTMLTextAreaElement>()
 let abortController: AbortController | null = null
@@ -165,6 +168,7 @@ let msgSeq = 0
 
 const INPUT_LINE_HEIGHT = 22
 const INPUT_MAX_HEIGHT = INPUT_LINE_HEIGHT * 4
+const isPage = computed(() => props.variant === 'page')
 
 function uid() {
   msgSeq += 1
@@ -191,10 +195,30 @@ function resetConversation() {
   messages.value = buildWelcome()
 }
 
+function getPageScroller(): HTMLElement | null {
+  return rootRef.value?.closest('.kg-chat-page') as HTMLElement | null
+}
+
 async function scrollToBottom() {
   await nextTick()
+  if (isPage.value) {
+    const scroller = getPageScroller()
+    if (scroller) {
+      scroller.scrollTop = scroller.scrollHeight
+    }
+    // 键盘唤起时尽量把输入框滚进可视区
+    inputRef.value?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return
+  }
   const el = listRef.value
   if (el) el.scrollTop = el.scrollHeight
+}
+
+function onInputFocus() {
+  if (!isPage.value) return
+  window.setTimeout(() => {
+    inputRef.value?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, 80)
 }
 
 function autoResize() {
@@ -301,7 +325,9 @@ async function sendMessage(preset?: string) {
     if (msg) msg.streaming = false
     sending.value = false
     await scrollToBottom()
-    inputRef.value?.focus()
+    if (!isPage.value) {
+      inputRef.value?.focus()
+    }
   }
 }
 
@@ -314,7 +340,10 @@ onMounted(async () => {
   resetConversation()
   await nextTick()
   autoResize()
-  inputRef.value?.focus()
+  // H5 独立页不自动 focus，避免一进页就弹键盘导致布局错乱
+  if (!isPage.value) {
+    inputRef.value?.focus()
+  }
   scrollToBottom()
 })
 
@@ -345,13 +374,54 @@ defineExpose({
     box-shadow: 0 0 60px 0 rgba(255, 255, 255, 0.12);
   }
 
+  /* H5：整页自然文档流，输入区不吸底；短内容时撑满一屏，长内容随页面增高滚动 */
   &--page {
     width: 100%;
-    height: 100%;
+    height: auto;
     min-height: 100%;
     border-radius: 0;
     border: none;
     box-shadow: none;
+    overflow: visible;
+
+    .kg-chat-panel__header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #212121;
+    }
+
+    .kg-chat-panel__messages {
+      flex: 1 0 auto;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    .kg-chat-panel__bottom {
+      flex-shrink: 0;
+      margin-top: auto;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .kg-chat-panel__row--assistant,
+    .kg-chat-panel__row--user {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .kg-chat-panel__quick {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .kg-chat-panel__chip {
+      flex-shrink: 0;
+    }
   }
 }
 
@@ -686,39 +756,26 @@ defineExpose({
 }
 
 @include mobile {
-  .kg-chat-panel__header,
-  .kg-chat-panel__bottom,
-  .kg-chat-panel__input-shell {
-    flex-shrink: 0;
-  }
-
-  .kg-chat-panel__messages {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .kg-chat-panel__row--assistant,
-  .kg-chat-panel__row--user {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .kg-chat-panel__bottom {
-    padding-bottom: 16px;
-  }
-
-  .kg-chat-panel__quick {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
+  .kg-chat-panel--dialog {
+    .kg-chat-panel__row--assistant,
+    .kg-chat-panel__row--user {
+      padding-left: 0;
+      padding-right: 0;
     }
-  }
 
-  .kg-chat-panel__chip {
-    flex-shrink: 0;
+    .kg-chat-panel__quick {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .kg-chat-panel__chip {
+      flex-shrink: 0;
+    }
   }
 }
 </style>

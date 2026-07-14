@@ -235,6 +235,38 @@ function releasePageScroll() {
   holdingPageScroll = false
 }
 
+/** iOS Safari：用 visualViewport 对齐真实可视高度，避开底部工具栏/键盘遮挡 */
+function syncVisualViewport() {
+  const root = rootRef.value
+  if (!root) return
+  const vv = window.visualViewport
+  const height = vv?.height ?? window.innerHeight
+  const offsetTop = vv?.offsetTop ?? 0
+  root.style.setProperty('--kg-vvh', `${height}px`)
+  root.style.top = `${offsetTop}px`
+  root.style.height = `${height}px`
+  root.style.bottom = 'auto'
+}
+
+function bindVisualViewport() {
+  syncVisualViewport()
+  window.visualViewport?.addEventListener('resize', syncVisualViewport)
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport)
+  window.addEventListener('resize', syncVisualViewport)
+}
+
+function unbindVisualViewport() {
+  window.visualViewport?.removeEventListener('resize', syncVisualViewport)
+  window.visualViewport?.removeEventListener('scroll', syncVisualViewport)
+  window.removeEventListener('resize', syncVisualViewport)
+  const root = rootRef.value
+  if (!root) return
+  root.style.removeProperty('--kg-vvh')
+  root.style.top = ''
+  root.style.height = ''
+  root.style.bottom = ''
+}
+
 function uid() {
   msgSeq += 1
   return `m-${Date.now()}-${msgSeq}`
@@ -385,10 +417,12 @@ watch(
   () => props.visible,
   async (visible) => {
     unbindScrollIsolation()
+    unbindVisualViewport()
     if (visible) {
       holdPageScroll()
       resetConversation()
       await nextTick()
+      bindVisualViewport()
       bindScrollIsolation()
       autoResize()
       inputRef.value?.focus()
@@ -405,6 +439,7 @@ watch(
 
 onBeforeUnmount(() => {
   unbindScrollIsolation()
+  unbindVisualViewport()
   releasePageScroll()
   abortController?.abort()
 })
@@ -675,6 +710,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 15px;
+  flex-shrink: 0;
   min-height: 64px;
   padding: 12px 16px;
   border-radius: 12px;
@@ -798,12 +834,30 @@ onBeforeUnmount(() => {
 @include mobile {
   .kg-chat {
     padding: 0;
+    /* JS 会用 visualViewport 覆盖 height/top；此处作兜底 */
+    height: 100vh;
+    height: 100dvh;
+    height: var(--kg-vvh, 100dvh);
   }
 
   .kg-chat__panel {
     width: 100%;
-    height: 100vh;
+    height: 100%;
+    max-height: 100%;
     border-radius: 0;
+    /* 顶部刘海 / 底部 Home Indicator */
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+  }
+
+  .kg-chat__bottom {
+    /* 再留一点间距，避免贴死安全区 */
+    padding-bottom: 16px;
+  }
+
+  .kg-chat__input-shell {
+    min-height: 64px;
   }
 
   .kg-chat__row--assistant,

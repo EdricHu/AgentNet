@@ -32,7 +32,7 @@
       :recent-nodes="recentNodes"
     />
     <ChinaKgPopup :visible="showKgPopup" />
-    <KgNodePopup :node="selectedKgNode" :top="KG_POPUP_POS.top" :left="KG_POPUP_POS.left" />
+    <KgNodePopup :node="showKnowledgeGraph ? selectedKgNode : null" @close="deselectNode" />
   </div>
 </template>
 
@@ -78,11 +78,6 @@ const hoverActive = ref(false)
 const showKgPopup = ref(false)
 const showKnowledgeGraph = ref(false)
 const meshSphereRef = ref<InstanceType<typeof MeshSphere> | null>(null)
-
-const KG_POPUP_POS = {
-  top: 120,
-  left: 60,
-}
 
 let pendingScrollTarget: string | null = null
 

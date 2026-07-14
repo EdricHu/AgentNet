@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
+import { openManualUpstreamSite } from '@/config/manualUpstreamSites'
 
 // ─── 数据接口定义 ───────────────────────────────────────────
 
@@ -1330,6 +1331,16 @@ function onPointerDown(ev: MouseEvent) {
   const my = ev.clientY - rect.top
   const hit = hitTest(mx, my)
   if (hit) {
+    // 固定上游（万贸达/万大圣/万联摩尔/万连融/易达宝）：有配置则新开官网
+    if (hit.id.startsWith('manual-up-')) {
+      openManualUpstreamSite(hit.id)
+      // 万联摩尔：保留原有 Agent 环展开
+      if (hit.raw.isLargeNode) {
+        expandNode(hit.id)
+      }
+      return
+    }
+
     if (hit.raw.isLargeNode) {
       expandNode(hit.id)
     } else if (hit.id.startsWith('agent-')) {

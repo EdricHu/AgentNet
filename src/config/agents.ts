@@ -284,6 +284,8 @@ const COMPANY_NAMES = [
 /** 中国知识图谱节点（城市经纬度 + 公司 mock） */
 export interface KnowledgeGraphNode {
   id: string
+  /** 节点知识库接口用的数值 ID（对应 nodeInfo 的 id） */
+  dbId?: number
   company: string
   city: string
   lat: number

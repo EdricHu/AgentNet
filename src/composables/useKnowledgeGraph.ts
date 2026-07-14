@@ -174,6 +174,7 @@ function convertNodeInfoToKgData(
 ): KnowledgeGraphNode {
   return {
     id: item.nodeId,
+    dbId: item.id,
     company: item.company,
     city: item.city,
     lat: parseFloat(item.lat),
@@ -256,7 +257,8 @@ export function useKnowledgeGraph() {
           ...edgeInfo.amongCompanions,
         ]
 
-        selectedNode.value = null
+        // nodeInfo 初始化/下钻完成后，自动选中中心节点以弹出详情
+        selectedNode.value = hubNode ?? apiNodes[0] ?? null
         dataVersion.value++
       }
     } catch {

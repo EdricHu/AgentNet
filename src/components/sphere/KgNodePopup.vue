@@ -29,7 +29,7 @@
           <template v-else-if="knowledge">
             <div class="kg-drawer__hero">
               <div class="kg-drawer__logo">
-                <img v-if="node.logoUrl" :src="node.logoUrl" alt="" class="kg-drawer__logo-img" />
+                <img v-if="node?.logoUrl" :src="node?.logoUrl" alt="" class="kg-drawer__logo-img" />
                 <span v-else class="kg-drawer__logo-fallback">{{ logoFallback }}</span>
               </div>
               <div class="kg-drawer__hero-text">

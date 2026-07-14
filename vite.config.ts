@@ -25,9 +25,9 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
         },
-        // 节点知识库 / SSE 问答 前缀转发
-        '^/waic/api': {
-          target: env.VITE_BASE_URL,
+        // 节点知识库 / SSE 问答：/waic/api → https://dev-cioh.iagentnet.cn/waic/api/...
+        '^/waic': {
+          target: env.VITE_WAIC_PROXY_TARGET,
           changeOrigin: true,
           secure: false,
         },

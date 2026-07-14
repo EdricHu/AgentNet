@@ -179,6 +179,7 @@
 import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import type { KnowledgeGraphNode } from '../../config/agents'
 import { getNodeKnowledge, type NodeKnowledge } from '../../api/knowledgeGraph'
+import { lockPageScroll, unlockPageScroll } from '../../utils/pageScrollLock'
 import KgChatDialog from './KgChatDialog.vue'
 import iconClose from '@/assets/images/kg-drawer/close.svg'
 import iconProduct from '@/assets/images/kg-drawer/icon-product.svg'
@@ -279,19 +280,19 @@ function unbindScrollLock() {
   rootRef.value?.removeEventListener('touchmove', onTouchMove)
 }
 
-let previousBodyOverflow = ''
-let previousHtmlOverflow = ''
+/** 本抽屉是否已持有一次页面滚动锁（节点切换时不要重复 lock） */
+let holdingPageScroll = false
 
-function lockPageScroll() {
-  previousBodyOverflow = document.body.style.overflow
-  previousHtmlOverflow = document.documentElement.style.overflow
-  document.body.style.overflow = 'hidden'
-  document.documentElement.style.overflow = 'hidden'
+function holdPageScroll() {
+  if (holdingPageScroll) return
+  lockPageScroll()
+  holdingPageScroll = true
 }
 
-function unlockPageScroll() {
-  document.body.style.overflow = previousBodyOverflow
-  document.documentElement.style.overflow = previousHtmlOverflow
+function releasePageScroll() {
+  if (!holdingPageScroll) return
+  unlockPageScroll()
+  holdingPageScroll = false
 }
 
 watch(
@@ -299,14 +300,14 @@ watch(
   async (node) => {
     unbindScrollLock()
     if (!node) {
-      unlockPageScroll()
+      releasePageScroll()
       knowledge.value = null
       error.value = ''
       loading.value = false
       chatVisible.value = false
       return
     }
-    lockPageScroll()
+    holdPageScroll()
     fetchKnowledge(node)
     await nextTick()
     bindScrollLock()
@@ -316,7 +317,7 @@ watch(
 
 onBeforeUnmount(() => {
   unbindScrollLock()
-  unlockPageScroll()
+  releasePageScroll()
 })
 </script>
 

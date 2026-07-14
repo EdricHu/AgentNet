@@ -128,6 +128,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import MarkdownStream from '../common/MarkdownStream.vue'
 import { streamNodeChat } from '../../api/knowledgeGraph'
+import { lockPageScroll, unlockPageScroll } from '../../utils/pageScrollLock'
 import iconClose from '@/assets/images/kg-chat/close.svg'
 import assistantAvatar from '@/assets/images/kg-chat/assistant-avatar.png'
 
@@ -209,14 +210,29 @@ function onTouchMove(ev: TouchEvent) {
   ev.stopPropagation()
 }
 
-function bindScrollLock() {
+function bindScrollIsolation() {
   rootRef.value?.addEventListener('wheel', onWheel, { passive: false })
   rootRef.value?.addEventListener('touchmove', onTouchMove, { passive: false })
 }
 
-function unbindScrollLock() {
+function unbindScrollIsolation() {
   rootRef.value?.removeEventListener('wheel', onWheel)
   rootRef.value?.removeEventListener('touchmove', onTouchMove)
+}
+
+/** 本弹窗是否已持有一次页面滚动锁 */
+let holdingPageScroll = false
+
+function holdPageScroll() {
+  if (holdingPageScroll) return
+  lockPageScroll()
+  holdingPageScroll = true
+}
+
+function releasePageScroll() {
+  if (!holdingPageScroll) return
+  unlockPageScroll()
+  holdingPageScroll = false
 }
 
 function uid() {
@@ -368,15 +384,17 @@ watch(draft, async () => {
 watch(
   () => props.visible,
   async (visible) => {
-    unbindScrollLock()
+    unbindScrollIsolation()
     if (visible) {
+      holdPageScroll()
       resetConversation()
       await nextTick()
-      bindScrollLock()
+      bindScrollIsolation()
       autoResize()
       inputRef.value?.focus()
       scrollToBottom()
     } else {
+      releasePageScroll()
       abortController?.abort()
       abortController = null
       sending.value = false
@@ -386,7 +404,8 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  unbindScrollLock()
+  unbindScrollIsolation()
+  releasePageScroll()
   abortController?.abort()
 })
 </script>

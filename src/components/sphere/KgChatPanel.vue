@@ -321,6 +321,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   abortController?.abort()
 })
+
+defineExpose({
+  scrollToBottom,
+})
 </script>
 
 <style scoped lang="scss">
@@ -344,6 +348,7 @@ onBeforeUnmount(() => {
   &--page {
     width: 100%;
     height: 100%;
+    min-height: 100%;
     border-radius: 0;
     border: none;
     box-shadow: none;
@@ -681,6 +686,17 @@ onBeforeUnmount(() => {
 }
 
 @include mobile {
+  .kg-chat-panel__header,
+  .kg-chat-panel__bottom,
+  .kg-chat-panel__input-shell {
+    flex-shrink: 0;
+  }
+
+  .kg-chat-panel__messages {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   .kg-chat-panel__row--assistant,
   .kg-chat-panel__row--user {
     padding-left: 0;

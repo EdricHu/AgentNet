@@ -2,7 +2,7 @@
   <Teleport to="body">
     <Transition name="kg-drawer">
       <div
-        v-if="node"
+        v-if="visible"
         ref="rootRef"
         class="kg-drawer"
         @click.stop
@@ -176,7 +176,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, nextTick, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
 import { useRouter } from 'vue-router'
 import type { KnowledgeGraphNode } from '../../config/agents'
 import { getNodeKnowledge, type NodeKnowledge } from '../../api/knowledgeGraph'
@@ -211,7 +211,11 @@ const chatVisible = ref(false)
 const productsExpanded = ref(false)
 const casesExpanded = ref(false)
 const honorsExpanded = ref(false)
+/** keep-alive 停用时 Teleport 内容仍在 body，需手动隐藏，避免盖住 H5 对话页 */
+const pageActive = ref(true)
 let fetchSeq = 0
+
+const visible = computed(() => !!props.node && pageActive.value)
 
 function openChat() {
   const id = knowledge.value?.id ?? props.node?.dbId ?? null
@@ -320,23 +324,42 @@ function releasePageScroll() {
 
 watch(
   () => props.node,
-  async (node) => {
-    unbindScrollLock()
+  (node) => {
     if (!node) {
-      releasePageScroll()
       knowledge.value = null
       error.value = ''
       loading.value = false
       chatVisible.value = false
       return
     }
-    holdPageScroll()
     fetchKnowledge(node)
+  },
+)
+
+watch(
+  visible,
+  async (show) => {
+    unbindScrollLock()
+    if (!show) {
+      releasePageScroll()
+      chatVisible.value = false
+      return
+    }
+    holdPageScroll()
     await nextTick()
     bindScrollLock()
   },
   { flush: 'post' },
 )
+
+onActivated(() => {
+  pageActive.value = true
+})
+
+onDeactivated(() => {
+  pageActive.value = false
+  chatVisible.value = false
+})
 
 onBeforeUnmount(() => {
   unbindScrollLock()

@@ -1,19 +1,21 @@
 <template>
-  <div ref="rootRef" class="kg-chat-page">
-    <KgChatPanel
-      v-if="nodeId"
-      :company-name="companyName"
-      :region="region"
-      :node-id="nodeId"
-      :node-type="nodeType"
-      variant="page"
-      @close="onClose"
-    />
-    <div v-else class="kg-chat-page__empty">
-      <p>缺少企业信息，无法开始对话</p>
-      <button type="button" class="kg-chat-page__back" @click="onClose">返回</button>
+  <Teleport to="body">
+    <div ref="rootRef" class="kg-chat-page">
+      <KgChatPanel
+        v-if="nodeId"
+        :company-name="companyName"
+        :region="region"
+        :node-id="nodeId"
+        :node-type="nodeType"
+        variant="page"
+        @close="onClose"
+      />
+      <div v-else class="kg-chat-page__empty">
+        <p>缺少企业信息，无法开始对话</p>
+        <button type="button" class="kg-chat-page__back" @click="onClose">返回</button>
+      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -100,7 +102,7 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   top: 0;
-  z-index: 1003;
+  z-index: 1100;
   width: 100%;
   height: 100vh;
   height: 100dvh;

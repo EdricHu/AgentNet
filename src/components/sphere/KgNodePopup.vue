@@ -525,7 +525,6 @@ onBeforeUnmount(() => {
   font-weight: 500;
   line-height: 1.4;
   color: #ebebeb;
-  text-align: center;
 }
 
 .kg-drawer__region {
@@ -537,7 +536,6 @@ onBeforeUnmount(() => {
   line-height: 22px;
   color: #ebebeb;
   opacity: 0.7;
-  text-align: center;
 }
 
 .kg-drawer__cards {

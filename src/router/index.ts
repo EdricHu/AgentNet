@@ -14,6 +14,12 @@ const router = createRouter({
       component: () => import('../views/KgChat.vue'),
       meta: { title: '企业知识问答' },
     },
+    {
+      path: '/trade-chat',
+      name: 'TradeChat',
+      component: () => import('../views/TradeChat.vue'),
+      meta: { title: '商贸智能体' },
+    },
   ],
   scrollBehavior(to) {
     if (to.hash) {

@@ -22,6 +22,11 @@
             :node-id="nodeId"
             :node-type="nodeType"
             :node-knowledge-base="nodeKnowledgeBase"
+            :api-path="apiPath"
+            :title="title"
+            :welcome="welcome"
+            :quick-actions="quickActions"
+            :placeholder="placeholder"
             variant="dialog"
             @close="emit('close')"
           />
@@ -44,6 +49,11 @@ const props = withDefaults(
     nodeId?: string | number | null
     nodeType?: string
     nodeKnowledgeBase?: string
+    apiPath?: string
+    title?: string
+    welcome?: string
+    quickActions?: string[]
+    placeholder?: string
   }>(),
   {
     companyName: '',
@@ -51,6 +61,11 @@ const props = withDefaults(
     nodeId: null,
     nodeType: 'company',
     nodeKnowledgeBase: '',
+    apiPath: '/waic/api/chat/stream',
+    title: '',
+    welcome: '',
+    quickActions: undefined,
+    placeholder: '问问 Wanmol',
   },
 )
 

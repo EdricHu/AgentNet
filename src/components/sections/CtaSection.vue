@@ -195,6 +195,7 @@ import {
 } from '../../api/user'
 import { useUserStore } from '../../store/user'
 import { TOKEN_KEY } from '../../api/request'
+import { navigateTo } from '@/utils/navigate'
 import ctaBadgeIcon from '@/assets/images/cta-badge-icon.svg'
 import ctaArrow from '@/assets/images/cta-arrow.svg'
 
@@ -316,16 +317,6 @@ const handleSubmit = async () => {
     // error handled by interceptor
   } finally {
     isSubmitting.value = false
-  }
-}
-
-function navigateTo(url: string) {
-  const isMobile =
-    'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768
-  if (isMobile) {
-    window.location.href = url
-  } else {
-    window.open(url, '_blank')
   }
 }
 

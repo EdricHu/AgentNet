@@ -218,10 +218,11 @@ function consumeSseBuffer(
 }
 
 /**
- * 节点问答（SSE 流式）
- * GET /api/chat/stream
+ * 通用 SSE 流式问答
+ * @param path 如 `/waic/api/chat/stream`、`/waic/api/chat/stream2`
  */
-export async function streamNodeChat(
+export async function streamChat(
+  path: string,
   params: NodeChatStreamParams,
   handlers: NodeChatStreamHandlers,
   signal?: AbortSignal,
@@ -235,7 +236,7 @@ export async function streamNodeChat(
   if (params.node_knowledge_base) query.set('node_knowledge_base', params.node_knowledge_base)
   if (params.session_id) query.set('session_id', params.session_id)
 
-  const res = await fetch(`/waic/api/chat/stream?${query.toString()}`, {
+  const res = await fetch(`${path}?${query.toString()}`, {
     method: 'GET',
     headers: { Accept: 'text/event-stream' },
     signal,
@@ -307,4 +308,28 @@ export async function streamNodeChat(
       // ignore
     }
   }
+}
+
+/**
+ * 节点知识库问答（SSE）
+ * GET /waic/api/chat/stream
+ */
+export async function streamNodeChat(
+  params: NodeChatStreamParams,
+  handlers: NodeChatStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamChat('/waic/api/chat/stream', params, handlers, signal)
+}
+
+/**
+ * 商贸智能体问答（SSE）
+ * GET /waic/api/chat/stream2
+ */
+export async function streamTradeAgentChat(
+  params: NodeChatStreamParams,
+  handlers: NodeChatStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamChat('/waic/api/chat/stream2', params, handlers, signal)
 }

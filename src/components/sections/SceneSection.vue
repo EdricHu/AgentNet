@@ -10,7 +10,12 @@
       <h2 class="section-title">不止一面，方方面面</h2>
 
       <div class="scenes-list">
-        <div v-for="(scene, index) in scenes" :key="index" class="scene-card">
+        <div
+          v-for="(scene, index) in scenes"
+          :key="index"
+          class="scene-card"
+          :class="{ 'scene-card--with-cta': !!scene.cta }"
+        >
           <!-- 卡片底部渐变光晕 -->
           <div class="card-bottom-glow"></div>
           <div class="card-bottom-line"></div>
@@ -49,14 +54,50 @@
                 <p class="flow-text response">{{ scene.response }}</p>
               </div>
             </div>
+
+            <div v-if="scene.cta" class="scene-cta">
+              <p class="scene-cta__text">{{ scene.cta.text }}</p>
+              <button type="button" class="scene-cta__btn" @click="onSceneCta(scene.cta)">
+                <span>一键体验</span>
+                <svg
+                  class="scene-cta__arrow"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.5 8h9M8.5 4l4 4-4 4"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <KgChatDialog
+      :visible="tradeChatVisible"
+      title="商贸智能体"
+      company-name="商贸智能体"
+      api-path="/waic/api/chat/stream2"
+      :welcome="TRADE_WELCOME"
+      :quick-actions="TRADE_QUICK_ACTIONS"
+      placeholder="问问商贸智能体"
+      @close="tradeChatVisible = false"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import sceneBadgeIcon from '@/assets/images/scene-badge-icon.svg'
 import iconTask from '@/assets/images/icon-task.svg'
 import iconPublish from '@/assets/images/icon-publish.svg'
@@ -66,14 +107,68 @@ import sceneIcon3 from '@/assets/images/scene-icon-3.png'
 import sceneIcon4 from '@/assets/images/scene-icon-4.png'
 import cairdLine from '@/assets/images/caird-line.svg'
 import flowingGlow from '@/assets/images/flowing.svg'
+import { isMobileClient, navigateTo } from '@/utils/navigate'
+import KgChatDialog from '../sphere/KgChatDialog.vue'
 
-const scenes = [
+type SceneCta = {
+  text: string
+  action: 'broker' | 'trade-chat'
+}
+
+const TRADE_WELCOME =
+  '你好，我是 **商贸智能体**。你可以描述采购需求、询价条件或供应商匹配诉求，我会帮你协同完成交易侧的智能响应。'
+
+const TRADE_QUICK_ACTIONS = [
+  '我想买1000套液压传感器，要求国标A级',
+  '帮我筛选有现货且信誉好的供应商',
+]
+
+const router = useRouter()
+const tradeChatVisible = ref(false)
+
+/** 企服经纪人体验页：复用 index.html window.getEnv；dev/test → 开发域，uat/prod → uat 域 */
+function resolveBrokerBotUrl() {
+  const env = window.getEnv?.() || 'dev'
+  if (env === 'prod' || env === 'uat') {
+    return 'https://uat-broker.wdsheng.com/bot'
+  }
+  return 'https://dev-broker.wdsheng.com/bot'
+}
+
+const brokerBotUrl = resolveBrokerBotUrl()
+
+function onSceneCta(cta: SceneCta) {
+  if (cta.action === 'broker') {
+    navigateTo(brokerBotUrl)
+    return
+  }
+
+  if (cta.action === 'trade-chat') {
+    if (isMobileClient()) {
+      router.push({ name: 'TradeChat' })
+      return
+    }
+    tradeChatVisible.value = true
+  }
+}
+
+const scenes: Array<{
+  title: string
+  icon: string
+  intent: string
+  response: string
+  cta?: SceneCta
+}> = [
   {
     title: '商贸交易',
     icon: sceneIcon1,
     intent: '我想买1000套液压传感器，要求国标A级，预算不超过80元/套。',
     response:
       '全网50多家供应商的“销售智能体”实时收到了广播。您的"采购智能体”自动剔除了不符合标准和预算的回复，锁定了3家有现货且信誉极佳的供应商，并生成了详细的意向单。您只需在手机上轻轻一点，采购流程瞬间闭环。',
+    cta: {
+      text: '商贸智能体连接供需两端，以自然语言发起采购与询价，自动广播、筛选并生成意向，让交易协同更快闭环。',
+      action: 'trade-chat',
+    },
   },
   {
     title: '企业服务',
@@ -82,6 +177,10 @@ const scenes = [
       '我新开了一家工业品网店，急需全套视觉设计(Logo、详情页、海报)，预算3000元以内，要求3天内出初稿。',
     response:
       '全网100多家设计工作室的“接单智能体”瞬间响应。您的“创意智能体”自动刷掉了画风不符、预算超标、档期太满的，给您推荐了3个做过工业品、好评率98%的团队。它不仅把对方的过往作品集发给了您，连版权转让协议和分阶段付款合同都草拟好了。',
+    cta: {
+      text: '企服经纪人的探索提高了企业服务的全域协同效能，以自然语言交互为入口，由 AI 中枢智能统筹调度全平台能力，实现企业需求高效直达。',
+      action: 'broker',
+    },
   },
   {
     title: '物流货运',
@@ -217,6 +316,11 @@ const scenes = [
   @include mobile {
     height: auto;
     min-height: 0;
+  }
+
+  &--with-cta {
+    height: auto;
+    min-height: 340px;
   }
 }
 
@@ -433,5 +537,121 @@ const scenes = [
     height: 7px;
     pointer-events: none;
   }
+}
+
+.scene-cta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 28px;
+  padding: 18px 20px 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(
+    105deg,
+    rgba(110, 82, 255, 0.14) 0%,
+    rgba(225, 105, 255, 0.1) 48%,
+    rgba(146, 204, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(24px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    padding: 1px;
+    background: linear-gradient(112deg, rgba(142, 113, 255, 0.75) 7%, rgba(232, 153, 255, 0.55) 55%, rgba(146, 204, 255, 0.45) 100%);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
+
+  @include mobile {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 14px;
+
+    &::before {
+      border-radius: 14px;
+    }
+  }
+}
+
+.scene-cta__text {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
+  color: rgba(255, 255, 255, 0.78);
+  text-align: left;
+
+  @include mobile {
+    font-size: 13px;
+    line-height: 22px;
+  }
+}
+
+.scene-cta__btn {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
+  color: #1a1030;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+  box-shadow: 0 8px 24px rgba(142, 113, 255, 0.28);
+
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 10px 28px rgba(142, 113, 255, 0.36);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @include mobile {
+    width: 100%;
+    height: 40px;
+  }
+}
+
+.scene-cta__arrow {
+  display: block;
+  flex-shrink: 0;
 }
 </style>

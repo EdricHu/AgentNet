@@ -49,13 +49,15 @@ export const MANUAL_UPSTREAM_SITE_URLS: Record<AppEnvKey, ManualUpstreamSiteMap>
     'manual-up-ydb': 'https://trade-uat.wanlianyida.com', // 易达宝 — 请改成预发环境官网
   },
   production: {
-    'manual-up-wmd': 'https://ctp.10000mao.com', // 万贸达 — 请改成生产环境官网
-    'manual-up-wds': 'https://www.wdsheng.com', // 万大圣 — 请改成生产环境官网
-    'manual-up-wlme': 'https://www.wanmol.com', // 万联摩尔 — 请改成生产环境官网
-    'manual-up-wlr': 'https://www.10000fin.com', // 万连融 — 请改成生产环境官网
-    'manual-up-ydb': 'https://trade.10000da56.com', // 易达宝 — 请改成生产环境官网
+    'manual-up-wmd': 'https://ctp.10000mao.com', // 万贸达
+    'manual-up-wds': 'https://www.wdsheng.com', // 万大圣
+    'manual-up-wlme': 'https://www.wanmol.com', // 万联摩尔
+    'manual-up-wlr': 'https://www.10000fin.com', // 万连融
+    'manual-up-ydb': 'https://trade.10000da56.com', // 易达宝
   },
 }
+
+import { navigateTo } from '@/utils/navigate'
 
 function resolveAppEnv(): AppEnvKey {
   const env = String(import.meta.env.VITE_APP_ENV || 'development')
@@ -74,10 +76,10 @@ export function getManualUpstreamSiteUrl(nodeId: string): string | null {
   return url.trim()
 }
 
-/** 打开固定上游节点官网（新标签页） */
+/** 打开固定上游节点官网（移动端当前页跳转，桌面端新标签页） */
 export function openManualUpstreamSite(nodeId: string): boolean {
   const url = getManualUpstreamSiteUrl(nodeId)
   if (!url) return false
-  window.open(url, '_blank', 'noopener,noreferrer')
+  navigateTo(url)
   return true
 }

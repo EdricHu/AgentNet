@@ -52,9 +52,9 @@
     </div>
 
     <div class="kg-chat-panel__bottom">
-      <div class="kg-chat-panel__quick">
+      <div v-if="resolvedQuickActions.length" class="kg-chat-panel__quick">
         <button
-          v-for="item in quickActions"
+          v-for="item in resolvedQuickActions"
           :key="item"
           type="button"
           class="kg-chat-panel__chip"
@@ -71,7 +71,7 @@
           v-model="draft"
           class="kg-chat-panel__input"
           rows="1"
-          placeholder="问问 Wanmol"
+          :placeholder="placeholder"
           :disabled="sending"
           @keydown="onInputKeydown"
           @input="autoResize"
@@ -109,7 +109,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownStream from '../common/MarkdownStream.vue'
-import { streamNodeChat } from '../../api/knowledgeGraph'
+import { streamChat } from '../../api/knowledgeGraph'
 import iconClose from '@/assets/images/kg-chat/close.svg'
 import assistantAvatar from '@/assets/images/kg-chat/assistant-avatar.png'
 
@@ -123,6 +123,13 @@ interface ChatMessage {
   error?: string
 }
 
+const DEFAULT_QUICK_ACTIONS = [
+  '请介绍下这家企业的基本情况',
+  '主营业务有哪些特色？',
+  '采购螺纹钢',
+  '查询价格行情',
+]
+
 const props = withDefaults(
   defineProps<{
     companyName?: string
@@ -132,6 +139,15 @@ const props = withDefaults(
     nodeKnowledgeBase?: string
     /** dialog：桌面弹层内；page：H5 独立页 */
     variant?: 'dialog' | 'page'
+    /** SSE 接口路径，默认企业知识库问答 */
+    apiPath?: string
+    /** 自定义标题，默认取 companyName */
+    title?: string
+    /** 自定义欢迎语（支持 markdown） */
+    welcome?: string
+    /** 快捷问题，传空数组可隐藏 */
+    quickActions?: string[]
+    placeholder?: string
   }>(),
   {
     companyName: '',
@@ -140,6 +156,11 @@ const props = withDefaults(
     nodeType: 'company',
     nodeKnowledgeBase: '',
     variant: 'dialog',
+    apiPath: '/waic/api/chat/stream',
+    title: '',
+    welcome: '',
+    quickActions: undefined,
+    placeholder: '问问 Wanmol',
   },
 )
 
@@ -147,14 +168,11 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const displayTitle = computed(() => props.companyName || '企业知识问答')
+const displayTitle = computed(() => props.title || props.companyName || '企业知识问答')
 
-const quickActions = [
-  '请介绍下这家企业的基本情况',
-  '主营业务有哪些特色？',
-  '有哪些合作案例？',
-  '获得过哪些荣誉',
-]
+const resolvedQuickActions = computed(() =>
+  props.quickActions === undefined ? DEFAULT_QUICK_ACTIONS : props.quickActions,
+)
 
 const messages = ref<ChatMessage[]>([])
 const draft = ref('')
@@ -176,12 +194,14 @@ function uid() {
 }
 
 function buildWelcome(): ChatMessage[] {
-  const name = props.companyName || '该企业'
+  const content =
+    props.welcome ||
+    `你好，我是 **${props.companyName || '该企业'}** 的知识助手，你可以问我企业概述、主营业务、产品、合作案例或荣誉资质等问题。`
   return [
     {
       id: uid(),
       role: 'assistant',
-      content: `你好，我是 **${name}** 的知识助手，你可以问我企业概述、主营业务、产品、合作案例或荣誉资质等问题。`,
+      content,
     },
   ]
 }
@@ -270,7 +290,8 @@ async function sendMessage(preset?: string) {
   const assistant = () => messages.value.find((m) => m.id === assistantId)
 
   try {
-    await streamNodeChat(
+    await streamChat(
+      props.apiPath,
       {
         message: text,
         node_id: props.nodeId ?? undefined,
@@ -360,7 +381,7 @@ defineExpose({
 .kg-chat-panel {
   display: flex;
   flex-direction: column;
-  background: #212121;
+  background: #03060f;
   overflow: hidden;
   overscroll-behavior: contain;
   pointer-events: auto;
@@ -660,9 +681,8 @@ defineExpose({
   flex-shrink: 0;
   min-height: 64px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 20px;
   background: #222528;
-  border: 0.5px solid #505050;
   box-shadow: 0 8px 32px rgba(22, 93, 255, 0.12);
 
   &.has-text {
@@ -726,8 +746,8 @@ defineExpose({
 }
 
 .kg-chat-panel__send {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   padding: 0;
   border: none;

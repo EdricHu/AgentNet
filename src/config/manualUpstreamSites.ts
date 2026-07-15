@@ -31,28 +31,28 @@ export const MANUAL_UPSTREAM_SITE_URLS: Record<AppEnvKey, ManualUpstreamSiteMap>
     'manual-up-wmd': 'https://ctp-dev.10000mao.com', // 万贸达 — 请改成开发环境官网
     'manual-up-wds': 'https://dev-esp.wdsheng.com', // 万大圣
     'manual-up-wlme': 'https://dev-cioh.wanlianyida.com', // 万联摩尔
-    'manual-up-wlr': 'https://dev-example.com/wanlianrong', // 万连融
+    'manual-up-wlr': 'https://www.10000fin.com', // 万连融
     'manual-up-ydb': 'https://trade-test.10000da.vip', // 易达宝
   },
   test: {
     'manual-up-wmd': 'https://ctp-dev.10000mao.com', // 万贸达 — 请改成测试环境官网
     'manual-up-wds': 'https://test-esp.wdsheng.com', // 万大圣 — 请改成测试环境官网
     'manual-up-wlme': 'https://test-cioh.wanlianyida.com', // 万联摩尔 — 请改成测试环境官网
-    'manual-up-wlr': 'https://test-example.com/wanlianrong', // 万连融 — 请改成测试环境官网
+    'manual-up-wlr': 'https://www.10000fin.com', // 万连融 — 请改成测试环境官网
     'manual-up-ydb': 'https://trade-test.10000da.vip', // 易达宝 — 请改成测试环境官网
   },
   uat: {
     'manual-up-wmd': 'https://ctp-uat.10000mao.com', // 万贸达 — 请改成预发环境官网
     'manual-up-wds': 'https://uat-esp.wdsheng.com', // 万大圣 — 请改成预发环境官网
     'manual-up-wlme': 'https://uat-cioh.wanlianyida.com', // 万联摩尔 — 请改成预发环境官网
-    'manual-up-wlr': 'https://uat-example.com/wanlianrong', // 万连融 — 请改成预发环境官网
+    'manual-up-wlr': 'https://www.10000fin.com', // 万连融 — 请改成预发环境官网
     'manual-up-ydb': 'https://trade-uat.wanlianyida.com', // 易达宝 — 请改成预发环境官网
   },
   production: {
     'manual-up-wmd': 'https://ctp.10000mao.com', // 万贸达 — 请改成生产环境官网
     'manual-up-wds': 'https://www.wdsheng.com', // 万大圣 — 请改成生产环境官网
     'manual-up-wlme': 'https://www.wanmol.com', // 万联摩尔 — 请改成生产环境官网
-    'manual-up-wlr': 'https://www.example.com/wanlianrong', // 万连融 — 请改成生产环境官网
+    'manual-up-wlr': 'https://www.10000fin.com', // 万连融 — 请改成生产环境官网
     'manual-up-ydb': 'https://trade.10000da56.com', // 易达宝 — 请改成生产环境官网
   },
 }

@@ -142,9 +142,9 @@ interface ChatMessage {
 
 const DEFAULT_QUICK_ACTIONS = [
   '请介绍下这家企业的基本情况',
-  '主营业务有哪些特色？',
-  '采购螺纹钢',
-  '查询价格行情',
+  '主营业务有哪些特色',
+  '企业所属细分赛道',
+  '主营产品有哪些',
 ]
 
 const props = withDefaults(

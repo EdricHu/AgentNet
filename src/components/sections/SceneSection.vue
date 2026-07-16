@@ -61,7 +61,7 @@
                 <p class="scene-cta__text">{{ scene.cta.text }}</p>
               </div>
               <button type="button" class="scene-cta__btn" @click="onSceneCta(scene.cta)">
-                <span>一键体验</span>
+                <span>{{ scene.cta.btnText }}</span>
                 <svg
                   class="scene-cta__arrow"
                   width="16"
@@ -118,7 +118,8 @@ import KgChatDialog from '../sphere/KgChatDialog.vue'
 type SceneCta = {
   title?: string
   text: string
-  action: 'broker' | 'trade-chat'
+  action: 'broker' | 'trade-chat',
+  btnText: string
 }
 
 const TRADE_WELCOME =
@@ -190,6 +191,7 @@ const scenes: Array<{
       title: '螺纹钢卖家经纪人',
       text: '核心谈判能力：1 宏观经济形势讨论。2 微观价格真实论据支撑。3 钢联数据实时 text2sql 理解。4 谈判指令遵循。5 交互体验优化。',
       action: 'trade-chat',
+      btnText: '一键登录体验',
     },
   },
   {
@@ -203,6 +205,7 @@ const scenes: Array<{
       title: '企服经纪人',
       text: '企服经纪人的探索提高了企业服务的全域协同效能，以自然语言交互为入口，由 AI 中枢智能统筹调度全平台能力，实现企业需求高效直达。',
       action: 'broker',
+      btnText: '一键体验',
     },
   },
   {

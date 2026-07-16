@@ -606,7 +606,7 @@ const scenes: Array<{
   border: 1px solid rgba(157, 92, 255, 0.35);
   color: #e8d9ff;
   font-family: 'PingFang SC', sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;

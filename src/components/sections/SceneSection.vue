@@ -101,6 +101,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import sceneBadgeIcon from '@/assets/images/scene-badge-icon.svg'
 import iconTask from '@/assets/images/icon-task.svg'
 import iconPublish from '@/assets/images/icon-publish.svg'
@@ -111,6 +112,7 @@ import sceneIcon4 from '@/assets/images/scene-icon-4.png'
 import cairdLine from '@/assets/images/caird-line.svg'
 import flowingGlow from '@/assets/images/flowing.svg'
 import { isMobileClient, navigateTo } from '@/utils/navigate'
+import { useUserStore } from '@/store/user'
 import KgChatDialog from '../sphere/KgChatDialog.vue'
 
 type SceneCta = {
@@ -128,6 +130,7 @@ const TRADE_QUICK_ACTIONS = [
 ]
 
 const router = useRouter()
+const userStore = useUserStore()
 const tradeChatVisible = ref(false)
 
 /** 企服经纪人体验页：复用 index.html window.getEnv；dev/test → 开发域，uat/prod → uat 域 */
@@ -141,6 +144,16 @@ function resolveBrokerBotUrl() {
 
 const brokerBotUrl = resolveBrokerBotUrl()
 
+function redirectToLogin() {
+  ElMessage.warning('请先登录后再体验')
+  const el = document.getElementById('cta')
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  router.push({ path: '/', hash: '#cta' })
+}
+
 function onSceneCta(cta: SceneCta) {
   if (cta.action === 'broker') {
     navigateTo(brokerBotUrl)
@@ -148,6 +161,10 @@ function onSceneCta(cta: SceneCta) {
   }
 
   if (cta.action === 'trade-chat') {
+    if (!userStore.isLoggedIn) {
+      redirectToLogin()
+      return
+    }
     if (isMobileClient()) {
       router.push({ name: 'TradeChat' })
       return

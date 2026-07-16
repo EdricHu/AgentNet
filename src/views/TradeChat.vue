@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport v-if="allowed" to="body">
     <div class="kg-chat-page">
       <KgChatPanel
         title="螺纹钢卖家经纪人"
@@ -16,10 +16,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import KgChatPanel from '../components/sphere/KgChatPanel.vue'
 import { lockPageScroll, unlockPageScroll } from '../utils/pageScrollLock'
+import { useUserStore } from '../store/user'
 
 const TRADE_WELCOME =
   '你好，我是 **螺纹钢卖家经纪人**。你可以和我谈价格、付款方式、数量和提货期，我会以卖方身份协助你完成谈判。'
@@ -30,6 +32,8 @@ const TRADE_QUICK_ACTIONS = [
 ]
 
 const router = useRouter()
+const userStore = useUserStore()
+const allowed = ref(false)
 
 function onClose() {
   const position = window.history.state?.position
@@ -41,11 +45,17 @@ function onClose() {
 }
 
 onMounted(() => {
+  if (!userStore.isLoggedIn) {
+    ElMessage.warning('请先登录后再体验')
+    router.replace({ path: '/', hash: '#cta' })
+    return
+  }
+  allowed.value = true
   lockPageScroll()
 })
 
 onBeforeUnmount(() => {
-  unlockPageScroll()
+  if (allowed.value) unlockPageScroll()
 })
 </script>
 

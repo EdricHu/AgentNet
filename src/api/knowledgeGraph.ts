@@ -1,4 +1,4 @@
-import request from './request'
+import request, { USER_INFO_KEY } from './request'
 import type { BaseResponse } from './user'
 
 const AGENTNET_PREFIX = '/gateway/aim-platform/v1/agentnet'
@@ -328,6 +328,20 @@ export async function streamNodeChat(
  */
 export interface BargainChatRequest {
   message: string
+  /** 用户 ID，默认从 localStorage USER-INFO.userId 读取 */
+  userId?: string
+}
+
+function getCachedUserId(): string {
+  try {
+    const raw = localStorage.getItem(USER_INFO_KEY)
+    if (!raw) return ''
+    const info = JSON.parse(raw) as { userId?: string | number }
+    if (info?.userId == null || info.userId === '') return ''
+    return String(info.userId)
+  } catch {
+    return ''
+  }
 }
 
 export interface BargainState {
@@ -368,6 +382,7 @@ export async function postBargainChat(
   params: BargainChatRequest,
   signal?: AbortSignal,
 ): Promise<BargainChatResponse> {
+  const userId = params.userId?.trim() || getCachedUserId()
   let res: Response
   try {
     res = await fetch('/waic/api/bargin/chat', {
@@ -376,7 +391,10 @@ export async function postBargainChat(
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ message: params.message }),
+      body: JSON.stringify({
+        message: params.message,
+        userid: userId,
+      }),
       signal,
     })
   } catch (err) {

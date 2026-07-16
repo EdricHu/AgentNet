@@ -47,6 +47,17 @@
           />
           <p v-else class="kg-chat-panel__user-text">{{ msg.content }}</p>
           <p v-if="msg.error" class="kg-chat-panel__error">{{ msg.error }}</p>
+          <div
+            v-if="msg.role === 'assistant' && msg.earn && !msg.streaming"
+            class="kg-chat-panel__earn"
+          >
+            <span class="kg-chat-panel__earn-icon" aria-hidden="true">💰</span>
+            <span class="kg-chat-panel__earn-text">
+              {{ formatEarnPrice(msg.earn.deal_price) }}元/吨 · 收益{{
+                formatEarnMoney(msg.earn.money)
+              }}元 · 利润率{{ formatEarnRatio(msg.earn.ratio) }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -109,7 +120,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownStream from '../common/MarkdownStream.vue'
-import { streamChat, postBargainChat } from '../../api/knowledgeGraph'
+import {
+  streamChat,
+  postBargainChat,
+  type BargainEarn,
+} from '../../api/knowledgeGraph'
 import iconClose from '@/assets/images/kg-chat/close.svg'
 import assistantAvatar from '@/assets/images/kg-chat/assistant-avatar.png'
 
@@ -121,6 +136,8 @@ interface ChatMessage {
   content: string
   streaming?: boolean
   error?: string
+  /** 卖方谈判收益，仅 bargain 模式有值时展示状态条 */
+  earn?: BargainEarn | null
 }
 
 const DEFAULT_QUICK_ACTIONS = [
@@ -194,6 +211,22 @@ const isPage = computed(() => props.variant === 'page')
 function uid() {
   msgSeq += 1
   return `m-${Date.now()}-${msgSeq}`
+}
+
+function formatEarnPrice(value: number) {
+  if (!Number.isFinite(value)) return '0'
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+function formatEarnMoney(value: number) {
+  if (!Number.isFinite(value)) return '0'
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+/** ratio 为小数（如 0.0523 → 5.23%） */
+function formatEarnRatio(value: number) {
+  if (!Number.isFinite(value)) return '0.00%'
+  return `${(value * 100).toFixed(2)}%`
 }
 
 function buildWelcome(): ChatMessage[] {
@@ -298,6 +331,7 @@ async function sendMessage(preset?: string) {
       const msg = assistant()
       if (msg) {
         msg.content = data.reply || '暂未获取到有效回复，请稍后重试。'
+        msg.earn = data.earn
         msg.streaming = false
       }
     } else {
@@ -610,6 +644,50 @@ defineExpose({
   font-size: 12px;
   line-height: 18px;
   color: #ff8f9f;
+}
+
+.kg-chat-panel__earn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.kg-chat-panel__earn-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.kg-chat-panel__earn-text {
+  flex: 1;
+  min-width: 0;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #9a9a9a;
+  word-break: break-word;
+}
+
+@include mobile {
+  .kg-chat-panel__earn {
+    gap: 4px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .kg-chat-panel__earn-icon {
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .kg-chat-panel__earn-text {
+    font-size: 11px;
+    line-height: 17px;
+  }
 }
 
 .kg-chat-panel__typing {

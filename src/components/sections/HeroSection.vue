@@ -329,6 +329,10 @@ onUnmounted(() => {
       inset 0 -8px 8px 0 rgba(255, 255, 255, 0.6),
       0 8px 40px rgba(96, 48, 255, 0.3);
   }
+
+  .cta-text{
+    font-size: 18px;
+  }
 }
 
 .cta-arrow {

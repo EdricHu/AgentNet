@@ -190,9 +190,8 @@ function onSceneCta(cta: SceneCta) {
 }
 
 onMounted(() => {
+  // 仅监听本次点击后的登录成功；刷新时 pending 已在 util 加载时清除
   window.addEventListener('auth:login', tryOpenPendingTradeChat)
-  // 兜底：页面已登录且仍有 pending（如 keep-alive 恢复）
-  tryOpenPendingTradeChat()
 })
 
 onBeforeUnmount(() => {

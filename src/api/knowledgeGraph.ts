@@ -323,13 +323,105 @@ export async function streamNodeChat(
 }
 
 /**
- * 商贸智能体问答（SSE）
- * GET /waic/api/chat/stream2
+ * 商贸 / 卖方谈判对话（非流式）
+ * POST /waic/api/bargin/chat
  */
+export interface BargainChatRequest {
+  message: string
+}
+
+export interface BargainState {
+  deal_price?: number
+  deal_price_times?: number
+  /** 0=带款提货，1=货到付款，2=账期(分期) */
+  pay_type?: number
+  pay_type_times?: number
+  deal_quant?: number
+  deal_quant_times?: number
+  deal_day?: number
+  deal_day_times?: number
+}
+
+export interface BargainEarn {
+  deal_price: number
+  pay_type: number
+  deal_quant: number
+  deal_day: number
+  /** 利润率（小数，如 0.0523 即 5.23%） */
+  ratio: number
+  /** 收益金额（元） */
+  money: number
+}
+
+export interface BargainChatResponse {
+  /** Agent 回复（Markdown） */
+  reply: string
+  bargain: BargainState
+  earn: BargainEarn | null
+}
+
+/**
+ * 卖方谈判对话
+ * POST /waic/api/bargin/chat
+ */
+export async function postBargainChat(
+  params: BargainChatRequest,
+  signal?: AbortSignal,
+): Promise<BargainChatResponse> {
+  let res: Response
+  try {
+    res = await fetch('/waic/api/bargin/chat', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message: params.message }),
+      signal,
+    })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    const tip = err instanceof Error ? err.message : '网络异常'
+    throw new Error(`谈判服务不可达：${tip}`)
+  }
+
+  const text = await res.text()
+  let body: BargainChatResponse
+  try {
+    body = JSON.parse(text) as BargainChatResponse
+  } catch {
+    throw new Error(
+      res.ok ? '谈判服务返回非 JSON 数据' : `谈判请求失败（HTTP ${res.status}）`,
+    )
+  }
+
+  if (!res.ok) {
+    throw new Error(`谈判请求失败（HTTP ${res.status}）`)
+  }
+
+  if (typeof body.reply !== 'string') {
+    throw new Error('谈判服务返回数据不完整')
+  }
+
+  return {
+    reply: body.reply,
+    bargain: body.bargain || {},
+    earn: body.earn ?? null,
+  }
+}
+
+/** @deprecated 请使用 postBargainChat；保留别名避免旧引用报错 */
 export async function streamTradeAgentChat(
   params: NodeChatStreamParams,
   handlers: NodeChatStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  return streamChat('/waic/api/chat/stream2', params, handlers, signal)
+  try {
+    const data = await postBargainChat({ message: params.message }, signal)
+    handlers.onToken?.(data.reply)
+    handlers.onDone?.()
+  } catch (err) {
+    if (signal?.aborted) return
+    handlers.onError?.(err instanceof Error ? err.message : '谈判对话失败')
+  }
 }

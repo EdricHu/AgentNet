@@ -56,7 +56,10 @@
             </div>
 
             <div v-if="scene.cta" class="scene-cta">
-              <p class="scene-cta__text">{{ scene.cta.text }}</p>
+              <div class="scene-cta__main">
+                <span v-if="scene.cta.title" class="scene-cta__title">{{ scene.cta.title }}</span>
+                <p class="scene-cta__text">{{ scene.cta.text }}</p>
+              </div>
               <button type="button" class="scene-cta__btn" @click="onSceneCta(scene.cta)">
                 <span>一键体验</span>
                 <svg
@@ -84,12 +87,12 @@
 
     <KgChatDialog
       :visible="tradeChatVisible"
-      title="商贸智能体"
-      company-name="商贸智能体"
-      api-path="/waic/api/chat/stream2"
+      title="螺纹钢卖家经纪人"
+      company-name="螺纹钢卖家经纪人"
+      chat-mode="bargain"
       :welcome="TRADE_WELCOME"
       :quick-actions="TRADE_QUICK_ACTIONS"
-      placeholder="问问商贸智能体"
+      placeholder="问问卖家经纪人"
       @close="tradeChatVisible = false"
     />
   </section>
@@ -111,16 +114,17 @@ import { isMobileClient, navigateTo } from '@/utils/navigate'
 import KgChatDialog from '../sphere/KgChatDialog.vue'
 
 type SceneCta = {
+  title?: string
   text: string
   action: 'broker' | 'trade-chat'
 }
 
 const TRADE_WELCOME =
-  '你好，我是 **商贸智能体**。你可以描述采购需求、询价条件或供应商匹配诉求，我会帮你协同完成交易侧的智能响应。'
+  '你好，我是 **螺纹钢卖家经纪人**。你可以和我谈价格、付款方式、数量和提货期，我会以卖方身份协助你完成谈判。'
 
 const TRADE_QUICK_ACTIONS = [
-  '我想买1000套液压传感器，要求国标A级',
-  '帮我筛选有现货且信誉好的供应商',
+  '你好，我是买方，想聊聊螺纹钢的价格',
+  '价格3200元，带款提货，要50吨，一周内提货',
 ]
 
 const router = useRouter()
@@ -166,7 +170,8 @@ const scenes: Array<{
     response:
       '全网50多家供应商的“销售智能体”实时收到了广播。您的"采购智能体”自动剔除了不符合标准和预算的回复，锁定了3家有现货且信誉极佳的供应商，并生成了详细的意向单。您只需在手机上轻轻一点，采购流程瞬间闭环。',
     cta: {
-      text: '商贸智能体连接供需两端，以自然语言发起采购与询价，自动广播、筛选并生成意向，让交易协同更快闭环。',
+      title: '螺纹钢卖家经纪人',
+      text: '核心谈判能力：1 宏观经济形势讨论。2 微观价格真实论据支撑。3 钢联数据实时 text2sql 理解。4 谈判指令遵循。5 交互体验优化。',
       action: 'trade-chat',
     },
   },
@@ -178,6 +183,7 @@ const scenes: Array<{
     response:
       '全网100多家设计工作室的“接单智能体”瞬间响应。您的“创意智能体”自动刷掉了画风不符、预算超标、档期太满的，给您推荐了3个做过工业品、好评率98%的团队。它不仅把对方的过往作品集发给了您，连版权转让协议和分阶段付款合同都草拟好了。',
     cta: {
+      title: '企服经纪人',
       text: '企服经纪人的探索提高了企业服务的全域协同效能，以自然语言交互为入口，由 AI 中枢智能统筹调度全平台能力，实现企业需求高效直达。',
       action: 'broker',
     },
@@ -547,60 +553,56 @@ const scenes: Array<{
   justify-content: space-between;
   gap: 24px;
   margin-top: 28px;
-  padding: 18px 20px 18px 22px;
-  border-radius: 16px;
-  background: linear-gradient(
-    105deg,
-    rgba(110, 82, 255, 0.14) 0%,
-    rgba(225, 105, 255, 0.1) 48%,
-    rgba(146, 204, 255, 0.08) 100%
-  );
-  backdrop-filter: blur(24px);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 16px;
-    padding: 1px;
-    background: linear-gradient(112deg, rgba(142, 113, 255, 0.75) 7%, rgba(232, 153, 255, 0.55) 55%, rgba(146, 204, 255, 0.45) 100%);
-    mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    pointer-events: none;
-  }
+  padding: 16px 24px;
+  border-radius: 12px;
+  background: rgba(30, 20, 50, 0.28);
+  border: 1px solid rgba(157, 92, 255, 0.22);
+  backdrop-filter: blur(18px);
 
   @include mobile {
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
     margin-top: 20px;
-    padding: 16px;
-    border-radius: 14px;
-
-    &::before {
-      border-radius: 14px;
-    }
+    padding: 14px 16px;
+    border-radius: 12px;
   }
 }
 
-.scene-cta__text {
-  position: relative;
-  z-index: 1;
-  margin: 0;
+.scene-cta__main {
   flex: 1;
   min-width: 0;
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 24px;
-  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   text-align: left;
+}
+
+.scene-cta__title {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(157, 92, 255, 0.16);
+  border: 1px solid rgba(157, 92, 255, 0.35);
+  color: #e8d9ff;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.scene-cta__text {
+  margin: 0;
+  width: 100%;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 28px;
+  color: #a7a6aa;
 
   @include mobile {
     font-size: 13px;
@@ -609,21 +611,19 @@ const scenes: Array<{
 }
 
 .scene-cta__btn {
-  position: relative;
-  z-index: 1;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(112deg, #8e71ff 7%, #e899ff 61%, #ffb1c4 94%);
-  color: #1a1030;
+  background: linear-gradient(90deg, #9d5cff 0%, #ff4fa1 100%);
+  color: #fff;
   font-family: 'PingFang SC', sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -632,12 +632,11 @@ const scenes: Array<{
     transform 0.2s ease,
     filter 0.2s ease,
     box-shadow 0.2s ease;
-  box-shadow: 0 8px 24px rgba(142, 113, 255, 0.28);
+  box-shadow: 0 8px 22px rgba(157, 92, 255, 0.25);
 
   &:hover {
     transform: translateY(-1px);
     filter: brightness(1.06);
-    box-shadow: 0 10px 28px rgba(142, 113, 255, 0.36);
   }
 
   &:active {

@@ -11,7 +11,7 @@
         <div class="kg-cta-blur-glow"></div>
         <div class="kg-cta-purple-glow"></div>
         <button class="kg-cta-btn" @click="scrollToCta">
-          <span class="kg-cta-text">进入网络</span>
+          <span class="kg-cta-text">立即启用</span>
           <img :src="ctaArrow" alt="" class="kg-cta-arrow" />
         </button>
       </div>

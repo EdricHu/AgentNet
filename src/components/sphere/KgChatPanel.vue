@@ -109,7 +109,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownStream from '../common/MarkdownStream.vue'
-import { streamChat } from '../../api/knowledgeGraph'
+import { streamChat, postBargainChat } from '../../api/knowledgeGraph'
 import iconClose from '@/assets/images/kg-chat/close.svg'
 import assistantAvatar from '@/assets/images/kg-chat/assistant-avatar.png'
 
@@ -139,8 +139,10 @@ const props = withDefaults(
     nodeKnowledgeBase?: string
     /** dialog：桌面弹层内；page：H5 独立页 */
     variant?: 'dialog' | 'page'
-    /** SSE 接口路径，默认企业知识库问答 */
+    /** SSE 接口路径，默认企业知识库问答（chatMode=sse 时生效） */
     apiPath?: string
+    /** sse：流式；bargain：卖方谈判 POST /waic/api/bargin/chat */
+    chatMode?: 'sse' | 'bargain'
     /** 自定义标题，默认取 companyName */
     title?: string
     /** 自定义欢迎语（支持 markdown） */
@@ -157,6 +159,7 @@ const props = withDefaults(
     nodeKnowledgeBase: '',
     variant: 'dialog',
     apiPath: '/waic/api/chat/stream',
+    chatMode: 'sse',
     title: '',
     welcome: '',
     quickActions: undefined,
@@ -290,48 +293,57 @@ async function sendMessage(preset?: string) {
   const assistant = () => messages.value.find((m) => m.id === assistantId)
 
   try {
-    await streamChat(
-      props.apiPath,
-      {
-        message: text,
-        node_id: props.nodeId ?? undefined,
-        node_type: props.nodeType,
-        node_knowledge_base: props.nodeKnowledgeBase || undefined,
-        session_id: sessionId.value || undefined,
-      },
-      {
-        onSession(id) {
-          sessionId.value = id
+    if (props.chatMode === 'bargain') {
+      const data = await postBargainChat({ message: text }, abortController.signal)
+      const msg = assistant()
+      if (msg) {
+        msg.content = data.reply || '暂未获取到有效回复，请稍后重试。'
+        msg.streaming = false
+      }
+    } else {
+      await streamChat(
+        props.apiPath,
+        {
+          message: text,
+          node_id: props.nodeId ?? undefined,
+          node_type: props.nodeType,
+          node_knowledge_base: props.nodeKnowledgeBase || undefined,
+          session_id: sessionId.value || undefined,
         },
-        onToken(token) {
-          const msg = assistant()
-          if (!msg) return
-          msg.content += token
-          scrollToBottom()
-        },
-        onDone(id) {
-          if (id) sessionId.value = id
-          const msg = assistant()
-          if (msg) {
-            msg.streaming = false
-            if (!msg.content.trim()) {
-              msg.content = '暂未获取到有效回复，请稍后重试。'
+        {
+          onSession(id) {
+            sessionId.value = id
+          },
+          onToken(token) {
+            const msg = assistant()
+            if (!msg) return
+            msg.content += token
+            scrollToBottom()
+          },
+          onDone(id) {
+            if (id) sessionId.value = id
+            const msg = assistant()
+            if (msg) {
+              msg.streaming = false
+              if (!msg.content.trim()) {
+                msg.content = '暂未获取到有效回复，请稍后重试。'
+              }
             }
-          }
-        },
-        onError(error) {
-          const msg = assistant()
-          if (msg) {
-            msg.streaming = false
-            msg.error = error
-            if (!msg.content.trim()) {
-              msg.content = '回复失败'
+          },
+          onError(error) {
+            const msg = assistant()
+            if (msg) {
+              msg.streaming = false
+              msg.error = error
+              if (!msg.content.trim()) {
+                msg.content = '回复失败'
+              }
             }
-          }
+          },
         },
-      },
-      abortController.signal,
-    )
+        abortController.signal,
+      )
+    }
   } catch (err) {
     if (!abortController?.signal.aborted) {
       const msg = assistant()

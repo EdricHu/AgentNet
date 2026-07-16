@@ -19,7 +19,11 @@
       @scroll-to-cta="onScrollToCta"
     />
     <main :style="{ pointerEvents: showKnowledgeGraph ? 'none' : 'auto' }">
-      <HeroSection :hidden="heroHidden" :total-company-count="totalCompanyCount" />
+      <HeroSection
+        :hidden="heroHidden"
+        :total-company-count="totalCompanyCount"
+        @enter-knowledge-graph="onEnterKnowledgeGraph"
+      />
       <CoreAbility />
       <SceneSection />
       <BenefitSection />
@@ -110,6 +114,30 @@ function onBackToGlobe() {
   showKnowledgeGraph.value = false
   deselectNode()
   meshSphereRef.value?.revertFromChina()
+}
+
+/** 首屏「进入网络」：进入中国视角过渡并打开知识图谱 */
+function onEnterKnowledgeGraph() {
+  if (showKnowledgeGraph.value) return
+
+  const start = () => {
+    if (heroHidden.value) {
+      if (kgNodes.value.length > 0) {
+        showKnowledgeGraph.value = true
+      } else {
+        loadGraphData()
+      }
+      return
+    }
+    meshSphereRef.value?.enterChina()
+  }
+
+  if (window.scrollY > 10) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.setTimeout(start, 450)
+    return
+  }
+  start()
 }
 
 function onScrollToCta() {

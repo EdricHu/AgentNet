@@ -1546,7 +1546,11 @@ function revertFromChina() {
   startRevertTransition()
 }
 
-defineExpose({ revertFromChina })
+function enterChina() {
+  startChinaTransition()
+}
+
+defineExpose({ revertFromChina, enterChina })
 
 onMounted(() => init())
 

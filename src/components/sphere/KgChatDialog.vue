@@ -23,6 +23,7 @@
             :node-type="nodeType"
             :node-knowledge-base="nodeKnowledgeBase"
             :api-path="apiPath"
+            :chat-mode="chatMode"
             :title="title"
             :welcome="welcome"
             :quick-actions="quickActions"
@@ -50,6 +51,7 @@ const props = withDefaults(
     nodeType?: string
     nodeKnowledgeBase?: string
     apiPath?: string
+    chatMode?: 'sse' | 'bargain'
     title?: string
     welcome?: string
     quickActions?: string[]
@@ -62,6 +64,7 @@ const props = withDefaults(
     nodeType: 'company',
     nodeKnowledgeBase: '',
     apiPath: '/waic/api/chat/stream',
+    chatMode: 'sse',
     title: '',
     welcome: '',
     quickActions: undefined,

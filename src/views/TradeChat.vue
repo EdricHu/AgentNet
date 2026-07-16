@@ -2,12 +2,12 @@
   <Teleport to="body">
     <div class="kg-chat-page">
       <KgChatPanel
-        title="商贸智能体"
-        company-name="商贸智能体"
-        api-path="/waic/api/chat/stream2"
+        title="螺纹钢卖家经纪人"
+        company-name="螺纹钢卖家经纪人"
+        chat-mode="bargain"
         :welcome="TRADE_WELCOME"
         :quick-actions="TRADE_QUICK_ACTIONS"
-        placeholder="问问商贸智能体"
+        placeholder="问问卖家经纪人"
         variant="page"
         @close="onClose"
       />
@@ -22,11 +22,11 @@ import KgChatPanel from '../components/sphere/KgChatPanel.vue'
 import { lockPageScroll, unlockPageScroll } from '../utils/pageScrollLock'
 
 const TRADE_WELCOME =
-  '你好，我是 **商贸智能体**。你可以描述采购需求、询价条件或供应商匹配诉求，我会帮你协同完成交易侧的智能响应。'
+  '你好，我是 **螺纹钢卖家经纪人**。你可以和我谈价格、付款方式、数量和提货期，我会以卖方身份协助你完成谈判。'
 
 const TRADE_QUICK_ACTIONS = [
-  '我想买1000套液压传感器，要求国标A级',
-  '帮我筛选有现货且信誉好的供应商',
+  '你好，我是买方，想聊聊螺纹钢的价格',
+  '价格3200元，带款提货，要50吨，一周内提货',
 ]
 
 const router = useRouter()

@@ -48,7 +48,7 @@
             <div class="cta-blur-glow"></div>
             <!-- 按钮底部紫色椭圆光晕 -->
             <div class="cta-purple-glow"></div>
-            <button class="hero-cta-btn" @click="scrollToCta">
+            <button class="hero-cta-btn" @click="emit('enter-knowledge-graph')">
               <span class="cta-text">进入网络</span>
               <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
@@ -67,6 +67,10 @@ const props = defineProps({
   hidden: { type: Boolean, default: false },
   totalCompanyCount: { type: Number, default: 0 },
 })
+
+const emit = defineEmits<{
+  'enter-knowledge-graph': []
+}>()
 
 const displayCount = ref(0)
 let countTimer: ReturnType<typeof requestAnimationFrame> | null = null
@@ -92,10 +96,6 @@ function animateCount(target: number, duration = 2000) {
     }
   }
   countTimer = requestAnimationFrame(tick)
-}
-
-const scrollToCta = () => {
-  document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' })
 }
 
 watch(

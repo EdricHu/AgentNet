@@ -3,7 +3,6 @@
     <div class="nav-container">
       <div class="logo" @click="scrollTo('hero')">
         <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
-        <span class="logo-text">WANMOL</span>
       </div>
       <nav class="nav-links">
         <a
@@ -165,22 +164,14 @@ const scrollTo = (id: string) => {
 .logo {
   display: flex;
   align-items: center;
-  gap: 12px;
   cursor: pointer;
   z-index: 1002;
 
   .logo-icon {
-    width: 26px;
-    height: 20px;
+    height: 32px;
+    width: auto;
+    display: block;
     object-fit: contain;
-  }
-
-  .logo-text {
-    font-family: 'Goldman', sans-serif;
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 0.917em;
-    color: #fff;
   }
 }
 

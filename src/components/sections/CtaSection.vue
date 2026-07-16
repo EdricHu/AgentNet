@@ -103,7 +103,7 @@
             <div class="cta-blur-glow"></div>
             <div class="cta-purple-glow"></div>
             <button class="submit-btn" @click="handleSubmit">
-              <span>立即启用</span>
+              <span>进入网络</span>
               <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
           </div>

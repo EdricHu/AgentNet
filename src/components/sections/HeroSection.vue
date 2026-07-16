@@ -49,7 +49,7 @@
             <!-- 按钮底部紫色椭圆光晕 -->
             <div class="cta-purple-glow"></div>
             <button class="hero-cta-btn" @click="scrollToCta">
-              <span class="cta-text">立即启用</span>
+              <span class="cta-text">进入网络</span>
               <img :src="ctaArrow" alt="" class="cta-arrow" />
             </button>
           </div>

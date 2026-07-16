@@ -313,6 +313,8 @@ const handleSubmit = async () => {
     phone.value = ''
     verifyCode.value = ''
     companyName.value = ''
+
+    window.dispatchEvent(new CustomEvent('auth:login'))
   } catch {
     // error handled by interceptor
   } finally {

@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import sceneBadgeIcon from '@/assets/images/scene-badge-icon.svg'
@@ -112,6 +112,10 @@ import sceneIcon4 from '@/assets/images/scene-icon-4.png'
 import cairdLine from '@/assets/images/caird-line.svg'
 import flowingGlow from '@/assets/images/flowing.svg'
 import { isMobileClient, navigateTo } from '@/utils/navigate'
+import {
+  consumePendingTradeChat,
+  setPendingTradeChat,
+} from '@/utils/pendingTradeChat'
 import { useUserStore } from '@/store/user'
 import KgChatDialog from '../sphere/KgChatDialog.vue'
 
@@ -145,7 +149,22 @@ function resolveBrokerBotUrl() {
 
 const brokerBotUrl = resolveBrokerBotUrl()
 
+function openTradeChat() {
+  if (isMobileClient()) {
+    router.push({ name: 'TradeChat' })
+    return
+  }
+  tradeChatVisible.value = true
+}
+
+function tryOpenPendingTradeChat() {
+  if (!userStore.isLoggedIn) return
+  if (!consumePendingTradeChat()) return
+  openTradeChat()
+}
+
 function redirectToLogin() {
+  setPendingTradeChat()
   ElMessage.warning('请先登录后再体验')
   const el = document.getElementById('cta')
   if (el) {
@@ -166,13 +185,19 @@ function onSceneCta(cta: SceneCta) {
       redirectToLogin()
       return
     }
-    if (isMobileClient()) {
-      router.push({ name: 'TradeChat' })
-      return
-    }
-    tradeChatVisible.value = true
+    openTradeChat()
   }
 }
+
+onMounted(() => {
+  window.addEventListener('auth:login', tryOpenPendingTradeChat)
+  // 兜底：页面已登录且仍有 pending（如 keep-alive 恢复）
+  tryOpenPendingTradeChat()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('auth:login', tryOpenPendingTradeChat)
+})
 
 const scenes: Array<{
   title: string

@@ -142,7 +142,7 @@ const tradeChatVisible = ref(false)
 function resolveBrokerBotUrl() {
   const env = window.getEnv?.() || 'dev'
   if (env === 'prod' || env === 'uat') {
-    return 'https://uat-broker.wdsheng.com/bot'
+    return 'https://broker.wdsheng.com/bot'
   }
   return 'https://dev-broker.wdsheng.com/bot'
 }

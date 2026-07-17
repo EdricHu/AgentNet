@@ -257,8 +257,15 @@ export function useKnowledgeGraph() {
           ...edgeInfo.amongCompanions,
         ]
 
-        // nodeInfo 初始化/下钻完成后，自动选中中心节点以弹出详情
-        selectedNode.value = hubNode ?? apiNodes[0] ?? null
+        // Web：初始化 / 下钻后都选中中心节点弹详情
+        // H5：首次进入只展示图谱；点击节点下钻后再弹企业介绍，叉掉后回到图谱
+        const isDrillDown = Boolean(nodeId)
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+        if (!isMobile || isDrillDown) {
+          selectedNode.value = hubNode ?? apiNodes[0] ?? null
+        } else {
+          selectedNode.value = null
+        }
         dataVersion.value++
       }
     } catch {

@@ -4,7 +4,8 @@
  * 使用说明：
  * 1. 按环境改对应对象里的 URL 即可（development / test / uat / production）
  * 2. 留空字符串 `''` 表示该环境暂不跳转
- * 3. 当前环境取自 `VITE_APP_ENV`，未匹配时回退 development
+ * 3. 当前环境优先取 `window.getEnv()`（与 index.html / CTA 跳转一致，按域名运行时判断），
+ *    再回退 `VITE_APP_ENV`；未匹配时回退 development
  *
  * 节点 ID 与 composable 中 MANUAL_UPSTREAM_NODES 保持一致：
  * - manual-up-wmd  万贸达
@@ -59,11 +60,33 @@ export const MANUAL_UPSTREAM_SITE_URLS: Record<AppEnvKey, ManualUpstreamSiteMap>
 
 import { navigateTo } from '@/utils/navigate'
 
-function resolveAppEnv(): AppEnvKey {
-  const env = String(import.meta.env.VITE_APP_ENV || 'development')
-  if (env === 'test' || env === 'uat' || env === 'production' || env === 'development') {
-    return env
+/** index.html getEnv: dev/test/uat/prod → 本配置 key */
+function mapRuntimeEnv(raw: string): AppEnvKey | null {
+  switch (raw) {
+    case 'dev':
+    case 'development':
+      return 'development'
+    case 'test':
+      return 'test'
+    case 'uat':
+      return 'uat'
+    case 'prod':
+    case 'production':
+      return 'production'
+    default:
+      return null
   }
+}
+
+function resolveAppEnv(): AppEnvKey {
+  // 优先运行时域名判断（与 CTA 的 window.getConfig 一致），避免构建 mode 与线上域名不一致仍跳 dev
+  const runtime = typeof window !== 'undefined' ? window.getEnv?.() : undefined
+  const fromRuntime = runtime ? mapRuntimeEnv(String(runtime)) : null
+  if (fromRuntime) return fromRuntime
+
+  const fromVite = mapRuntimeEnv(String(import.meta.env.VITE_APP_ENV || ''))
+  if (fromVite) return fromVite
+
   return 'development'
 }
 

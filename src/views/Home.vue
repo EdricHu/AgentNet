@@ -69,6 +69,7 @@ const {
   selectedNode: selectedKgNode,
   dataVersion,
   loadGraphData,
+  selectNode,
   deselectNode,
   isManualUpstream,
 } = useKnowledgeGraph()
@@ -167,8 +168,13 @@ function onCanvasNodeClick(node: {
   id: string
   company: string
   drillDown?: boolean
+  openIntro?: boolean
   logoUrl?: string
 }) {
+  if (node.openIntro) {
+    selectNode(node)
+    return
+  }
   if (node.drillDown && !isManualUpstream(node.id)) {
     loadGraphData(node.id, node.logoUrl)
   }

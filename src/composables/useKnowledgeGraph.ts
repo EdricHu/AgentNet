@@ -258,10 +258,9 @@ export function useKnowledgeGraph() {
         ]
 
         // Web：初始化 / 下钻后都选中中心节点弹详情
-        // H5：首次进入只展示图谱；点击节点下钻后再弹企业介绍，叉掉后回到图谱
-        const isDrillDown = Boolean(nodeId)
+        // H5：进入与下钻均不自动弹窗，仅手动点击中心节点时再打开介绍
         const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
-        if (!isMobile || isDrillDown) {
+        if (!isMobile) {
           selectedNode.value = hubNode ?? apiNodes[0] ?? null
         } else {
           selectedNode.value = null

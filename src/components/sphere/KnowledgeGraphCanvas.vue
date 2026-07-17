@@ -61,7 +61,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-  nodeClick: [node: KgNode & { drillDown?: boolean }]
+  nodeClick: [node: KgNode & { drillDown?: boolean; openIntro?: boolean }]
   backToGlobe: []
   scrollToCta: []
 }>()
@@ -1345,6 +1345,9 @@ function onPointerDown(ev: MouseEvent) {
       expandNode(hit.id)
     } else if (hit.id.startsWith('agent-')) {
       // agent nodes are info-only, no popup
+    } else if (window.innerWidth < 768 && hit.raw.isHub) {
+      // H5：仅手动点击中心节点时打开企业介绍，不触发下钻
+      emit('nodeClick', { ...hit.raw, openIntro: true })
     } else {
       emit('nodeClick', { ...hit.raw, drillDown: true })
     }

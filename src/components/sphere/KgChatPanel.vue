@@ -120,11 +120,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownStream from '../common/MarkdownStream.vue'
-import {
-  streamChat,
-  postBargainChat,
-  type BargainEarn,
-} from '../../api/knowledgeGraph'
+import { streamChat, postBargainChat, type BargainEarn } from '../../api/knowledgeGraph'
 import iconClose from '@/assets/images/kg-chat/close.svg'
 import assistantAvatar from '@/assets/images/kg-chat/assistant-avatar.png'
 
@@ -230,9 +226,7 @@ function formatEarnRatio(value: number) {
 }
 
 function buildWelcome(): ChatMessage[] {
-  const content =
-    props.welcome ||
-    `你好，我是 **${props.companyName || '该企业'}** 的知识助手，你可以问我企业概述、主营业务、产品、合作案例或荣誉资质等问题。`
+  const content = `您好，很高兴认识您，想了解我们的业务、产品或是上下游合作，都可以直接问我哦`
   return [
     {
       id: uid(),

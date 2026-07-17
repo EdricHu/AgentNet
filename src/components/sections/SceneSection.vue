@@ -60,7 +60,7 @@
                 <span v-if="scene.cta.title" class="scene-cta__title">{{ scene.cta.title }}</span>
                 <p class="scene-cta__text">{{ scene.cta.text }}</p>
               </div>
-              <button type="button" class="scene-cta__btn" @click="onSceneCta(scene.cta)">
+              <button type="button" class="scene-cta__btn" @click="onSceneCta(scene)">
                 <span>{{ scene.cta.btnText }}</span>
                 <svg
                   class="scene-cta__arrow"
@@ -138,16 +138,18 @@ const router = useRouter()
 const userStore = useUserStore()
 const tradeChatVisible = ref(false)
 
-/** 企服经纪人体验页：复用 index.html window.getEnv；dev/test → 开发域，uat/prod → uat 域 */
-function resolveBrokerBotUrl() {
+/** 企服经纪人体验页：复用 index.html window.getEnv；dev/test → 开发域，uat/prod → 正式域 */
+function resolveBrokerBotUrl(intent?: string) {
   const env = window.getEnv?.() || 'dev'
-  if (env === 'prod' || env === 'uat') {
-    return 'https://broker.wdsheng.com/bot'
-  }
-  return 'https://dev-broker.wdsheng.com/bot'
+  const base =
+    env === 'prod' || env === 'uat'
+      ? 'https://broker.wdsheng.com/bot'
+      : 'https://dev-broker.wdsheng.com/bot'
+  if (!intent?.trim()) return base
+  const url = new URL(base)
+  url.searchParams.set('broker-query', intent.trim())
+  return url.toString()
 }
-
-const brokerBotUrl = resolveBrokerBotUrl()
 
 function openTradeChat() {
   if (isMobileClient()) {
@@ -174,9 +176,12 @@ function redirectToLogin() {
   router.push({ path: '/', hash: '#cta' })
 }
 
-function onSceneCta(cta: SceneCta) {
+function onSceneCta(scene: { intent: string; cta?: SceneCta }) {
+  const cta = scene.cta
+  if (!cta) return
+
   if (cta.action === 'broker') {
-    navigateTo(brokerBotUrl)
+    navigateTo(resolveBrokerBotUrl(scene.intent))
     return
   }
 
@@ -224,7 +229,7 @@ const scenes: Array<{
     intent:
       '我新开了一家工业品网店，急需全套视觉设计(Logo、详情页、海报)，预算3000元以内，要求3天内出初稿。',
     response:
-      '全网100多家设计工作室的“接单智能体”瞬间响应。您的“创意智能体”自动刷掉了画风不符、预算超标、档期太满的，给您推荐了3个做过工业品、好评率98%的团队。它不仅把对方的过往作品集发给了您，连版权转让协议和分阶段付款合同都草拟好了。',
+      '全网100多家设计工作室的“接单智能体”瞬间响应。您的“创意智能体”自动刷掉了画风不符、预算超标、档期太满的，给您推荐了3个做过工业品、好评率98%的团队。',
     cta: {
       title: '企服经纪人',
       text: '企服经纪人的探索提高了企业服务的全域协同效能，以自然语言交互为入口，由 AI 中枢智能统筹调度全平台能力，实现企业需求高效直达。',

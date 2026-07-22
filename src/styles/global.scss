@@ -75,3 +75,98 @@ a {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 3px;
 }
+
+/* ===== CNNIC 智能互联平台 · 设计令牌 ===== */
+:root {
+  --c-bg: #05070f;
+  --c-bg-2: #0a0e1d;
+  --c-surface: rgba(255, 255, 255, 0.045);
+  --c-surface-2: rgba(255, 255, 255, 0.07);
+  --c-border: rgba(255, 255, 255, 0.09);
+  --c-border-strong: rgba(255, 255, 255, 0.16);
+  --c-text: #eaf0fb;
+  --c-text-dim: rgba(234, 240, 251, 0.64);
+  --c-text-mute: rgba(234, 240, 251, 0.42);
+  --c-accent: #6aa0ff;
+  --c-accent-2: #b07cff;
+  --c-grad: linear-gradient(120deg, #5b8cff 0%, #8b6bff 45%, #b07cff 100%);
+  --c-amber: #f7b733;
+  --c-green: #34d399;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* 玻璃拟态面板 */
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+
+.section-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.section-head {
+  margin-bottom: 28px;
+}
+
+.section-title {
+  font-size: 27px;
+  font-weight: 750;
+  color: var(--c-text);
+  margin: 0 0 8px;
+  letter-spacing: 0.4px;
+  background: linear-gradient(120deg, #fff 0%, #cdd9ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.section-desc {
+  color: var(--c-text-dim);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.section-head--row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.more-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #cdd9ff;
+  background: rgba(122, 92, 255, 0.12);
+  border: 1px solid rgba(122, 92, 255, 0.32);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.more-link:hover {
+  background: rgba(122, 92, 255, 0.22);
+  transform: translateX(2px);
+}
+
+.more-arrow {
+  font-size: 16px;
+  line-height: 1;
+}

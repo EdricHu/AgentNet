@@ -1,7 +1,7 @@
 <template>
   <header class="nav-header" :class="{ scrolled: isScrolled, 'menu-open': isMenuOpen }">
     <div class="nav-container">
-      <div class="logo" @click="scrollTo('hero')">
+      <div class="logo" @click="onLogo">
         <img :src="logoSvg" alt="WANMOL" class="logo-icon" />
       </div>
       <nav class="nav-links">
@@ -10,14 +10,27 @@
           :key="item.id"
           class="nav-link"
           :class="{ active: activeSection === item.id }"
-          @click="scrollTo(item.id)"
+          @click="onNav(item.id)"
         >
           {{ item.label }}
         </a>
       </nav>
-      <button class="cta-btn" @click="scrollTo('cta')">
-        <span>立即体验</span>
-      </button>
+      <div class="user-area">
+        <button type="button" class="avatar-btn" @click="toggleUserMenu">
+          <span class="avatar avatar--default">{{ avatarText }}</span>
+        </button>
+        <div v-show="userMenuOpen" class="user-menu-backdrop" @click="userMenuOpen = false" />
+        <div v-show="userMenuOpen" class="user-menu">
+          <div class="um-head">
+            <span class="um-name">{{ displayName }}</span>
+            <span class="um-role">{{ isLoggedIn ? '已登录' : '体验用户' }}</span>
+          </div>
+          <button type="button" class="um-item" @click="go('/developer')">🛠 开发者中心</button>
+          <button type="button" class="um-item" @click="goTasks">📋 我的任务</button>
+          <button v-if="isLoggedIn" type="button" class="um-item um-item--danger" @click="doLogout">退出登录</button>
+          <button v-else type="button" class="um-item" @click="scrollTo('cta')">登录 / 注册</button>
+        </div>
+      </div>
       <button
         type="button"
         class="nav-menu-toggle"
@@ -43,18 +56,20 @@
           :key="`m-${item.id}`"
           class="nav-mobile-link"
           :class="{ active: activeSection === item.id }"
-          @click="scrollTo(item.id)"
+          @click="onNav(item.id)"
         >
           {{ item.label }}
         </a>
       </nav>
-      <button type="button" class="nav-mobile-cta" @click="scrollTo('cta')">立即体验</button>
+      <button type="button" class="nav-mobile-cta" @click="go('/developer')">开发者中心</button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useUserStore } from '@/store/user'
 import logoSvg from '@/assets/images/logo.svg'
 
 const navItems = [
@@ -106,6 +121,46 @@ onUnmounted(() => {
 })
 
 const emit = defineEmits<{ navScrollTo: [sectionId: string] }>()
+
+const router = useRouter()
+const route = useRoute()
+const userStore = useUserStore()
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const userInfo = computed(() => userStore.userInfo)
+const displayName = computed(
+  () => userInfo.value?.userName || userInfo.value?.moerUserName || '体验用户',
+)
+const avatarText = computed(() => displayName.value.slice(0, 1))
+const userMenuOpen = ref(false)
+
+function toggleUserMenu() {
+  userMenuOpen.value = !userMenuOpen.value
+}
+function go(path: string) {
+  userMenuOpen.value = false
+  router.push(path)
+}
+function goTasks() {
+  userMenuOpen.value = false
+  router.push('/console')
+}
+function doLogout() {
+  userMenuOpen.value = false
+  userStore.logout()
+}
+function onLogo() {
+  if (route.path !== '/') router.push('/')
+  else scrollTo('hero')
+}
+function onNav(id: string) {
+  closeMenu()
+  if (route.path !== '/') {
+    router.push('/')
+    window.setTimeout(() => emit('navScrollTo', id), 350)
+  } else {
+    emit('navScrollTo', id)
+  }
+}
 
 const scrollTo = (id: string) => {
   closeMenu()
@@ -351,5 +406,106 @@ const scrollTo = (id: string) => {
   &:hover {
     background: rgba(255, 255, 255, 0.1);
   }
+}
+
+.user-area {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.avatar-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.avatar--default {
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #5b8cff, #8b5bff);
+}
+
+.user-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+}
+
+.user-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 200px;
+  padding: 8px;
+  background: rgba(10, 8, 26, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  z-index: 1091;
+}
+
+.um-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 6px;
+}
+
+.um-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.um-role {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.um-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+
+.um-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.um-item--danger {
+  color: #f78a8a;
 }
 </style>

@@ -18,11 +18,9 @@ declare module 'vue' {
     CtaSection: typeof import('./src/components/sections/CtaSection.vue')['default']
     FooterSection: typeof import('./src/components/layout/FooterSection.vue')['default']
     HeroSection: typeof import('./src/components/sections/HeroSection.vue')['default']
-    MeshSphere: typeof import('./src/components/sphere/MeshSphere.vue')['default']
     NavHeader: typeof import('./src/components/layout/NavHeader.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SceneSection: typeof import('./src/components/sections/SceneSection.vue')['default']
-    ScrollNotice: typeof import('./src/components/sphere/ScrollNotice.vue')['default']
   }
 }

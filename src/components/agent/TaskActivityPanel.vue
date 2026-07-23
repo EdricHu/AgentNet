@@ -1,111 +1,93 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useAgentNetworkStore } from '@/store/agentNetwork'
 import { OWNER_META } from '@/config/agentCatalog'
+import type { AgentDoneFeed, TaskOutcomeFeed, ProviderType } from '@/types/agent'
 
-interface ChainNode {
-  name: string
-  status: 'done' | 'running' | 'pending'
+const store = useAgentNetworkStore()
+
+const outcomes = computed<TaskOutcomeFeed[]>(() => store.outcomeFeeds.slice(0, 10))
+const agentDones = computed<AgentDoneFeed[]>(() => store.agentDoneFeeds.slice(0, 10))
+
+const ownerMeta = (type: ProviderType) => OWNER_META[type]
+
+/** 完成时间：MM-DD HH:mm */
+const fmtTime = (t: number) => {
+  const d = new Date(t)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
-interface Scenario {
-  id: string
-  initiatorType: 'personal' | 'enterprise'
-  initiatorName: string
-  prompt: string
-  chain: ChainNode[]
-  status: 'running' | 'done'
-}
 
-/** 几个典型任务运行/调用场景（概念原型：任务种类很多，只展示典型几种） */
-const scenarios: Scenario[] = [
-  {
-    id: 's1',
-    initiatorType: 'enterprise',
-    initiatorName: '华川物流科技',
-    prompt: '编排北京 3 日商务行程并预订酒店',
-    status: 'running',
-    chain: [
-      { name: '行程管家', status: 'done' },
-      { name: '酒店预订员', status: 'running' },
-      { name: '点餐小二', status: 'pending' },
-    ],
-  },
-  {
-    id: 's2',
-    initiatorType: 'enterprise',
-    initiatorName: '云贸出海',
-    prompt: '对比 3 款云服务器的性价比',
-    status: 'done',
-    chain: [
-      { name: '比价精灵', status: 'done' },
-      { name: '交易经纪人', status: 'done' },
-    ],
-  },
-  {
-    id: 's3',
-    initiatorType: 'enterprise',
-    initiatorName: '恒达供应链',
-    prompt: '对接华东地区钢材供应商并报价',
-    status: 'running',
-    chain: [
-      { name: '供应商探子', status: 'running' },
-      { name: '物流调度', status: 'pending' },
-    ],
-  },
-  {
-    id: 's4',
-    initiatorType: 'personal',
-    initiatorName: '林先生',
-    prompt: '规划云南 5 日小众旅行路线',
-    status: 'running',
-    chain: [
-      { name: '旅游攻略官', status: 'done' },
-      { name: '点餐小二', status: 'running' },
-      { name: '票务助手', status: 'pending' },
-    ],
-  },
-]
-
-const owner = (t: 'personal' | 'enterprise') => OWNER_META[t]
+/** 把标题里的数字高亮，营造“报喜”感；cls 控制高亮配色（绿系/紫系）。
+ *  单位集合覆盖模板中所有量词（吨/元/万/家/类/车/名/份/个/款/处/项/笔/字/日/种/小时…），
+ *  确保"匹配10家""扫描8类""调度30车""交付9小时""19000元/吨"等量化指标全部高亮。 */
+const highlightNumbers = (text: string, cls = 'ta-num') =>
+  text.replace(
+    /(\d[\d,\.]*(?:\s*(?:小时|分钟|天|[%％]|[吨元万家类车名份个款处项笔字日时分次位条篇期倍层节单月周年种])(?:[／/]吨)?))/g,
+    `<span class="${cls}">$1</span>`,
+  )
 </script>
 
 <template>
   <section class="task-activity">
-    <header class="ta-header">
-      <div class="ta-title">
-        <span class="ta-dot" aria-hidden="true" />
-        <h3>🔄 任务运行调用情况</h3>
+    <!-- 子模块一：任务成果播报 -->
+    <div class="ta-sub ta-sub--outcome">
+      <header class="ta-head">
+        <div class="ta-title">
+          <span class="ta-dot ta-dot--green" aria-hidden="true" />
+          <h3>🎯 任务成果播报</h3>
+        </div>
+        <span class="ta-hint">商家达成</span>
+      </header>
+
+      <div class="ta-feed">
+        <TransitionGroup name="ta-list" tag="ul" class="ta-items">
+          <li v-for="o in outcomes" :key="o.id" class="ta-item">
+            <div class="ta-item-top">
+              <span class="ta-role ta-role--merchant">🛒 商家</span>
+              <span
+                class="ta-owner"
+                :style="{ color: ownerMeta(o.initiatorType).color, borderColor: ownerMeta(o.initiatorType).color }"
+              >
+                {{ ownerMeta(o.initiatorType).icon }} {{ ownerMeta(o.initiatorType).short }}
+              </span>
+              <span class="ta-time">{{ fmtTime(o.completedAt) }}</span>
+            </div>
+            <p class="ta-item-title" v-html="highlightNumbers(o.title)" />
+          </li>
+        </TransitionGroup>
+        <p v-if="outcomes.length === 0" class="ta-empty">暂无成果，等待任务完成…</p>
       </div>
-      <span class="ta-hint">典型场景</span>
-    </header>
+    </div>
 
-    <div class="ta-list">
-      <article v-for="s in scenarios" :key="s.id" class="ta-card">
-        <div class="ta-top">
-          <span
-            class="ta-owner"
-            :style="{ color: owner(s.initiatorType).color, borderColor: owner(s.initiatorType).color }"
-          >
-            {{ owner(s.initiatorType).icon }} {{ owner(s.initiatorType).short }}
-          </span>
-          <span class="ta-name">{{ s.initiatorName }}</span>
-          <span class="ta-status" :class="s.status">
-            <i class="ta-status-dot" /> {{ s.status === 'running' ? '进行中' : '已完成' }}
-          </span>
+    <!-- 子模块二：智能体完成情况播报 -->
+    <div class="ta-sub ta-sub--agent">
+      <header class="ta-head">
+        <div class="ta-title">
+          <span class="ta-dot" aria-hidden="true" />
+          <h3>🤖 智能体完成情况播报</h3>
         </div>
+        <span class="ta-hint">服务商产出</span>
+      </header>
 
-        <p class="ta-prompt">{{ s.prompt }}</p>
-
-        <div class="ta-chain">
-          <template v-for="(node, i) in s.chain" :key="node.name">
-            <span class="ta-node" :class="`is-${node.status}`">
-              <i v-if="node.status === 'running'" class="ta-spinner" />
-              <i v-else-if="node.status === 'done'" class="ta-check">✓</i>
-              <i v-else class="ta-gray" />
-              {{ node.name }}
-            </span>
-            <span v-if="i < s.chain.length - 1" class="ta-arrow">→</span>
-          </template>
-        </div>
-      </article>
+      <div class="ta-feed">
+        <TransitionGroup name="ta-list" tag="ul" class="ta-items">
+          <li v-for="a in agentDones" :key="a.id" class="ta-item">
+            <div class="ta-item-top">
+              <span class="ta-role ta-role--provider">🛠️ 服务商</span>
+              <span
+                class="ta-owner"
+                :style="{ color: ownerMeta(a.ownerType).color, borderColor: ownerMeta(a.ownerType).color }"
+              >
+                {{ ownerMeta(a.ownerType).icon }} {{ ownerMeta(a.ownerType).short }}
+              </span>
+              <span class="ta-time">{{ fmtTime(a.completedAt) }}</span>
+            </div>
+            <p class="ta-item-title" v-html="highlightNumbers(a.title, 'ta-num--agent')" />
+          </li>
+        </TransitionGroup>
+        <p v-if="agentDones.length === 0" class="ta-empty">暂无节点产出…</p>
+      </div>
     </div>
   </section>
 </template>
@@ -115,19 +97,53 @@ const owner = (t: 'personal' | 'enterprise') => OWNER_META[t]
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
-  border: 1px solid var(--c-border);
-  border-left: 4px solid rgba(91, 140, 255, 0.7);
-  border-radius: 14px;
-  padding: 14px 16px 16px;
-  box-shadow: var(--shadow);
+  gap: 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
-.ta-header {
+.ta-sub {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.ta-sub:hover {
+  border-color: var(--c-border-strong);
+}
+
+/* 任务成果播报：翡翠绿主题（达成 / 收益） */
+.ta-sub--outcome {
+  background:
+    linear-gradient(180deg, rgba(52, 211, 153, 0.10), rgba(52, 211, 153, 0.02) 60%, rgba(255, 255, 255, 0.02));
+  border-left: 4px solid rgba(52, 211, 153, 0.85);
+}
+
+/* 智能体完成情况播报：AI 蓝紫主题（智能体 / 节点） */
+.ta-sub--agent {
+  background:
+    linear-gradient(180deg, rgba(139, 122, 255, 0.10), rgba(139, 122, 255, 0.02) 60%, rgba(255, 255, 255, 0.02));
+  border-left: 4px solid rgba(139, 122, 255, 0.85);
+}
+
+.ta-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  padding: 0 0 10px;
+  margin-bottom: 8px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ta-title {
@@ -138,7 +154,7 @@ const owner = (t: 'personal' | 'enterprise') => OWNER_META[t]
 
 .ta-title h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #cdd9ff;
   letter-spacing: 0.5px;
@@ -148,174 +164,187 @@ const owner = (t: 'personal' | 'enterprise') => OWNER_META[t]
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #5b8cff;
-  box-shadow: 0 0 0 0 rgba(91, 140, 255, 0.6);
+  background: #8b7aff;
+  box-shadow: 0 0 0 0 rgba(139, 122, 255, 0.6);
   animation: ta-pulse 1.4s ease-out infinite;
+}
+.ta-dot--green {
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  animation: ta-pulse-green 1.4s ease-out infinite;
 }
 
 @keyframes ta-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(91, 140, 255, 0.6); }
-  70% { box-shadow: 0 0 0 10px rgba(91, 140, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(91, 140, 255, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(139, 122, 255, 0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(139, 122, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(139, 122, 255, 0); }
+}
+@keyframes ta-pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 
 .ta-hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--c-text-mute);
 }
 
-.ta-list {
+.ta-feed {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  position: relative;
 }
 
-.ta-card {
-  padding: 12px 13px;
+.ta-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ta-item {
+  padding: 10px 12px;
+  margin-bottom: 8px;
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--c-border);
   border-radius: 10px;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.ta-card:hover {
+.ta-item:hover {
   background: rgba(255, 255, 255, 0.07);
 }
 
-.ta-top {
+/* 任务成果播报卡片：绿色系 */
+.ta-sub--outcome .ta-item {
+  background: rgba(52, 211, 153, 0.06);
+  border-color: rgba(52, 211, 153, 0.16);
+}
+.ta-sub--outcome .ta-item:hover {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+/* 智能体完成情况播报卡片：紫色系 */
+.ta-sub--agent .ta-item {
+  background: rgba(139, 122, 255, 0.06);
+  border-color: rgba(139, 122, 255, 0.16);
+}
+.ta-sub--agent .ta-item:hover {
+  background: rgba(139, 122, 255, 0.12);
+  border-color: rgba(139, 122, 255, 0.3);
+}
+
+.ta-item-top {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .ta-owner {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 10.5px;
   padding: 1px 7px;
   border-radius: 6px;
   border: 1px solid;
   background: rgba(255, 255, 255, 0.04);
 }
 
-.ta-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--c-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ta-status {
+/* 角色标签：商家（需求方，暖橙）/ 服务商（供给方，冷蓝） */
+.ta-role {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.ta-role--merchant {
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.5);
+  background: rgba(251, 146, 60, 0.16);
+}
+.ta-role--provider {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.ta-time {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  color: var(--c-text-dim);
+  color: var(--c-text-mute);
 }
 
-.ta-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #6b7488;
-}
-
-.ta-status.running {
-  color: #7aa2ff;
-}
-.ta-status.running .ta-status-dot {
-  background: #5b8cff;
-  animation: ta-pulse 1.4s ease-out infinite;
-}
-.ta-status.done {
-  color: #4fd6a0;
-}
-.ta-status.done .ta-status-dot {
-  background: #34d399;
-}
-
-.ta-prompt {
-  margin: 0 0 10px;
+.ta-item-title {
+  margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: #d7deec;
+  word-break: break-word;
 }
 
-.ta-chain {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+/* 成果播报数字高亮：报喜感（绿系呼应） */
+:deep(.ta-num) {
+  color: #6ee7b7;
+  font-weight: 800;
+  font-size: 1.08em;
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.35);
 }
 
-.ta-node {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--c-border);
-  color: var(--c-text-dim);
+/* 智能体成果数字高亮：紫系呼应 AI 蓝紫主题 */
+:deep(.ta-num--agent) {
+  color: #a78bfa;
+  font-weight: 800;
+  font-size: 1.08em;
+  text-shadow: 0 0 10px rgba(139, 122, 255, 0.4);
+}
+/* 智能体名（标题前缀）紫色高亮 */
+:deep(.ta-agent-name) {
+  color: #c4b5fd;
+  font-weight: 700;
 }
 
-.ta-node.is-done {
-  color: #8fe0b4;
-  border-color: rgba(52, 211, 153, 0.35);
-  background: rgba(52, 211, 153, 0.1);
-}
-.ta-node.is-running {
-  color: #a9c4ff;
-  border-color: rgba(91, 140, 255, 0.45);
-  background: rgba(91, 140, 255, 0.12);
+.ta-empty {
+  text-align: center;
+  color: var(--c-text-mute);
+  font-size: 12.5px;
+  padding: 16px 0;
 }
 
-.ta-arrow {
-  color: #6b7488;
-  font-size: 13px;
+/* TransitionGroup 新条目滑入 */
+.ta-list-enter-active,
+.ta-list-leave-active {
+  transition: all 0.35s ease;
 }
-
-.ta-spinner {
-  width: 10px;
-  height: 10px;
-  border: 2px solid #7aa2ff;
-  border-top-color: transparent;
-  border-radius: 50%;
-  display: inline-block;
-  animation: ta-spin 0.8s linear infinite;
+.ta-list-enter-from {
+  opacity: 0;
+  transform: translateY(-12px);
 }
-.ta-check {
-  color: #4fd6a0;
-  font-style: normal;
-  font-size: 11px;
+.ta-list-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
 }
-.ta-gray {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6b7488;
-  display: inline-block;
-}
-
-@keyframes ta-spin {
-  to { transform: rotate(360deg); }
+.ta-list-leave-active {
+  position: absolute;
+  width: calc(100% - 24px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ta-dot,
-  .ta-status.running .ta-status-dot,
-  .ta-spinner { animation: none; }
+  .ta-dot--green { animation: none; }
+  .ta-list-enter-active,
+  .ta-list-leave-active { transition: none; }
 }
 </style>

@@ -7,8 +7,11 @@ import type {
   AgentProvider,
   AgentPricing,
   AgentReview,
+  AgentDoneFeed,
   BroadcastEvent,
+  BroadcastTask,
   Task,
+  TaskOutcomeFeed,
   TaskResult,
   TaskResultKind,
 } from '@/types/agent'
@@ -17,7 +20,10 @@ import { useUserStore } from './user'
 import {
   buildLogEntry,
   buildTaskBroadcast,
+  makeAgentDoneFeed,
   makeAmbientBroadcast,
+  makeBroadcastTask,
+  makeTaskOutcome,
   pickFailureReason,
   planTask,
   randInt,
@@ -25,6 +31,8 @@ import {
 
 const MAX_BROADCAST = 40
 const MAX_LOG = 60
+const MAX_BT = 16
+const MAX_FEED = 14
 
 /** 不同分类智能体的调用示例（详情页展示，概念原型 mock） */
 const CAT_EXAMPLES: Record<string, AgentExample[]> = {
@@ -137,8 +145,34 @@ export const useAgentNetworkStore = defineStore('agentNetwork', () => {
   const todayCompleted = ref(randInt(2800, 3600))
   const collaborationCalls = ref(randInt(8500, 10500))
 
+  /** 实时播报卡片（任务级）与成果播报流（右栏两个子模块的数据源） */
+  const broadcastTasks = ref<BroadcastTask[]>([])
+  const outcomeFeeds = ref<TaskOutcomeFeed[]>([])
+  const agentDoneFeeds = ref<AgentDoneFeed[]>([])
+
   let ambientTimer: number | null = null
+  let feedTimer: number | null = null
   let ambientStarted = false
+
+  /** 预置一批演示数据（时间错开，最新在前），营造平台繁荣景象 */
+  function seedBroadcastData() {
+    const now = Date.now()
+    for (let i = 9; i >= 0; i--) {
+      const bt = makeBroadcastTask(agents.value)
+      bt.createdAt = now - (i + 1) * randInt(25, 70) * 1000
+      broadcastTasks.value.unshift(bt)
+    }
+    for (let i = 9; i >= 0; i--) {
+      const oc = makeTaskOutcome()
+      oc.completedAt = now - (i + 1) * randInt(40, 120) * 1000
+      outcomeFeeds.value.unshift(oc)
+    }
+    for (let i = 9; i >= 0; i--) {
+      const ad = makeAgentDoneFeed()
+      ad.completedAt = now - (i + 1) * randInt(35, 100) * 1000
+      agentDoneFeeds.value.unshift(ad)
+    }
+  }
 
   const onlineAgents = computed(() => agents.value.filter((a) => a.status !== 'offline').length)
   const isLoggedIn = computed(() => useUserStore().isLoggedIn)
@@ -160,18 +194,36 @@ export const useAgentNetworkStore = defineStore('agentNetwork', () => {
   function startAmbient() {
     if (ambientStarted) return
     ambientStarted = true
+    seedBroadcastData()
     for (let i = 0; i < 8; i++) pushBroadcast(makeAmbientBroadcast(agents.value))
     ambientTimer = window.setInterval(() => {
       pushBroadcast(makeAmbientBroadcast(agents.value))
       todayCompleted.value += randInt(1, 4)
       collaborationCalls.value += randInt(1, 3)
     }, 3500)
+    // 实时播报卡片 + 右栏成果播报流
+    feedTimer = window.setInterval(() => {
+      broadcastTasks.value.unshift(makeBroadcastTask(agents.value))
+      if (broadcastTasks.value.length > MAX_BT) broadcastTasks.value.pop()
+      if (Math.random() < 0.6) {
+        outcomeFeeds.value.unshift(makeTaskOutcome())
+        if (outcomeFeeds.value.length > MAX_FEED) outcomeFeeds.value.pop()
+      }
+      if (Math.random() < 0.6) {
+        agentDoneFeeds.value.unshift(makeAgentDoneFeed())
+        if (agentDoneFeeds.value.length > MAX_FEED) agentDoneFeeds.value.pop()
+      }
+    }, 4000)
   }
 
   function stopAmbient() {
     if (ambientTimer) {
       clearInterval(ambientTimer)
       ambientTimer = null
+    }
+    if (feedTimer) {
+      clearInterval(feedTimer)
+      feedTimer = null
     }
     ambientStarted = false
   }
@@ -297,6 +349,9 @@ export const useAgentNetworkStore = defineStore('agentNetwork', () => {
     broadcasts,
     logs,
     tasks,
+    broadcastTasks,
+    outcomeFeeds,
+    agentDoneFeeds,
     todayCompleted,
     collaborationCalls,
     onlineAgents,

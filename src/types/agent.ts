@@ -107,6 +107,8 @@ export interface TaskStep {
   input?: string
   output?: string
   status: StepStatus
+  /** 执行耗时（毫秒），用于实时播报卡片展示 */
+  costMs?: number
   startedAt?: number
   finishedAt?: number
 }
@@ -184,4 +186,50 @@ export interface AgentLogEntry {
   createdAt: number
   /** 是否敏感（匿名时折叠） */
   sensitive: boolean
+}
+
+/**
+ * 实时播报卡片（任务级）。
+ * 左栏"实时播报"展示：每个卡片 = 一个任务，含表头（任务名/状态/身份/时间）与
+ * 智能体调用链（每个智能体一行，状态点区分完成/进行/失败）。
+ * 复用 TaskStep 表达智能体流转。
+ */
+export interface BroadcastTask {
+  id: string
+  /** 任务名字（摘要） */
+  taskName: string
+  status: TaskStatus
+  /** 发起人类型：个人 / 企业 */
+  initiatorType: 'personal' | 'enterprise'
+  /** 发起人名称（公司名或个人昵称） */
+  initiatorName: string
+  /** 发起时间（毫秒时间戳） */
+  createdAt: number
+  /** 该任务需要调用的智能体链（体现智能体之间的任务流转） */
+  steps: TaskStep[]
+}
+
+/** 任务成果播报（右栏子模块一）：一个任务完成后达成的业务成果 */
+export interface TaskOutcomeFeed {
+  id: string
+  /** 成果标题，如「山西快运贸易公司在平台以3200元/吨找到沙钢 1000吨」 */
+  title: string
+  initiatorType: 'personal' | 'enterprise'
+  initiatorName: string
+  /** 完成时间 */
+  completedAt: number
+}
+
+/** 智能体完成情况播报（右栏子模块二）：一个智能体运行完成并输出的内容成果 */
+export interface AgentDoneFeed {
+  id: string
+  /** 智能体名称 */
+  agentName: string
+  /** 标题，格式「智能体名.成果描述」，如「领劲科技采销员.万贸达平台帮商家找到9000吨铝锭真实货源」 */
+  title: string
+  /** 提供方名称 */
+  ownerName: string
+  ownerType: ProviderType
+  /** 完成时间 */
+  completedAt: number
 }

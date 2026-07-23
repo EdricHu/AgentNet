@@ -72,11 +72,11 @@ import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import logoSvg from '@/assets/images/logo.svg'
 
-const navItems = [
-  { id: 'hero', label: '关于' },
-  { id: 'core-ability', label: '核心能力' },
-  { id: 'scenes', label: '应用场景' },
-  { id: 'benefits', label: '获得权益' },
+const navItems: { id: string; label: string }[] = [
+  // { id: 'hero', label: '关于' },
+  // { id: 'core-ability', label: '核心能力' },
+  // { id: 'scenes', label: '应用场景' },
+  // { id: 'benefits', label: '获得权益' },
 ]
 
 const isScrolled = ref(false)

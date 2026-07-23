@@ -41,58 +41,8 @@
       </div>
     </section>
 
-    <!-- 第二屏：下达任务（独立模块） -->
-    <section id="composer" class="section-shell composer-screen">
-      <div class="section-head composer-head">
-        <h2 class="section-title">下达你的任务</h2>
-        <p class="section-desc">
-          描述你想做的事，平台自动编排多个智能体协作完成。可指定调用的智能体，也可交给平台自动调度。
-        </p>
-      </div>
-
-      <div class="hero-composer">
-        <div class="composer-top">
-          <el-select
-            v-model="selectedAgents"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            :max-collapse-tags="3"
-            placeholder="🤖 选择要调用的智能体（可不选，自动编排）"
-            class="composer-agents"
-            popper-class="agent-select-popper"
-          >
-            <el-option v-for="a in agentStore.agents" :key="a.id" :label="a.name" :value="a.id">
-              <span class="opt-icon">{{ CATEGORY_META[a.category]?.icon }}</span>
-              <span class="opt-name">{{ a.name }}</span>
-              <span class="opt-tag" :style="{ color: CATEGORY_META[a.category]?.color }">
-                {{ CATEGORY_META[a.category]?.label }}
-              </span>
-            </el-option>
-          </el-select>
-        </div>
-
-        <el-input
-          v-model="prompt"
-          type="textarea"
-          :autosize="{ minRows: 2, maxRows: 5 }"
-          resize="none"
-          class="composer-input"
-          placeholder="描述你想做的事，例如：帮我规划北京3日游并预订酒店和餐厅……"
-          @keydown.enter.exact.prevent="onComposerSubmit"
-        />
-
-        <div class="composer-bottom">
-          <span class="composer-hint">
-            可多选智能体 · <kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行
-          </span>
-          <el-button type="primary" class="composer-send" @click="onComposerSubmit">
-            下达任务 <span class="send-arrow">➜</span>
-          </el-button>
-        </div>
-      </div>
-
-    </section>
+    <!-- 第二屏：平台生态示意图 -->
+    <PlatformEcosystem />
 
     <!-- 智能体广场 -->
     <section id="plaza" class="section-shell">
@@ -144,9 +94,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import NavHeader from '@/components/layout/NavHeader.vue'
 import FooterSection from '@/components/layout/FooterSection.vue'
 import LiveBroadcast from '@/components/agent/LiveBroadcast.vue'
@@ -155,14 +104,11 @@ import AgentPlaza from '@/components/agent/AgentPlaza.vue'
 import AgentEarningsRank from '@/components/agent/AgentEarningsRank.vue'
 import AgentNetworkGraph from '@/components/agent/AgentNetworkGraph.vue'
 import AgentLog from '@/components/agent/AgentLog.vue'
+import PlatformEcosystem from '@/components/home/PlatformEcosystem.vue'
 import { useAgentNetworkStore } from '@/store/agentNetwork'
-import { CATEGORY_META } from '@/config/agentCatalog'
 
 const agentStore = useAgentNetworkStore()
 const router = useRouter()
-
-const prompt = ref('')
-const selectedAgents = ref<string[]>([])
 
 const totalCalls = computed(() => agentStore.agents.reduce((n, a) => n + a.callsCount, 0))
 
@@ -174,17 +120,6 @@ const stats = computed(() => [
   { icon: '⚡', label: '实时协作中', value: agentStore.activeCallCount },
   { icon: '📈', label: '累计调用', value: totalCalls.value },
 ])
-
-function onComposerSubmit() {
-  const p = prompt.value.trim()
-  if (!p) {
-    ElMessage.warning('请先描述你想做的事')
-    return
-  }
-  agentStore.submitTask(p, selectedAgents.value.length ? selectedAgents.value : undefined)
-  prompt.value = ''
-  router.push('/console')
-}
 
 function goPlaza() {
   router.push('/agents')
@@ -276,7 +211,7 @@ onMounted(() => {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 3fr 2fr;
   gap: 24px;
   align-items: stretch;
 }
@@ -325,102 +260,6 @@ onMounted(() => {
   0%,
   100% { transform: translateY(0); opacity: 1; }
   50% { transform: translateY(10px); opacity: 0.3; }
-}
-
-/* ===== 第二屏：下达任务 ===== */
-.composer-screen {
-  max-width: 860px;
-}
-
-.composer-head {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-/* WorkBuddy 风格任务输入框：更高、可多选智能体、发送按钮内嵌 */
-.hero-composer {
-  margin: 0 auto 32px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--c-border);
-  border-radius: 16px;
-  padding: 14px 16px;
-  box-shadow: var(--shadow);
-}
-
-.composer-top {
-  margin-bottom: 10px;
-}
-
-.composer-agents {
-  width: 100%;
-}
-
-.composer-agents :deep(.el-select__wrapper) {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: none;
-  border: 1px solid var(--c-border);
-  border-radius: 10px;
-  min-height: 38px;
-}
-
-.composer-agents :deep(.el-select__placeholder) {
-  color: var(--c-text-dim);
-}
-
-.composer-input :deep(.el-textarea__inner) {
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: none;
-  border: 1px solid var(--c-border);
-  border-radius: 12px;
-  color: #eef2fb;
-  font-size: 14px;
-  line-height: 1.6;
-  padding: 12px 14px;
-  resize: none;
-}
-
-.composer-input :deep(.el-textarea__inner)::placeholder {
-  color: var(--c-text-mute);
-}
-
-.composer-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 10px;
-  gap: 12px;
-}
-
-.composer-hint {
-  font-size: 11.5px;
-  color: var(--c-text-mute);
-}
-
-.composer-hint kbd {
-  font-family: inherit;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--c-border);
-  border-radius: 5px;
-  padding: 0 5px;
-  font-size: 11px;
-  color: var(--c-text-dim);
-}
-
-.composer-send {
-  border-radius: 10px;
-  padding: 0 20px;
-  background: var(--c-grad);
-  border: none;
-  font-weight: 600;
-  flex: 0 0 auto;
-}
-
-.composer-send:hover {
-  filter: brightness(1.08);
-}
-
-.send-arrow {
-  margin-left: 4px;
 }
 
 .stat-grid {
@@ -524,26 +363,3 @@ onMounted(() => {
 }
 </style>
 
-<!-- el-select 下拉浮层被 teleport 到 body，scoped 样式无法命中，单独用非 scoped 块 -->
-<style>
-.agent-select-popper .el-select-dropdown__item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.agent-select-popper .opt-icon {
-  font-size: 15px;
-}
-
-.agent-select-popper .opt-name {
-  font-weight: 500;
-  color: #1f2733;
-}
-
-.agent-select-popper .opt-tag {
-  margin-left: auto;
-  font-size: 12px;
-  opacity: 0.75;
-}
-</style>

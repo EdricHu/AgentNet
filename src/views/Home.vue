@@ -26,6 +26,22 @@
           </div>
         </div>
 
+        <!-- 行业标签（demo：仅 UI 选中态） -->
+        <div class="industry-tabs" role="tablist" aria-label="行业筛选">
+          <button
+            v-for="tag in industryTags"
+            :key="tag"
+            type="button"
+            role="tab"
+            class="industry-tab"
+            :class="{ active: activeIndustry === tag }"
+            :aria-selected="activeIndustry === tag"
+            @click="activeIndustry = tag"
+          >
+            {{ tag }}
+          </button>
+        </div>
+
         <div class="hero-grid">
           <div class="hero-col">
             <LiveBroadcast />
@@ -94,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NavHeader from '@/components/layout/NavHeader.vue'
 import FooterSection from '@/components/layout/FooterSection.vue'
@@ -109,6 +125,23 @@ import { useAgentNetworkStore } from '@/store/agentNetwork'
 
 const agentStore = useAgentNetworkStore()
 const router = useRouter()
+
+const industryTags = [
+  '全部',
+  '生产制造',
+  '电商零售',
+  '金融服务',
+  '医疗健康',
+  '教育培训',
+  '交通物流',
+  '文旅酒店',
+  '能源化工',
+  '建筑地产',
+  '互联网科技',
+  '专业服务',
+] as const
+
+const activeIndustry = ref<(typeof industryTags)[number]>('全部')
 
 const totalCalls = computed(() => agentStore.agents.reduce((n, a) => n + a.callsCount, 0))
 
@@ -218,7 +251,47 @@ onMounted(() => {
 
 .hero-stats {
   max-width: 980px;
+  margin: 0 auto 18px;
+}
+
+.industry-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 1100px;
   margin: 0 auto 24px;
+}
+
+.industry-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--c-text-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--c-border);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.industry-tab:hover {
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.industry-tab.active {
+  color: #fff;
+  background: rgba(122, 92, 255, 0.22);
+  border-color: rgba(122, 92, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(122, 92, 255, 0.18);
 }
 
 .hero-col {
@@ -346,6 +419,14 @@ onMounted(() => {
 @media (max-width: 560px) {
   .stat-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .industry-tabs {
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .industry-tab {
+    padding: 6px 12px;
+    font-size: 12px;
   }
   .composer-bottom {
     flex-direction: column;

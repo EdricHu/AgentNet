@@ -47,7 +47,15 @@
 
     <div class="industry-focus">
       <span class="focus-dot" />
-      {{ activeIndustryLabel }}
+      全域智能体网络
+    </div>
+
+    <div v-if="activeDemoAgent || demoComplete" class="demo-sync-status" :class="{ 'is-complete': demoComplete }">
+      <span class="demo-sync-signal"><i /></span>
+      <span>
+        <small>{{ demoComplete ? '协作链路完成' : '正在执行当前步骤' }}</small>
+        <strong>{{ demoComplete ? '4 个智能体完成协作交付' : activeDemoAgent?.name }}</strong>
+      </span>
     </div>
 
     <Transition name="join-toast">
@@ -105,6 +113,20 @@
       </article>
     </Transition>
 
+    <aside
+      v-if="!selectedAgent"
+      class="provider-entry"
+      @pointerenter.stop="onPointerLeave"
+      @pointermove.stop
+      @click.stop
+    >
+      <strong>让你的智能体接入网络</strong>
+      <p>被任务发现、参与协作，并从每一次有效调用中获得收益。</p>
+      <button type="button" @click="$emit('join-network')">
+        接入智能体 <span>→</span>
+      </button>
+    </aside>
+
     <div class="view-mode" aria-hidden="true">
       <strong>360°</strong>
       <span>自由环视 · {{ viewAngle }}°</span>
@@ -126,8 +148,12 @@ import { CATEGORY_META } from '@/config/agentCatalog'
 import type { Agent, AgentCategory } from '@/types/agent'
 
 const props = defineProps<{
-  activeIndustry: string
+  demoAgentIds: string[]
+  activeDemoAgentId: string | null
+  demoComplete: boolean
 }>()
+
+defineEmits<{ 'join-network': [] }>()
 
 interface UniverseNode {
   agent: Agent
@@ -186,36 +212,10 @@ const CATEGORY_COLORS: Record<AgentCategory, string> = {
   other: '#b9c9e8',
 }
 
-const INDUSTRY_CATEGORIES: Record<string, AgentCategory[]> = {
-  生产制造: ['supply', 'logistics', 'other'],
-  电商零售: ['trade', 'compare', 'logistics'],
-  金融服务: ['trade', 'compare'],
-  医疗健康: ['other', 'schedule', 'logistics'],
-  教育培训: ['other', 'schedule'],
-  交通物流: ['logistics', 'supply', 'schedule'],
-  文旅酒店: ['travel', 'dining', 'schedule'],
-  能源化工: ['supply', 'trade', 'logistics'],
-  建筑地产: ['supply', 'trade', 'other'],
-  互联网科技: ['other', 'compare', 'schedule'],
-  专业服务: ['other', 'schedule', 'compare'],
-}
-
-const INDUSTRY_ACCENTS: Record<string, string> = {
-  生产制造: '#53e6c0',
-  电商零售: '#ffbe72',
-  金融服务: '#ffe07a',
-  医疗健康: '#6fe8d2',
-  教育培训: '#a9a0ff',
-  交通物流: '#8fe97d',
-  文旅酒店: '#be96ff',
-  能源化工: '#62d7ff',
-  建筑地产: '#ff9b78',
-  互联网科技: '#78b5ff',
-  专业服务: '#b0a2ff',
-}
-
-const activeIndustryLabel = computed(() =>
-  props.activeIndustry === '全部' ? '全域智能体网络' : `${props.activeIndustry}节点群`,
+const activeDemoAgent = computed(() =>
+  props.activeDemoAgentId
+    ? store.agents.find((agent) => agent.id === props.activeDemoAgentId) ?? null
+    : null,
 )
 
 const statusText = computed(() => {
@@ -337,16 +337,18 @@ function revealQueuedAgent() {
   if (agent) addAgent(agent)
 }
 
-function matchesIndustry(agent: Agent) {
-  if (props.activeIndustry === '全部') return true
-  return INDUSTRY_CATEGORIES[props.activeIndustry]?.includes(agent.category) ?? true
+function ensureDemoAgentsInNetwork() {
+  props.demoAgentIds.forEach((agentId) => {
+    if (nodes.some((node) => node.agent.id === agentId)) return
+    const agent = store.agents.find((candidate) => candidate.id === agentId)
+    if (!agent) return
+    queuedAgents = queuedAgents.filter((candidate) => candidate.id !== agentId)
+    addAgent(agent, false)
+  })
 }
 
 function nodeColor(agent: Agent) {
-  if (props.activeIndustry === '全部') return CATEGORY_COLORS[agent.category]
-  return matchesIndustry(agent)
-    ? (INDUSTRY_ACCENTS[props.activeIndustry] ?? CATEGORY_COLORS[agent.category])
-    : '#70809b'
+  return CATEGORY_COLORS[agent.category]
 }
 
 function hexToRgb(hex: string) {
@@ -372,9 +374,11 @@ function smoothstep(value: number) {
   return progress * progress * (3 - 2 * progress)
 }
 
+type ScreenPoint = Pick<ProjectedNode, 'x' | 'y'>
+
 function quadraticPoint(
-  from: ProjectedNode,
-  to: ProjectedNode,
+  from: ScreenPoint,
+  to: ScreenPoint,
   controlX: number,
   controlY: number,
   progress: number,
@@ -390,6 +394,80 @@ function quadraticPoint(
       2 * oneMinus * progress * controlY +
       progress * progress * to.y,
   }
+}
+
+function drawEnergyPulse(
+  context: CanvasRenderingContext2D,
+  from: ScreenPoint,
+  to: ScreenPoint,
+  controlX: number,
+  controlY: number,
+  progress: number,
+  color: string,
+  opacity: number,
+  options: { trailLength?: number; scale?: number } = {},
+) {
+  if (opacity <= 0.005) return
+  const trailLength = options.trailLength ?? 0.22
+  const scale = options.scale ?? 1
+  const tailStart = clamp01(progress - trailLength)
+  const sampleCount = 18
+
+  context.save()
+  context.lineCap = 'round'
+  context.lineJoin = 'round'
+
+  // 外层只负责柔和体积感，越靠近尾端越透明，避免出现一根等亮度的光棒。
+  for (let index = 1; index <= sampleCount; index += 1) {
+    const localStart = (index - 1) / sampleCount
+    const localEnd = index / sampleCount
+    const startProgress = tailStart + (progress - tailStart) * localStart
+    const endProgress = tailStart + (progress - tailStart) * localEnd
+    const start = quadraticPoint(from, to, controlX, controlY, startProgress)
+    const end = quadraticPoint(from, to, controlX, controlY, endProgress)
+    const energy = Math.pow(localEnd, 2.35)
+    context.beginPath()
+    context.moveTo(start.x, start.y)
+    context.lineTo(end.x, end.y)
+    context.strokeStyle = rgba(color, opacity * energy * 0.13)
+    context.lineWidth = scale * (2.2 + energy * 2.3)
+    context.stroke()
+  }
+
+  // 内层能量丝采用连续增亮的细线，方向主要由明暗梯度表达。
+  for (let index = 1; index <= sampleCount; index += 1) {
+    const localStart = (index - 1) / sampleCount
+    const localEnd = index / sampleCount
+    const startProgress = tailStart + (progress - tailStart) * localStart
+    const endProgress = tailStart + (progress - tailStart) * localEnd
+    const start = quadraticPoint(from, to, controlX, controlY, startProgress)
+    const end = quadraticPoint(from, to, controlX, controlY, endProgress)
+    const energy = Math.pow(localEnd, 1.75)
+    context.beginPath()
+    context.moveTo(start.x, start.y)
+    context.lineTo(end.x, end.y)
+    context.strokeStyle = rgba(localEnd > 0.78 ? '#eaffff' : color, opacity * energy * 0.58)
+    context.lineWidth = scale * (0.42 + energy * 0.72)
+    context.stroke()
+  }
+
+  const head = quadraticPoint(from, to, controlX, controlY, progress)
+  const headRadius = scale * 4.2
+  const headGlow = context.createRadialGradient(head.x, head.y, 0, head.x, head.y, headRadius)
+  headGlow.addColorStop(0, rgba('#ffffff', opacity * 0.9))
+  headGlow.addColorStop(0.16, rgba('#eaffff', opacity * 0.72))
+  headGlow.addColorStop(0.42, rgba(color, opacity * 0.3))
+  headGlow.addColorStop(1, rgba(color, 0))
+  context.beginPath()
+  context.fillStyle = headGlow
+  context.arc(head.x, head.y, headRadius, 0, Math.PI * 2)
+  context.fill()
+
+  context.beginPath()
+  context.fillStyle = rgba('#f7ffff', opacity * 0.92)
+  context.arc(head.x, head.y, scale * 0.72, 0, Math.PI * 2)
+  context.fill()
+  context.restore()
 }
 
 function viewportVisibility(x: number, y: number, width: number, height: number) {
@@ -529,6 +607,23 @@ function activePairs(now: number) {
   // 真实运行任务优先，不再混入演示连线。
   if (pairs.length) return pairs.slice(0, 4)
 
+  // 首页协作案例与网络共用同一条时间线：当前步骤只显示上一节点到当前节点的传递，
+  // 全部完成后再短暂呈现整条协作链。
+  const demoNodes = props.demoAgentIds
+    .map((agentId) => nodeById.get(agentId))
+    .filter((node): node is UniverseNode => Boolean(node))
+  if (demoNodes.length > 1) {
+    if (props.demoComplete) {
+      return demoNodes.slice(1).map((node, index) => [demoNodes[index], node])
+    }
+    const activeIndex = props.activeDemoAgentId
+      ? props.demoAgentIds.indexOf(props.activeDemoAgentId)
+      : -1
+    if (activeIndex > 0 && demoNodes[activeIndex - 1] && demoNodes[activeIndex]) {
+      return [[demoNodes[activeIndex - 1], demoNodes[activeIndex]]]
+    }
+  }
+
   if (nodes.length > 2) {
     const usedIds = new Set<string>()
     while (pairs.length < Math.min(4, Math.floor(nodes.length / 2))) {
@@ -565,20 +660,35 @@ function drawFrame(now: number) {
   updateNodes(delta)
 
   const targetLocked = lockedAgentId !== null || selectedAgent.value !== null
+  const demoFocusNode =
+    !pointerInside && !targetLocked && props.activeDemoAgentId
+      ? nodes.find((node) => node.agent.id === props.activeDemoAgentId) ?? null
+      : null
+  const demoFocusYaw = demoFocusNode ? Math.atan2(demoFocusNode.x, demoFocusNode.z) : 0
+  const demoFocusDepth = demoFocusNode
+    ? demoFocusNode.x * Math.sin(demoFocusYaw) + demoFocusNode.z * Math.cos(demoFocusYaw)
+    : 1
+  const demoFocusPitch = demoFocusNode
+    ? Math.max(-0.58, Math.min(0.58, Math.atan2(demoFocusNode.y, demoFocusDepth)))
+    : -0.08
   const targetYaw = reducedMotion
     ? 0
     : targetLocked
       ? cameraYaw
       : pointerInside
         ? pointerX * Math.PI
-        : now * 0.000055
+        : demoFocusNode
+          ? demoFocusYaw
+          : now * 0.000055
   const targetPitch = reducedMotion
     ? -0.08
     : targetLocked
       ? cameraPitch
       : pointerInside
         ? pointerY * 0.72
-        : -0.08 + Math.sin(now * 0.00011) * 0.07
+        : demoFocusNode
+          ? demoFocusPitch
+          : -0.08 + Math.sin(now * 0.00011) * 0.07
   const cameraEase = reducedMotion
     ? 1
     : 1 - Math.exp(-delta * (pointerInside && !targetLocked ? 0.018 : 0.0035))
@@ -715,7 +825,6 @@ function drawFrame(now: number) {
     const activity =
       node.agent.status === 'busy' ? 1 : Math.min(1, Math.log10(node.agent.callsCount + 10) / 4)
     const radius = Math.min(11.2, 4.2 + activity * 3.1) * (0.74 + projected.depth * 0.72)
-    const industryAlpha = matchesIndustry(node.agent) ? 1 : 0.28
     const depthAlpha = 0.55 + projected.depth * 0.45
     return [
       {
@@ -723,7 +832,7 @@ function drawFrame(now: number) {
         x: projected.x,
         y: projected.y,
         radius,
-        alpha: node.opacity * industryAlpha * depthAlpha,
+        alpha: node.opacity * depthAlpha,
         depth: projected.depth,
       },
     ]
@@ -742,7 +851,7 @@ function drawFrame(now: number) {
       projectionMap.has(fromNode.agent.id) && projectionMap.has(toNode.agent.id),
   )
   const linkAge = Math.max(0, now - lastLinkChange)
-  pairs.slice(0, 2).forEach(([fromNode, toNode], index) => {
+  pairs.slice(0, props.demoComplete ? 3 : 2).forEach(([fromNode, toNode], index) => {
     const from = projectionMap.get(fromNode.agent.id)
     const to = projectionMap.get(toNode.agent.id)
     if (!from || !to) return
@@ -777,7 +886,16 @@ function drawFrame(now: number) {
       (eventProgress < 0.9 ? 1 : dissolveOpacity)
     const rhythm = 0.72 + Math.sin(eventProgress * Math.PI * 4.2 + index * 0.9) * 0.1
     const isFocusedLink = lockedAgentId === fromNode.agent.id || lockedAgentId === toNode.agent.id
-    const focusOpacity = lockedAgentId ? (isFocusedLink ? 1.18 : 0.32) : 1
+    const isDemoLink =
+      props.activeDemoAgentId === toNode.agent.id ||
+      (props.demoComplete &&
+        props.demoAgentIds.includes(fromNode.agent.id) &&
+        props.demoAgentIds.includes(toNode.agent.id))
+    const focusOpacity = lockedAgentId
+      ? (isFocusedLink ? 1.18 : 0.32)
+      : isDemoLink
+        ? 1.3
+        : 1
     const linkOpacity = lifecycleOpacity * rhythm * focusOpacity * visibilityOpacity
     const bendDirection = (fromNode.agent.id.length + toNode.agent.id.length + index) % 2 ? 1 : -1
     const bend = Math.min(28, screenDistance * 0.055) * bendDirection
@@ -807,33 +925,20 @@ function drawFrame(now: number) {
     context.stroke()
     context.setLineDash([])
 
-    // 只让一小段“数据脉冲”成为视觉主角，方向和节奏比整条亮线更易读。
-    const segmentStart = clamp01(transferProgress - 0.14)
-    const segmentEnd = clamp01(transferProgress + 0.045)
-    const segmentGradient = context.createLinearGradient(from.x, from.y, to.x, to.y)
-    segmentGradient.addColorStop(0, rgba('#9ab8ca', 0.06 * linkOpacity * packetEnvelope))
-    segmentGradient.addColorStop(0.58, rgba('#d7f2ff', 0.68 * linkOpacity * packetEnvelope))
-    segmentGradient.addColorStop(1, rgba(color, 0.48 * linkOpacity * packetEnvelope))
-    context.beginPath()
-    for (let step = 0; step <= 10; step += 1) {
-      const progress = segmentStart + ((segmentEnd - segmentStart) * step) / 10
-      const point = quadraticPoint(from, to, controlX, controlY, progress)
-      if (step === 0) context.moveTo(point.x, point.y)
-      else context.lineTo(point.x, point.y)
-    }
-    context.strokeStyle = segmentGradient
-    context.lineWidth = 1.25 + Math.max(from.depth, to.depth) * 0.5
-    context.shadowColor = color
-    context.shadowBlur = 8
-    context.stroke()
-
-    const packet = quadraticPoint(from, to, controlX, controlY, transferProgress)
-    context.beginPath()
-    context.fillStyle = rgba('#ecfbff', 0.82 * linkOpacity * packetEnvelope)
-    context.shadowColor = color
-    context.shadowBlur = 11
-    context.arc(packet.x, packet.y, 1.05 + Math.max(from.depth, to.depth) * 0.55, 0, Math.PI * 2)
-    context.fill()
+    drawEnergyPulse(
+      context,
+      from,
+      to,
+      controlX,
+      controlY,
+      transferProgress,
+      color,
+      linkOpacity * packetEnvelope,
+      {
+        trailLength: 0.24,
+        scale: 0.82 + Math.max(from.depth, to.depth) * 0.38,
+      },
+    )
 
     // 建立和送达时只在端点产生一次低调回响，强化协作双方而非线本身。
     const arrivalPulse =
@@ -849,15 +954,79 @@ function drawFrame(now: number) {
     context.restore()
   })
 
+  // 左侧案例每进入一个阶段，都会从相同高度向当前智能体发送一次明确的入网脉冲。
+  // 节点的强响应由脉冲抵达触发，而不是与步骤切换同时凭空亮起。
+  if (props.activeDemoAgentId) {
+    const activeDemoIndex = props.demoAgentIds.indexOf(props.activeDemoAgentId)
+    const activeTarget = projectionMap.get(props.activeDemoAgentId)
+    if (!activeTarget) {
+      // 镜头尚未转到目标时暂停阶段脉冲，等目标进入可视区域后从头发出。
+      lastLinkChange = now
+    } else if (activeDemoIndex >= 0) {
+      const entryDuration = 2200
+      const entryProgress = clamp01(Math.max(0, now - lastLinkChange) / entryDuration)
+      const transferProgress = smoothstep(entryProgress)
+      const entryEnvelope =
+        smoothstep(entryProgress / 0.1) *
+        (1 - smoothstep((entryProgress - 0.88) / 0.12))
+      const sourceX = 2
+      const sourceY = height * (0.37 + activeDemoIndex * 0.105)
+      const controlX = Math.max(width * 0.2, activeTarget.x * 0.42)
+      const controlY = sourceY + (activeTarget.y - sourceY) * 0.28
+      const demoColor = nodeColor(activeTarget.node.agent)
+
+      context.save()
+      context.beginPath()
+      context.moveTo(sourceX, sourceY)
+      context.quadraticCurveTo(controlX, controlY, activeTarget.x, activeTarget.y)
+      context.setLineDash([2, 7])
+      context.lineDashOffset = -entryProgress * 28
+      context.strokeStyle = rgba('#9abbd1', 0.13 * entryEnvelope)
+      context.lineWidth = 0.7
+      context.stroke()
+      context.setLineDash([])
+
+      drawEnergyPulse(
+        context,
+        { x: sourceX, y: sourceY },
+        activeTarget,
+        controlX,
+        controlY,
+        transferProgress,
+        demoColor,
+        entryEnvelope,
+        { trailLength: 0.27, scale: 1.2 },
+      )
+      context.restore()
+
+      const arrivalPulse =
+        smoothstep((entryProgress - 0.68) / 0.1) *
+        (1 - smoothstep((entryProgress - 0.96) / 0.04))
+      if (arrivalPulse > 0.01) {
+        receivedSignals.set(
+          props.activeDemoAgentId,
+          Math.max(receivedSignals.get(props.activeDemoAgentId) ?? 0, arrivalPulse),
+        )
+      }
+    }
+  }
+
   const depthSortedNodes = [...projectedNodes].sort((a, b) => a.depth - b.depth)
   for (const projected of depthSortedNodes) {
     const { node, x, y, radius, alpha, depth } = projected
     const color = nodeColor(node.agent)
     const isHovered = hoveredAgent.value?.id === node.agent.id
     const isBusy = node.agent.status === 'busy'
-    const receivedSignal = receivedSignals.get(node.agent.id) ?? 0
+    const isDemoActive = props.activeDemoAgentId === node.agent.id
+    const isDemoChain = props.demoComplete && props.demoAgentIds.includes(node.agent.id)
+    const demoSignal = isDemoActive
+      ? 0.06 + Math.sin(now * 0.0034) * 0.025
+      : isDemoChain
+        ? 0.28 + Math.sin(now * 0.0026 + props.demoAgentIds.indexOf(node.agent.id)) * 0.08
+        : 0
+    const receivedSignal = Math.max(receivedSignals.get(node.agent.id) ?? 0, demoSignal)
     const glowRadius =
-      radius * (isHovered ? 6.2 : isBusy ? 5.2 : 4.1) * (1 + receivedSignal * 0.58)
+      radius * (isHovered || isDemoActive ? 6.2 : isBusy ? 5.2 : 4.1) * (1 + receivedSignal * 0.58)
     const glow = context.createRadialGradient(x, y, 0, x, y, glowRadius)
     glow.addColorStop(0, rgba('#ffffff', (0.62 + receivedSignal * 0.34) * alpha))
     glow.addColorStop(0.12, rgba(color, (0.26 + receivedSignal * 0.42) * alpha))
@@ -883,7 +1052,7 @@ function drawFrame(now: number) {
       context.fill()
     }
 
-    if (isBusy || node.arriving) {
+    if (isBusy || node.arriving || isDemoActive) {
       const pulse = radius * (2.1 + ((now * 0.00045) % 1) * 1.5)
       context.beginPath()
       context.strokeStyle = rgba(color, (1 - ((now * 0.00045) % 1)) * 0.32 * alpha)
@@ -892,15 +1061,15 @@ function drawFrame(now: number) {
       context.stroke()
     }
 
-    const orbitRadius = radius * (isHovered ? 2.15 : 1.75)
+    const orbitRadius = radius * (isHovered || isDemoActive ? 2.15 : 1.75)
     const orbitPhase = now * 0.001 + node.x * 7
     context.save()
     context.translate(x, y)
     context.rotate(-0.34 + depth * 0.22)
     context.beginPath()
     context.setLineDash([2, 4])
-    context.strokeStyle = rgba(color, (isHovered ? 0.72 : 0.24) * alpha)
-    context.lineWidth = isHovered ? 1 : 0.65
+    context.strokeStyle = rgba(color, (isHovered || isDemoActive ? 0.72 : 0.24) * alpha)
+    context.lineWidth = isHovered || isDemoActive ? 1 : 0.65
     context.ellipse(0, 0, orbitRadius, orbitRadius * 0.42, 0, 0, Math.PI * 2)
     context.stroke()
     context.setLineDash([])
@@ -911,7 +1080,7 @@ function drawFrame(now: number) {
     context.arc(
       Math.cos(orbitPhase) * orbitRadius,
       Math.sin(orbitPhase) * orbitRadius * 0.42,
-      isHovered ? 1.4 : 0.9,
+      isHovered || isDemoActive ? 1.4 : 0.9,
       0,
       Math.PI * 2,
     )
@@ -933,7 +1102,7 @@ function drawFrame(now: number) {
     context.beginPath()
     context.fillStyle = coreGradient
     context.shadowColor = color
-    context.shadowBlur = isHovered ? 22 : 12 + depth * 7
+    context.shadowBlur = isHovered || isDemoActive ? 24 : 12 + depth * 7
     context.arc(x, y, radius, 0, Math.PI * 2)
     context.fill()
     context.shadowBlur = 0
@@ -944,7 +1113,7 @@ function drawFrame(now: number) {
     context.arc(x, y, radius + 1.5, 0, Math.PI * 2)
     context.stroke()
 
-    if (isHovered || isBusy) {
+    if (isHovered || isBusy || isDemoActive) {
       context.beginPath()
       context.strokeStyle = rgba(color, 0.24 * alpha)
       context.lineWidth = 0.55
@@ -1077,8 +1246,28 @@ watch(
   },
 )
 
+watch(
+  () => [props.activeDemoAgentId, props.demoComplete] as const,
+  () => {
+    ensureDemoAgentsInNetwork()
+    lastLinkChange = 0
+    linkSeed += 1
+  },
+)
+
+watch(
+  () => props.demoAgentIds,
+  () => {
+    ensureDemoAgentsInNetwork()
+    lastLinkChange = 0
+    linkSeed += 1
+  },
+  { deep: true },
+)
+
 onMounted(() => {
   buildInitialNetwork()
+  ensureDemoAgentsInNetwork()
   resizeObserver = new ResizeObserver(resizeCanvas)
   if (viewportRef.value) resizeObserver.observe(viewportRef.value)
   resizeCanvas()
@@ -1442,6 +1631,101 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 7px #84b9ff;
 }
 
+.demo-sync-status {
+  position: absolute;
+  z-index: 7;
+  top: 104px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 230px;
+  padding: 8px 10px;
+  border: 1px solid rgba(103, 169, 255, 0.25);
+  border-radius: 10px;
+  background: linear-gradient(120deg, rgba(13, 35, 67, 0.78), rgba(7, 15, 31, 0.65));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24), inset 0 0 18px rgba(89, 146, 237, 0.05);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.demo-sync-status.is-complete {
+  border-color: rgba(82, 224, 183, 0.27);
+  background: linear-gradient(120deg, rgba(11, 48, 54, 0.78), rgba(6, 22, 30, 0.68));
+}
+
+.demo-sync-signal {
+  position: relative;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(113, 180, 255, 0.38);
+  border-radius: 50%;
+}
+
+.demo-sync-signal::before,
+.demo-sync-signal i {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+
+.demo-sync-signal::before {
+  inset: 7px;
+  background: #77b4ff;
+  box-shadow: 0 0 12px rgba(102, 173, 255, 0.9);
+}
+
+.demo-sync-signal i {
+  top: -2px;
+  left: 9px;
+  width: 4px;
+  height: 4px;
+  background: #e9f6ff;
+  transform-origin: 2px 14px;
+  animation: demo-sync-orbit 1.8s linear infinite;
+}
+
+.demo-sync-status.is-complete .demo-sync-signal {
+  border-color: rgba(82, 224, 183, 0.4);
+}
+
+.demo-sync-status.is-complete .demo-sync-signal::before {
+  background: #59dfb8;
+  box-shadow: 0 0 12px rgba(82, 224, 183, 0.9);
+}
+
+.demo-sync-status > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-sync-status small {
+  color: #719bd1;
+  font-size: 8px;
+  letter-spacing: 0.7px;
+}
+
+.demo-sync-status strong {
+  overflow: hidden;
+  color: #d9e9ff;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-sync-status.is-complete small,
+.demo-sync-status.is-complete strong {
+  color: #8de6ca;
+}
+
+@keyframes demo-sync-orbit {
+  to { transform: rotate(360deg); }
+}
+
 .join-notice {
   position: absolute;
   z-index: 7;
@@ -1726,6 +2010,70 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg, rgba(75, 133, 220, 0.26), rgba(118, 91, 218, 0.22));
 }
 
+.provider-entry {
+  position: absolute;
+  z-index: 8;
+  right: 18px;
+  bottom: 48px;
+  width: 232px;
+  padding: 14px;
+  border: 1px solid rgba(154, 126, 255, 0.33);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(148, 112, 255, 0.2), transparent 48%),
+    linear-gradient(145deg, rgba(20, 26, 57, 0.94), rgba(7, 12, 28, 0.94));
+  box-shadow:
+    inset 0 0 28px rgba(117, 91, 224, 0.06),
+    0 18px 42px rgba(0, 0, 0, 0.42),
+    0 0 24px rgba(113, 86, 221, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.provider-entry-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #a895ff;
+  font-size: 8px;
+  letter-spacing: 1.3px;
+}
+
+.provider-entry > strong {
+  display: block;
+  color: #f0ecff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.provider-entry p {
+  margin: 6px 0 11px;
+  color: #8994ad;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.provider-entry button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid rgba(155, 129, 255, 0.4);
+  border-radius: 9px;
+  background: linear-gradient(100deg, rgba(99, 90, 221, 0.88), rgba(132, 83, 219, 0.88));
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 9px 22px rgba(98, 77, 208, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.provider-entry button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 13px 28px rgba(98, 77, 208, 0.34);
+}
+
 .view-mode {
   position: absolute;
   z-index: 5;
@@ -1822,6 +2170,17 @@ onBeforeUnmount(() => {
     top: 67px;
     left: 14px;
   }
+  .demo-sync-status {
+    top: 98px;
+    left: 14px;
+    max-width: 205px;
+  }
+  .provider-entry {
+    right: 14px;
+    bottom: 43px;
+    width: min(218px, calc(100% - 28px));
+    padding: 12px;
+  }
   .universe-foot {
     gap: 9px;
   }
@@ -1832,6 +2191,9 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .join-orbit i {
+    animation: none;
+  }
+  .demo-sync-signal i {
     animation: none;
   }
   .agent-universe::before,

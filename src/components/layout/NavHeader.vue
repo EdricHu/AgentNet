@@ -15,20 +15,22 @@
           {{ item.label }}
         </a>
       </nav>
-      <div class="user-area">
-        <button type="button" class="avatar-btn" @click="toggleUserMenu">
-          <span class="avatar avatar--default">{{ avatarText }}</span>
-        </button>
-        <div v-show="userMenuOpen" class="user-menu-backdrop" @click="userMenuOpen = false" />
-        <div v-show="userMenuOpen" class="user-menu">
-          <div class="um-head">
-            <span class="um-name">{{ displayName }}</span>
-            <span class="um-role">{{ isLoggedIn ? '已登录' : '体验用户' }}</span>
+      <div class="nav-actions">
+        <div class="user-area">
+          <button type="button" class="avatar-btn" @click="toggleUserMenu">
+            <span class="avatar avatar--default">{{ avatarText }}</span>
+          </button>
+          <div v-show="userMenuOpen" class="user-menu-backdrop" @click="userMenuOpen = false" />
+          <div v-show="userMenuOpen" class="user-menu">
+            <div class="um-head">
+              <span class="um-name">{{ displayName }}</span>
+              <span class="um-role">{{ isLoggedIn ? '已登录' : '体验用户' }}</span>
+            </div>
+            <button type="button" class="um-item" @click="go('/developer')">🛠 开发者中心</button>
+            <button type="button" class="um-item" @click="goTasks">📋 我的任务</button>
+            <button v-if="isLoggedIn" type="button" class="um-item um-item--danger" @click="doLogout">退出登录</button>
+            <button v-else type="button" class="um-item" @click="scrollTo('cta')">登录 / 注册</button>
           </div>
-          <button type="button" class="um-item" @click="go('/developer')">🛠 开发者中心</button>
-          <button type="button" class="um-item" @click="goTasks">📋 我的任务</button>
-          <button v-if="isLoggedIn" type="button" class="um-item um-item--danger" @click="doLogout">退出登录</button>
-          <button v-else type="button" class="um-item" @click="scrollTo('cta')">登录 / 注册</button>
         </div>
       </div>
       <button
@@ -61,7 +63,12 @@
           {{ item.label }}
         </a>
       </nav>
-      <button type="button" class="nav-mobile-cta" @click="go('/developer')">开发者中心</button>
+      <div class="nav-mobile-actions">
+        <button type="button" class="nav-mobile-cta nav-mobile-cta--primary" @click="go('/console')">
+          提出一个需求
+        </button>
+        <button type="button" class="nav-mobile-cta" @click="go('/developer')">接入我的智能体</button>
+      </div>
     </div>
   </header>
 </template>
@@ -240,6 +247,16 @@ const scrollTo = (id: string) => {
   }
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  @include mobile {
+    display: none;
+  }
+}
+
 .nav-link {
   font-family: 'PingFang SC', sans-serif;
   font-size: 14px;
@@ -390,7 +407,6 @@ const scrollTo = (id: string) => {
 }
 
 .nav-mobile-cta {
-  margin-top: 20px;
   width: 100%;
   height: 44px;
   border-radius: 32px;
@@ -406,6 +422,17 @@ const scrollTo = (id: string) => {
   &:hover {
     background: rgba(255, 255, 255, 0.1);
   }
+}
+
+.nav-mobile-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.nav-mobile-cta--primary {
+  border-color: rgba(132, 166, 255, 0.55);
+  background: linear-gradient(105deg, #4f7ef0, #7457df);
 }
 
 .user-area {

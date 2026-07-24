@@ -2,7 +2,7 @@
   <div class="home">
     <NavHeader @nav-scroll-to="scrollToSection" />
 
-    <!-- 首屏：左=实时播报，右=任务运行调用情况 -->
+    <!-- 首屏：左=实时播报，中=智能体星际网络，右=任务运行调用情况 -->
     <section id="hero" class="hero">
       <div class="hero-glow" aria-hidden="true" />
       <div class="hero-inner">
@@ -45,6 +45,9 @@
         <div class="hero-grid">
           <div class="hero-col">
             <LiveBroadcast />
+          </div>
+          <div class="hero-col hero-col--universe">
+            <AgentUniverse :active-industry="activeIndustry" />
           </div>
           <div class="hero-col">
             <TaskActivityPanel />
@@ -116,6 +119,7 @@ import NavHeader from '@/components/layout/NavHeader.vue'
 import FooterSection from '@/components/layout/FooterSection.vue'
 import LiveBroadcast from '@/components/agent/LiveBroadcast.vue'
 import TaskActivityPanel from '@/components/agent/TaskActivityPanel.vue'
+import AgentUniverse from '@/components/agent/AgentUniverse.vue'
 import AgentPlaza from '@/components/agent/AgentPlaza.vue'
 import AgentEarningsRank from '@/components/agent/AgentEarningsRank.vue'
 import AgentNetworkGraph from '@/components/agent/AgentNetworkGraph.vue'
@@ -194,7 +198,7 @@ onMounted(() => {
 
 .hero-inner {
   position: relative;
-  max-width: 1200px;
+  max-width: 1520px;
   margin: 0 auto;
 }
 
@@ -244,8 +248,8 @@ onMounted(() => {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 24px;
+  grid-template-columns: minmax(285px, 0.88fr) minmax(430px, 1.35fr) minmax(285px, 0.88fr);
+  gap: 18px;
   align-items: stretch;
 }
 
@@ -303,6 +307,10 @@ onMounted(() => {
 .hero-col :deep(.task-activity) {
   height: 100%;
   max-height: 560px;
+}
+
+.hero-col--universe {
+  min-width: 0;
 }
 
 .scroll-hint {
@@ -393,13 +401,20 @@ onMounted(() => {
   max-height: 340px;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1180px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 20px;
+  }
+  .hero-col--universe {
+    grid-column: 1 / -1;
+    grid-row: 1;
   }
   .hero-col {
     height: 440px;
+  }
+  .hero-col--universe {
+    height: 500px;
   }
   .hero-col :deep(.live-broadcast),
   .hero-col :deep(.task-activity) {
@@ -413,6 +428,15 @@ onMounted(() => {
   }
   .stat-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-col--universe {
+    grid-column: auto;
   }
 }
 
